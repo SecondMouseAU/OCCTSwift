@@ -1,0 +1,12 @@
+D=10 edge  1 done=1 valid=1
+D=10 edge  2 done=1 valid=0
+D=10 edge  3 done=1 valid=0
+D=10 edge  4 done=1 valid=1
+D=10 edge  5 done=1 valid=0
+D=10 edge  6 done=1 valid=0
+D=10 edge  7 done=1 valid=0
+D=10 edge  8 done=1 valid=0
+D=10 edge  9 done=1 valid=1
+D=10 edge 10 done=1 valid=0
+D=10 edge 11 done=1 valid=0
+D=10 edge 12 done=1 valid=0

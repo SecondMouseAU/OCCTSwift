@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import re,sys
 path,mode=sys.argv[1],sys.argv[2]          # mode: strict | keephead
 t=open(path).read(); notes=[]

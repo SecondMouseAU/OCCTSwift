@@ -1,0 +1,5 @@
+variant	commit	what
+ch0	42d875f2ab8566d7edccd1321b7c5a222ca73b5f	collect plus the chamfer GTest only (proves the test fails without the change)
+ch1	27f20018ccea0e1f4b1c0b25b0c7bdcbeafd82ae	chamfer gate and the walking guard (carried patch 0065 ported to IR), with the GTest
+ch2	09b2079394d1e58b261d4f8ef2b86ad19a84736a	repair step, first form (volume test only): accepts overlapping fillets as valid, so a GTest fails; superseded
+ch3	3f74c5f0e4fc772e47709319713923042fefb7e6	repair step with the self-interference test (the tip of fillet/collect-ir)

@@ -1,0 +1,24 @@
+      FixStripFace: valid=1 prop=222.832 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=1 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=1 bop(small)=0
+      healed split: selfinter-only=1 smalledge-only=0 | raw split: selfinter-only=1 smalledge-only=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=2 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=2 bop(small)=0
+      healed split: selfinter-only=2 smalledge-only=0 | raw split: selfinter-only=2 smalledge-only=0
+      FixStripFace: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+edge type=1 length=18.8496
+input volume=1731.6121  edge length sum=18.8496  (1-pi/4)*r^2*L = 4.0451 (straight edge)
+brep                                     solid raw: valid=0 prop=1728.07 bop=2 | healed: valid=1 prop=1728.07 bop=0 reldiff=1.4e-13
+      FixStripFace: valid=0 prop=1728.07 bop(selfinter)=2 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=1728.07 bop(selfinter)=0 bop(small)=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=2 smalledge-only=0

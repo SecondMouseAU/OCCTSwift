@@ -2,7 +2,8 @@
 """combo.py LOGFILE TESTFILTER NAME=unit,unit,... ... : build IR + (the units, in the given order) and report which tests of TESTFILTER fail."""
 import sys, os, subprocess, glob, re, time
 LOG, FILT, combos = sys.argv[1], sys.argv[2], sys.argv[3:]
-B = "/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-build-src"; WV = "/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-variants"
+B = os.environ.get("BUILDSRC") or sys.exit("set BUILDSRC (the build worktree) and VARIANTS (the worktree the synthetic variants are made in)")
+WV = os.environ.get("VARIANTS") or sys.exit("set VARIANTS")
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REF = {"1666": "efbcbba63", "1667": "271ea111a", "1668": "f93ab66fc", "1669": "dc99680fd", "1670": "528a53925", "1623t": "refs/heads/recut/1623-testonly"}
 def sh(*a, **k): return subprocess.run(list(a), capture_output=True, text=True, **k)

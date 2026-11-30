@@ -1,0 +1,18 @@
+case: aCase.Order
+  EXPECT_EQ(isSeamAlong,aCase.IsSeamAlong): ok
+  EXPECT_EQ(isClosingEdgeAtCorner,!aCase.IsSeamAlong): ok
+  FIRST fillet: BRepCheck valid=0, valid after SameParameter on a copy=0
+    WIRE #5: BRepCheck_SelfIntersectingWire
+
+    FACE #5: BRepCheck_UnorientableShape
+
+  HEAL ShapeFix_Shape: valid=1 volume=2254464.972  unhealed=2254464.972  before=2253937.474  added(healed)=527.498 added(unhealed)=527.498 expected 527.47
+  HEAL ShapeFix_Shape(prec 1e-6, maxtol 1e-3): valid=1 volume=2254464.972
+  volume check: got 527.498 expected 527.470
+case: aCase.Order
+  EXPECT_EQ(isSeamAlong,aCase.IsSeamAlong): ok
+  EXPECT_EQ(isClosingEdgeAtCorner,!aCase.IsSeamAlong): ok
+  FIRST fillet: BRepCheck valid=1, valid after SameParameter on a copy=1
+  EXPECT_TRUE(BRepCheck_Analyzer(aFillet.Shape()).IsValid()) = 1
+  volume check: got 527.498 expected 527.470
+g_fail=0

@@ -64,7 +64,6 @@
 #include <string>
 #include <BRepBuilderAPI_Copy.hxx>
 #include <BRepLib.hxx>
-#include <Precision.hxx>
 static int g_fail=0;
 
 #include <cstdio>

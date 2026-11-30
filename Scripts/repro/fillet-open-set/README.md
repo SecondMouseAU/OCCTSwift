@@ -87,16 +87,18 @@ What the measurements say:
   that is not a valid solid is a failure") turns 30 of those into refusals and worsens none of the 153.
 - **Sixteen of the 28 PRs change none of the 153 reproducers** (#1432, #1522, #1537, #1666, #1667, #1668, #1714, #1728, #1730, #1732, #1737, #1763,
   #1794, #1797, #1809, #1825); their evidence is their own GTests, which all pass on `IR` alone.
-- **#1754 and #1772 fix exactly the same six cases** (#691, #692, #694, #899, #900, #1569): one defect, two PRs. #1824 improves nine cases and also
-  makes an existing `IR` test fail: `BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint` passes on `IR` and fails with #1824 alone
-  (the result becomes BRepCheck-invalid). #1642 turns the valid #737 chamfer result invalid; #1823 alone turns the #1533 corner case invalid.
+- **#1754 and #1772 fix exactly the same six cases** (#691, #692, #694, #899, #900, #1569): one defect, two PRs. #1824 improves nine cases and its own
+  widened test, `CollapsedFreeBoundarySectionSharesEndpoint` (65 shifts; `IR` has three), fails at one of them, +0.0014, with #1824 alone and in #1824's
+  upstream CI (macOS x64 GTest). See "Corrections" below: an earlier version of this line said #1824 broke an existing `IR` test, which was wrong. #1642 turns the valid #737 chamfer result invalid; #1823 alone turns the #1533 corner case invalid.
 - **#1642 and #1669 conflict.** `FilletCornerExtendedAlongSeam` (#1642's own test) passes with #1642 alone and fails with #1642 + #1669. On `IR` + #1642
-  its first case builds a BRepCheck-invalid result (also invalid after SameParameter) that the test never checks, only the volume
-  (`results/ir-queue/seam-1642-first-case-probe.cxx`, `interaction-1642-combinations.log`).
+  its first case builds a BRepCheck-invalid result (also invalid after SameParameter). The test says so itself ("along the seam the result is still
+  invalid") and checks `IsDone` and the volume only (`results/ir-queue/seam-1642-first-case-probe.cxx`, `interaction-1642-combinations.log`). Resolved on
+  the fork branch, see "Completing the fork branch" below.
 - **#1623's source change is obsolete**: upstream #1708 (2026-11-21) is the same two lines. `t1623` (the test alone) passes on `IR`; `t1623r` (#1708
   reverted) dies in the test with a signal.
 - **`IR` is not a strict improvement over 8.0.2 for fillets**: vanilla 8.0.2 is better than bare `IR` on 20 cases and worse on 5. Our carried patches
-  help on 12 cases against vanilla 8.0.2 (#1177, #1533, #1673, #1761) and are worse on 3 (#737, #1720, #1775, not examined).
+  help on 12 cases against vanilla 8.0.2 (#1177, #1533, #1673, #1761) and are worse on 3 (#737, #1720, #1775). #737 is built correctly on the completed fork branch; #1720 and #1775 (pyramid, N = 32) were not examined, and
+  patch 0059 is the candidate for both.
 - 12 of 28 PRs touch `ChFi3d_Builder_C1.cxx`; the end intersection (`PerformIntersectionAtEnd`) has four PRs by title (#1754, #1772, #1797, #1728) and two issues (#1738, and #1775, which crashes
   there for 17 or more faces at the end vertex, fillet and chamfer).
 
@@ -118,3 +120,63 @@ python3 -I tools/run_new.py <work>/matrix <work>/newcases <work>/newres ir      
 python3 -I tools/rerun_hangs.py <work> 300 3                                     # re-run hangs one at a time
 python3 -I tools/report.py <work> <work>/analysis.md
 ```
+
+## Completing the fork branch (2026-12-01)
+
+`fillet/collect-ir` on the fork (`SecondMouseAU/OCCT`) held the 28 queued PRs, with two failing GTests and three chamfer results that came back done and
+BRepCheck-invalid. Two commits on top of the 28 merges (`results/ir-queue/completion-commits.tsv`) take it to the state measured as `ch3`:
+
+1. **`27f20018c` a chamfer result that is not a valid solid is a failure.** `BRepFilletAPI_MakeChamfer::Build` had no gate, so the chamfer cases kept
+   coming back `done=1 valid=0` after #1669 (a gate in `MakeFillet::Build` only). On a 10-cube a chamfer of d = 10 was done and invalid for 9 of the 12
+   edges (`completion/boxchamfer-d10-*.txt`). This is the third part of carried patch 0065 plus its two crash guards (a spine extension of infinite length
+   for parallel tangents, a walk over a non-finite range), ported to `IR` by hand; the logic hunks applied, the include hunks did not. GTest
+   `ChamferAsLongAsItsEdgeIsNotReturnedInvalid` fails without the change (variant `ch0`) and passes with it.
+2. **`3f74c5f0e` repair a face BRepCheck cannot orient before refusing the result.** `ChFi3d_ValidResult` is shared by both `Build()`s. A result that is
+   invalid, and stays invalid under SameParameter, is repaired with `ShapeFix_Shape` on a copy. The repair is accepted only if the copy is valid, has the
+   volume (the area, for a shell) of the result to 1e-6 relative, and has no BOP self-interference. Otherwise the result is refused, as before.
+
+**Why the self-interference test is there.** The first form (`ch2`) tested the volume only and failed an existing GTest,
+`OCCT1568_OppositeFilletsMeetingWithinToleranceAreNotInvalid`: two fillets that overlap by 1e-7 give a raw result of volume 256.5 for a 240 box, ShapeFix makes
+it valid with the same wrong volume, and only the BOP self-interference check (1 to 3 faults, before and after the repair) tells it from a good repair
+(`completion/healcheck-box-overlap-and-1824.txt`). A repair that agrees with the raw result is not a proof that the raw result is right.
+
+**Results, 153 cases** (`analysis.md`, per-case column `ch3`; `tools/cmp.py <work> <variant> <variant>` lists the differences of any two):
+
+| | OK | refused | SUSPECT | INVALID | CRASH | HANG |
+|---|---|---|---|---|---|---|
+| `IR` | 42 | 18 | 21 | 41 | 24 | 4 |
+| shipped kernel (`c1`) | 51 | 27 | 18 | 31 | 21 | 3 |
+| 28 PRs (`collect`) | 52 | 48 | 22 | 10 | 16 | 3 |
+| completed branch (`ch3`) | 54 | 49 | 23 | 7 | 16 | 2 |
+
+Against `IR` the completed branch is better on 49 cases and worse on none. Against the shipped kernel it is better on 37, worse on 9, the same on 101.
+Against `collect` it changes #737 (fillet and chamfer: refused and done-invalid, now valid with no BOP faults), #1177 chamfer d = 10 and #1576 (done-invalid,
+now refused). GTests: 184 pass and 1 fails, `CollapsedFreeBoundarySectionSharesEndpoint` at shift +0.0014 (below). HANG verdicts are 60 s limits under
+host load; the same cases differ between variants only by timing.
+
+- **#737 is the clearest gain.** For its own file, vanilla 8.0.2, the shipped kernel and `IR` all return 10 faces with 12 to 13 BOP faults and a volume of
+  1629 to 1659; the branch returns 8 faces, no BOP faults and 1728.07, for an input of 1731.61 (about 3.5 removed, against 3.7 for r = 1 on a right-angle convex edge of radius 3; the edge's
+  dihedral angle was not measured).
+- **Three families end in the same BRepCheck status.** #1642's seam case (`SelfIntersectingWire` and `UnorientableShape` on one face), #1761's Y rib
+  (`UnorientableShape` on one face) and #1824's residual shift (`UnorientableShape` on two faces) are geometrically right or nearly so and rejected for one
+  face wire. ShapeFix repairs the first (same volume, no BOP faults), repairs the second with 1 self-interference fault and 2 small-edge faults it did not
+  have before (so the guard refuses it), and does not repair the third (`completion/*.txt`).
+- **#1642's test now demands a valid result in both cases**, where it accepted an invalid one for the seam case. It passes with the repair and fails
+  with #1669's gate alone.
+
+**Corrections to the 2026-11-30 text above.**
+- #1824 does not break an existing `IR` test. `IR`'s test has three shifts (0, +-0.0005) and passes with #1824. #1824's own version has 65 and fails at +0.0014.
+  Over those 64 shifts `IR` is wrong at 26 (20 invalid, 6 refused or thrown), `IR` + #1824 at 1, `collect` at 1 (refused by #1669's gate)
+  (`completion/shift1824-*.txt`). The remaining one is deterministic and only at `28 * 5.e-5`: its neighbours pass, and so does a shift that differs from it in the last
+  bits (reached by adding 5e-5 repeatedly). macOS x64 CI and macOS arm64 fail it; Linux and Windows CI pass. ShapeFix does not repair it (the raw result has 2 BOP faults).
+- #1642's test did not "never check" validity: it says the seam result is invalid and does not require otherwise.
+
+**Still open, and not on the branch.**
+- **#1761 (7 cases): refused here, built and valid on the shipped kernel.** Carried patch 0059 is not portable: the chain handles stripes that meet exactly by
+  merging their contact curves (`MergeEquivalentCurves`), so no zero-width face is left for 0059's `FixStripFace`, which changes nothing on this result
+  (`completion/healcheck-1761-y-rib.txt`). The defect is one unorientable face, and needs a fix in the building of that face and not a repair after it.
+- #1507's own case (first 24 edges: OK on the shipped kernel, BOP faults with #1507) and #1695 edges 5 + 4: worse than the shipped kernel, not examined.
+- #1720 and #1775 (N = 32): the shipped kernel is worse than vanilla 8.0.2; not examined.
+- The crash class is untouched: #1631 (3), #1716 (3), #1719, #1727 direct, #1775 (7), #1822 are 16 of 153 on the completed branch (24 on `IR`, 21 on the shipped kernel).
+- `Modified()` and `Generated()` name the faces from before the repair, for the faces ShapeFix replaces.
+- The DRAW regression grids (`tests/blend`, `tests/chamfer`, `tests/bugs/modalg_*`) were not run locally; upstream CI runs them on a PR.

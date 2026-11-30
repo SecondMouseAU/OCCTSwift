@@ -1,0 +1,26 @@
+box 4x10x6 radii 2+1e-12                 solid raw: valid=1 prop=222.832 bop=0 | healed: valid=1 prop=222.832 bop=0 reldiff=0
+      FixStripFace: valid=1 prop=222.832 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+box 4x10x6 radii 2+1e-09                 solid raw: valid=0 prop=333.308 bop=3 | healed: valid=0 prop=333.308 bop=-1 reldiff=0
+      FixStripFace: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0
+box 4x10x6 radii 2+1e-07                 solid raw: valid=0 prop=256.516 bop=1 | healed: valid=1 prop=256.516 bop=1 reldiff=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=1 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=1 bop(small)=0
+      healed split: selfinter-only=1 smalledge-only=0 | raw split: selfinter-only=1 smalledge-only=0
+box 4x10x6 radii 2+1e-05                 solid raw: valid=0 prop=256.516 bop=2 | healed: valid=1 prop=256.516 bop=2 reldiff=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=2 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=2 bop(small)=0
+      healed split: selfinter-only=2 smalledge-only=0 | raw split: selfinter-only=2 smalledge-only=0
+#1824 shell, step 28 (+0.00140)          shell raw: valid=0 prop=803787 bop=2 | healed: valid=0 prop=803787 bop=-1 reldiff=0
+      FixStripFace: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1
+#1824 shell, step 27 (+0.00135)          shell raw: valid=1 prop=803787 bop=0 | healed: valid=1 prop=803787 bop=0 reldiff=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+#1824 shell, step 29 (+0.00145)          shell raw: valid=1 prop=803787 bop=0 | healed: valid=1 prop=803787 bop=0 reldiff=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+#1824 shell, step 0 (+0.00000)           shell raw: valid=1 prop=803787 bop=0 | healed: valid=1 prop=803787 bop=0 reldiff=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
