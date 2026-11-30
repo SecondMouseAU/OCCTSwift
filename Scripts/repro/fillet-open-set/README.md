@@ -88,7 +88,7 @@ What the measurements say:
 - **Sixteen of the 28 PRs change none of the 153 reproducers** (#1432, #1522, #1537, #1666, #1667, #1668, #1714, #1728, #1730, #1732, #1737, #1763,
   #1794, #1797, #1809, #1825); their evidence is their own GTests, which all pass on `IR` alone.
 - **#1754 and #1772 fix exactly the same six cases** (#691, #692, #694, #899, #900, #1569): one defect, two PRs. #1824 improves nine cases and its own
-  widened test, `CollapsedFreeBoundarySectionSharesEndpoint` (65 shifts; `IR` has three), fails at one of them, +0.0014, with #1824 alone and in #1824's
+  widened test, `CollapsedFreeBoundarySectionSharesEndpoint` (64 shifts; `IR` has three), fails at one of them, +0.0014, with #1824 alone and in #1824's
   upstream CI (macOS x64 GTest). See "Corrections" below: an earlier version of this line said #1824 broke an existing `IR` test, which was wrong. #1642 turns the valid #737 chamfer result invalid; #1823 alone turns the #1533 corner case invalid.
 - **#1642 and #1669 conflict.** `FilletCornerExtendedAlongSeam` (#1642's own test) passes with #1642 alone and fails with #1642 + #1669. On `IR` + #1642
   its first case builds a BRepCheck-invalid result (also invalid after SameParameter). The test says so itself ("along the seam the result is still
@@ -185,7 +185,7 @@ host load; the same cases differ between variants only by timing.
 
 ## #1824's isolated failures: cause and a fix (2026-12-01)
 
-**Symptom.** `CollapsedFreeBoundarySectionSharesEndpoint` fails at one of its 65 shifts on macOS only. Over 601 shifts at 1e-5 steps (`i * 1e-5`, i = -300..300) the
+**Symptom.** `CollapsedFreeBoundarySectionSharesEndpoint` fails at one of its 64 shifts, in the macOS x64 GTest job only ("Why it shows on macOS" below). Over 601 shifts at 1e-5 steps (`i * 1e-5`, i = -300..300) the
 same build fails at two isolated points, +0.00146 and +0.00223, and passes at their neighbours. A failing result has 9 vertices where every passing one has 8
 (`completion/collapse-1824-neighbours.txt`): the section end where the fillet collapses onto the arc is two vertices 4e-4 apart instead of one, with overlapping
 tolerance spheres, and the two faces that meet there are not orientable.
@@ -195,7 +195,24 @@ enlarged or not by earlier steps, so the allowance ranged from 2e-4 to 5.5e-3 ov
 small angle and stays under 4.9e-4 whatever the allowance. Of 1088 decisions 1084 merged; the 4 that did not (two shifts, counted twice) had a gap 3 to 5 percent over
 the allowance, and at the test's own shift (aStep = 28) 4.3e-4 over 2.0e-4 because neither point's tolerance had been enlarged (`completion/collapse-gap-sweep.txt`).
 `CompParam` is not at fault: it finds one crossing at every shift. The point on the arc is the one that is placed correctly (y = 5 x the shift); the other end is
-off by the near-tangent error. A last-bit difference in the shift moves a case across the allowance, which fits CI passing on Linux and Windows and failing on macOS; it was not tested on those platforms.
+off by the near-tangent error.
+
+**Why it shows on macOS and not on the other jobs.** On #1824's head only the macOS x64 GTest job fails (`BRepCheck_Analyzer(aFillet.Shape()).IsValid()` is false at shift
+0.0014, `BRepFilletAPI_MakeFillet_Test.cxx:922`). The GTest jobs on Linux Clang, Ubuntu GCC (Debug) and Windows MSVC pass, and the other macOS jobs (build, regression, test)
+do not run this test. The defect is not specific to macOS. The result is a deterministic function of the exact bits of the shift, and neighbouring doubles disagree:
+- `28 * 5e-5`, the test's shift, fails and `140 * 1e-5`, the sweep's 0.0014, one ulp (2.2e-19) higher, passes. That is why the test's failing shift is not among the
+  sweep's two. Around 0.0014, 7 of the 25 doubles within 12 ulps are invalid, scattered (`completion/ulp-1824-pr1824-fresh.txt`, rows k = -12..12; the same values in one
+  process give the same result, `completion/ulp-1824-pr1824.txt`, so no state is carried between runs).
+- Moving all 64 shifts of the test by the same k ulps, for k = -12..12, leaves at least one shift invalid for 8 of the 25 offsets, always at +0.0013 or +0.0014
+  (`completion/ulpsweep-test-pr1824.txt`, from `completion/ulpsweep.py`). With the fix none of the 25 does (1600 runs, `completion/ulpsweep-test-fix1824.txt`).
+- Arithmetic that differs between platforms in the last bit (math library, compiler, instruction selection) is the same kind of perturbation, so each platform has its own
+  set of failing shifts and about a third of them, in this model, include one of the test's 64. The model was measured on one build (macOS arm64); nothing was run on
+  Linux or Windows.
+
+What this does not establish is which difference puts macOS on the failing side. The macOS x64 job and the arm64 build here fail at the same shift although they run on
+different CPU architectures, which leaves the Apple math library as the part they share; that is an inference. Both also land on one of the two shifts where the failures
+cluster, so agreement at one shift says little. The consequence for the fix does not depend on the cause: the same input can fail on Linux or Windows after a compiler or
+math-library update, so the allowance is not a macOS workaround, and #1824's test passing on those jobs is not evidence that the collapsed end is handled there.
 
 **Fix.** The allowance for two ends on one arc is at least ten times the 3D tolerance (`completion/1824-collapse-allowance.patch`, four lines in
 `ChFi3d_Builder_2.cxx`, plus 0.00223 among the shifts of the test that collapse). 1e-3 is about twice the largest gap seen. The floor is empirical: it covers the observed
