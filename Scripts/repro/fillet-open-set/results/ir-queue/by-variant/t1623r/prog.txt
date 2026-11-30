@@ -1,0 +1,60 @@
+#1775  pyramid N=16 fillet r=0.5                      n=16 op=fillet size=0.5 apex_faces=16 nbface=14 pyramid_faces=17 done=1 valid=1 faces=18 vol=12730.4
+#1775  pyramid N=17 fillet r=0.5                      CRASH signal 11
+#1775  pyramid N=18 fillet r=0.5                      CRASH signal 11
+#1775  pyramid N=20 fillet r=0.5                      CRASH signal 11
+#1775  pyramid N=24 fillet r=0.5                      CRASH signal 10
+#1775  pyramid N=32 fillet r=0.5                      CRASH signal 11
+#1775  pyramid N=16 chamfer d=0.5                     n=16 op=chamfer size=0.5 apex_faces=16 nbface=14 pyramid_faces=17 done=1 valid=1 faces=18 vol=12729
+#1775  pyramid N=17 chamfer d=0.5                     CRASH signal 10
+#1775  pyramid N=24 chamfer d=0.5                     CRASH signal 10
+#1774  repro.cxx: 6 edges r=0.5 (solid, default setup) done=1 valid=0 bopfaults=3 solids=1 faces=50 vol=4138.1
+#1769  fillet(aShift=-0.0015)                         shift=-0.001500 done=1 valid=0 area=803789.554 faces=3
+#1769  fillet(aShift=-0.0012)                         shift=-0.001200 done=1 valid=0 area=803789.465 faces=3
+#1769  fillet(aShift=-0.0005)                         shift=-0.000500 done=1 valid=1 area=803789.409 faces=3
+#1769  fillet(aShift=-0.0002)                         shift=-0.000200 done=1 valid=0 area=332797.667 faces=2
+#1769  fillet(aShift=0)                               shift=+0.000000 done=1 valid=1 area=803789.049 faces=3
+#1769  fillet(aShift=+0.0005)                         shift=+0.000500 done=1 valid=1 area=803789.102 faces=3
+#1769  scan -0.0015..+0.0005 step 5e-5 (reporter's main) shift=+0.000500 done=1 valid=1 area=803789.102 faces=3
+#1761  repro_fillet_y_rib.cpp, edge order asis        order=asis edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+#1761  repro_fillet_y_rib.cpp, edge order rev         order=rev edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+#1761  repro_fillet_y_rib.cpp, edge order rot3        order=rot3 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+#1761  repro_fillet_y_rib.cpp, edge order shuf1       order=shuf1 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+#1761  repro_fillet_y_rib.cpp, edge order shuf2       order=shuf2 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+#1821  no_crash_1 (checkshape+bopcheck)               done=1 checkshape_valid=0 bopcheck_interferences=348 bopcheck_errors=0 solids=2 faces=34 vol=70933.2
+#1821  no_crash_2 (checkshape+bopcheck)               done=1 checkshape_valid=0 bopcheck_interferences=347 bopcheck_errors=0 solids=2 faces=34 vol=70931.6
+#1821  self_intersection_1 (bopcheck)                 done=1 checkshape_valid=1 bopcheck_interferences=0 bopcheck_errors=0 solids=1 faces=35 vol=71089.7
+#1821  self_intersection_2 (bopcheck)                 done=1 checkshape_valid=0 bopcheck_interferences=179 bopcheck_errors=0 solids=1 faces=32 vol=71091.6
+#1821  self_intersection_3 (bopcheck)                 done=1 checkshape_valid=0 bopcheck_interferences=179 bopcheck_errors=0 solids=1 faces=32 vol=71091.6
+#1746  plate n=2 fillet r=2 upright edges             op=fillet n=2 plate_edges=60 added=20 contours=20 add_s=0.004 total_s=0.019 cpu_add_s=0.004 cpu_total_s=0.014 done=1
+#1746  plate n=4 fillet r=2 upright edges             op=fillet n=4 plate_edges=204 added=68 contours=68 add_s=0.072 total_s=0.265 cpu_add_s=0.032 cpu_total_s=0.099 done=1
+#1746  plate n=6 fillet r=2 upright edges             op=fillet n=6 plate_edges=444 added=148 contours=148 add_s=0.331 total_s=0.959 cpu_add_s=0.148 cpu_total_s=0.418 done=1
+#1746  plate n=8 fillet r=2 upright edges             op=fillet n=8 plate_edges=780 added=260 contours=260 add_s=1.451 total_s=3.766 cpu_add_s=0.491 cpu_total_s=1.319 done=1
+#1746  plate n=10 fillet r=2 upright edges            op=fillet n=10 plate_edges=1212 added=404 contours=404 add_s=3.065 total_s=6.760 cpu_add_s=1.166 cpu_total_s=3.171 done=1
+#1746  plate n=12 fillet r=2 upright edges            op=fillet n=12 plate_edges=1740 added=580 contours=580 add_s=4.691 total_s=9.662 cpu_add_s=2.638 cpu_total_s=6.598 done=1
+#1746  plate n=14 fillet r=2 upright edges            op=fillet n=14 plate_edges=2364 added=788 contours=788 add_s=7.123 total_s=14.432 cpu_add_s=4.771 cpu_total_s=11.250 done=1
+#1746  plate n=14 chamfer d=2 upright edges           op=chamfer n=14 plate_edges=2364 added=788 contours=788 add_s=6.853 total_s=14.039 cpu_add_s=4.740 cpu_total_s=11.131 done=1
+#1727  occt1727 sim                                   mode=sim done=1 valid=1 vol=3833.982222 expected_vol=3836.154335 dvol=-2.17211 r(0)=1.0000 r(L/2)=1.5000 r(L)=2.0000 expected r(0)=0.8 r(L/2)=1.2 r(L)=1.6 maxradiusdev=0.4000
+#1727  occt1727 r1r2                                  mode=r1r2 done=1 valid=1 vol=3836.120379 expected_vol=3836.154335 dvol=-0.0339559 r(0)=0.8000 r(L/2)=1.2000 r(L)=1.6000 expected r(0)=0.8 r(L/2)=1.2 r(L)=1.6 maxradiusdev=0.0429
+#1727  occt1727 nosim                                 mode=nosim EXC ChFiDS_FilSpine::ChangeLaw : the limits are not up-to-date
+#1727  occt1727 direct                                CRASH signal 11
+#1716  occt1716 hub 15                                shape=hub R=15 IsDone=1 nbsurf returned 6
+#1716  occt1716 hub 17                                CRASH signal 11
+#1716  occt1716 hub 40                                CRASH signal 11
+#1716  occt1716 box 10                                shape=box R=10 IsDone=1 nbsurf returned 2
+#1716  occt1716 box 100                               CRASH signal 11
+#1706  occt1706 default                               offset=1 join=a inter=c done=1 error=0 valid=0 invalid_faces=1 invalid_edges=0 bopfaults=0 solids=1 shells=1 faces=26 vol=23574.9
+#1719  occt1719 default                               CRASH signal 11
+#1720  occt1720 default                               src=build Arc/Intersection=true n=40: IsDone=0 error=1 x1 | IsDone=1 error=0 valid=1 vol=2094.3861 faces=79 same_shape_as_input=0 x39 ;; Arc/Intersection=false n=10: IsDone=1 error=0 valid=1 vol=3409.3333 faces=50 same_shape_as_input=0 x10 ;; Intersection/Intersection=false n=10: IsDone=0 error=1 x10
+#1631  occt1631 setradius                             CRASH signal 11
+#1631  occt1631 addlaw                                CRASH signal 11
+#1631  occt1631 setradiusfirst                        CRASH signal 11
+#1631  occt1631 simple                                done=1 valid=1 solids=1 vol=7965.663706 expected=(control, constant radius 2)
+#1673  occt1673 r=1.0                                 CRASH signal 11
+#1673  occt1673 r=1.3                                 CRASH signal 11
+#1673  occt1673 r=1.05                                done=1 valid=1 radius=1.05 edges=3
+#1632  occt1632 2.5                                   builder done=0 faultyContours=8 faultyVertices=0; edges failing alone: 8 [2,4,6,8,9,10,11,12]
+#1702  occt1702 r1.6 1.3                              done=1 valid=1 selfint=0[] bopfaults=5[2x3,3x2] vol=4720.23 ms=217
+#1701  occt1701 1.3                                   done=1 valid=1 cosfaulty=0 maxtol=4.827 removed=76.4626 cutvalid=0 vol=277.212 ms=3
+#1695  occt1695 solid1 1.3                            done=1 valid=1 maxtol=6.203e+04 cos=0 minarea=2.769 bopfaults=0[] ms=148
+#1695  occt1695 solid2 1.05                           done=1 valid=1 maxtol=9.177e+04 cos=0 minarea=-5.123e+09 bopfaults=0[] ms=116
+#1639  occt1639 as built                              done=1 valid=1 stripes=[0] faulty=0/0 vol=10559.1210 rise=179.1886 faces=Plane5,Cylinder2,Cone1,Torus1 maxz=189.149 etol=190.193 vtol=271.705 ms=61

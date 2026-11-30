@@ -1,0 +1,26 @@
+#1822  reporter script, r=35 edges 4,7,21,10                   CRASH signal 11
+#1822  r=15 same edges (control)                               done=1 valid=1 bopfaults=0 solids=1 faces=27 vol=566210 ms=71
+#1822  r=34 same edges                                         done=0 faultyContours=0 faultyVertices=0 ms=222
+#1821  no_crash_1 r=2 edges 2,5                                done=0 faultyContours=0 faultyVertices=0 ms=493
+#1821  no_crash_2 r=2 edges 51,54                              done=0 faultyContours=0 faultyVertices=0 ms=553
+#1821  self_intersection_1 r=1 edges 92,95,98,99               done=1 valid=1 bopfaults=0 solids=1 faces=35 vol=71089.7 ms=235
+#1821  self_intersection_2 r=1.7 edge 2                        done=0 faultyContours=0 faultyVertices=0 ms=321
+#1821  self_intersection_3 r=1.7 edge 51                       done=0 faultyContours=0 faultyVertices=0 ms=275
+#1808  reporter script, 24 edges r=1                           done=0 faultyContours=4 faultyVertices=0 ms=16
+#1808  all 24 edges r=0.25 (control)                           done=1 valid=1 bopfaults=0 solids=1 faces=51 vol=6952.75 ms=107
+#1808  all 24 edges r=2                                        done=0 faultyContours=8 faultyVertices=0 ms=201
+#1775  pyramid N=16 fillet r=0.5 (works per issue)             done=1 valid=1 bopfaults=0 solids=1 faces=18 vol=12730.4 ms=6
+#1775  pyramid N=17 fillet r=0.5                               CRASH signal 11
+#1775  pyramid N=24 fillet r=0.5                               CRASH signal 10
+#1775  pyramid N=16 chamfer d=0.5                              done=1 valid=1 bopfaults=0 solids=1 faces=18 vol=12729 ms=3
+#1775  pyramid N=17 chamfer d=0.5                              CRASH signal 10
+#1775  pyramid N=24 chamfer d=0.5                              CRASH signal 10
+#1774  6 edges r=0.5 (16,17,20,21,78,85)                       done=0 faultyContours=0 faultyVertices=0 ms=648
+#1774  edge 16 alone r=0.5 (control)                           done=1 valid=1 bopfaults=0 solids=1 faces=54 vol=4510.98 ms=88
+#1769  aShift=-0.0015 r=75 shared edge                         done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=-1.28059e+08 ms=107
+#1769  aShift=-0.0012 r=75 shared edge                         done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=-1.28059e+08 ms=81
+#1769  aShift=-0.0005 r=75 shared edge                         done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=-1.28059e+08 ms=122
+#1769  aShift=-0.0002 r=75 shared edge                         done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=-1.27583e+08 ms=66
+#1769  aShift=0 r=75 shared edge (control)                     done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=-1.27583e+08 ms=41
+#1761  Y rib r=3, 8 edges, reporter order                      done=0 faultyContours=0 faultyVertices=0 ms=250
+#1761  Y rib r=3, 8 edges, reversed                            done=0 faultyContours=0 faultyVertices=0 ms=122

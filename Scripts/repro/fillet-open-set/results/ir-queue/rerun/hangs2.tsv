@@ -1,0 +1,45 @@
+chain1669	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=140
+chain1669	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=527
+chain1670	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=148
+chain1670	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=548
+collect	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=118
+collect	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=2 solids=1 faces=76 vol=35896.3 ms=357
+pr1432	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=106
+pr1432	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=396
+pr1507	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=115
+pr1507	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=2 solids=1 faces=76 vol=35896.3 ms=326
+pr1522	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=117
+pr1522	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=426
+pr1533	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=114
+pr1537	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=153
+pr1642	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=122
+pr1666	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=133
+pr1666	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=432
+pr1667	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=120
+pr1667	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=464
+pr1668	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=123
+pr1668	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=461
+pr1714	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=110
+pr1728	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=115
+pr1730	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=137
+pr1732	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=129
+pr1732	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=372
+pr1737	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=102
+pr1753	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=111
+pr1753	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=413
+pr1754	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=111
+pr1754	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=396
+pr1756	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=171
+pr1756	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=439
+pr1763	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=121
+pr1772	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=109
+pr1794	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=202
+pr1797	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=110
+pr1809	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=104
+pr1823	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=110
+pr1824	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=112
+pr1825	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=105
+pr1825	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=337
+t1623	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=116
+t1623	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=494
+t1623r	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=108
