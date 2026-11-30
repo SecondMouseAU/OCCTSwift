@@ -124,6 +124,11 @@ int main(int argc, char** argv)
     // the test's own arithmetic: aStep * 5.e-5, for one aStep, in a fresh process
     aShifts.push_back(atoi(argv[2]) * 5.e-5);
   }
+  else if (argc >= 3 && std::string(argv[1]) == "vals")
+  {
+    for (int i = 2; i < argc; ++i)
+      aShifts.push_back(atof(argv[i]));
+  }
   else if (argc == 4 && std::string(argv[1]) == "range")
   {
     // aStep from lo to hi, same arithmetic as the test, no earlier shifts run

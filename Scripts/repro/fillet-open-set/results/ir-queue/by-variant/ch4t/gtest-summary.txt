@@ -1,0 +1,4 @@
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint (13718 ms)
+[  PASSED  ] 83 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint

@@ -52,7 +52,7 @@ for name in names:
             open(d+"/gtest.txt","w").write(g.stdout[-200000:]); gres = g.stdout
         except subprocess.TimeoutExpired as e:
             open(d+"/gtest.txt","w").write("TIMEOUT\n"+(e.stdout.decode() if isinstance(e.stdout,bytes) else (e.stdout or ""))[-100000:]); gres = "TIMEOUT"
-    m = re.search(r"\[  PASSED  \] (\d+) test", gres); f = re.findall(r"\[  FAILED  \] ([^\n(]+?)(?: \(|\n)", gres)
+    m = re.search(r"\[  PASSED  \] (\d+) test", gres); f = [x for x in re.findall(r"\[  FAILED  \] ([^\n(]+?)(?: \(|\n)", gres) if not re.match(r"\d+ tests?, listed below", x)]
     ncase = len(open(d+"/cases.txt").read().splitlines()) if os.path.exists(d+"/cases.txt") else 0
     open(OUT+"/summary.tsv","a").write(f"{name}\tok\t{ncase}\t{m.group(1) if m else '?'}\t{len(set(f))}\n")
     log(f"{name}: done in {int(time.time()-t0)}s; cases={ncase} gtest passed={m.group(1) if m else '?'} failed={len(set(f))}")

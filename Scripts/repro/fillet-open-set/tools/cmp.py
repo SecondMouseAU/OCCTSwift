@@ -16,6 +16,14 @@ def load(v):
     for f in ("dprobe_A", "dprobe_B", "dprobe_C", "prog"): d.update(parse(f"{R}/{v}/{f}.txt"))
     return d
 da, db = load(A), load(B)
+# serial re-runs (300 s, one at a time) replace a 60 s HANG verdict that was only host load, as in report.py
+status = ns["status"]
+for rr in (F + "/rerun/hangs.tsv", F + "/rerun/hangs2.tsv"):
+    if not os.path.exists(rr): continue
+    for l in open(rr).read().splitlines():
+        v, cid, lab, res = l.split("\t", 3)
+        for name, d in ((A, da), (B, db)):
+            if v == name and (cid, lab) in d and "NO RETURN" not in res: d[(cid, lab)] = (status(cid, lab, res), res + "  [serial re-run]")
 rk = lambda s: RANK.get(s.split("(")[0], 2)
 keys = sorted(set(da) | set(db), key=lambda k: (int(k[0][1:]), k[1]))
 for name, d in ((A, da), (B, db)):

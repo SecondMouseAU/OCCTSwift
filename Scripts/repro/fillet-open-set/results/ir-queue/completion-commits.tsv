@@ -3,3 +3,6 @@ ch0	42d875f2ab8566d7edccd1321b7c5a222ca73b5f	collect plus the chamfer GTest only
 ch1	27f20018ccea0e1f4b1c0b25b0c7bdcbeafd82ae	chamfer gate and the walking guard (carried patch 0065 ported to IR), with the GTest
 ch2	09b2079394d1e58b261d4f8ef2b86ad19a84736a	repair step, first form (volume test only): accepts overlapping fillets as valid, so a GTest fails; superseded
 ch3	3f74c5f0e4fc772e47709319713923042fefb7e6	repair step with the self-interference test (the tip of fillet/collect-ir)
+fix1824	d7f9cb4d416b98b5957915	IR + #1824 + the collapse allowance floor (the proposed patch, without the extra test shift)
+ch4t	ee3344a527df3dc518fe7acf75be79df30fd6040	IR + #1824 + only the extra test shift 0.00223 (fails without the fix)
+ch4	6cea8bcc63d7c6136636dfb1712d59173587e366	the tip of fillet/collect-ir: ch3 + the collapse allowance floor + the extra test shift

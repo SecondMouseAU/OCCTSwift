@@ -149,9 +149,9 @@ it valid with the same wrong volume, and only the BOP self-interference check (1
 | 28 PRs (`collect`) | 52 | 48 | 22 | 10 | 16 | 3 |
 | completed branch (`ch3`) | 54 | 49 | 23 | 7 | 16 | 2 |
 
-Against `IR` the completed branch is better on 49 cases and worse on none. Against the shipped kernel it is better on 37, worse on 9, the same on 101.
+Against `IR` the completed branch is better on 51 cases and worse on 1: #1507's first-24-edges case, OK to SUSPECT, which is #1507's own effect and is listed below (`tools/cmp.py` shows 49 of the 51 and lists the two that hang on `IR`, #1430 edge 67 and #1507 on all 34 edges, as timing rows). Against the shipped kernel it is better on 38, worse on 9, the same on 105, with one timing row.
 Against `collect` it changes #737 (fillet and chamfer: refused and done-invalid, now valid with no BOP faults), #1177 chamfer d = 10 and #1576 (done-invalid,
-now refused). GTests: 184 pass and 1 fails, `CollapsedFreeBoundarySectionSharesEndpoint` at shift +0.0014 (below). HANG verdicts are 60 s limits under
+now refused). GTests: 184 pass and 1 fails at `ch3`, `CollapsedFreeBoundarySectionSharesEndpoint` at shift +0.0014; with the #1824 fix below (`ch4`) all 185 pass. HANG verdicts are 60 s limits under
 host load; the same cases differ between variants only by timing.
 
 - **#737 is the clearest gain.** For its own file, vanilla 8.0.2, the shipped kernel and `IR` all return 10 faces with 12 to 13 BOP faults and a volume of
@@ -164,12 +164,14 @@ host load; the same cases differ between variants only by timing.
 - **#1642's test now demands a valid result in both cases**, where it accepted an invalid one for the seam case. It passes with the repair and fails
   with #1669's gate alone.
 
-**Corrections to the 2026-11-30 text above.**
+**Corrections to the 2026-11-30 text above and to the first version of this section.**
 - #1824 does not break an existing `IR` test. `IR`'s test has three shifts (0, +-0.0005) and passes with #1824. #1824's own version has 65 and fails at +0.0014.
   Over those 64 shifts `IR` is wrong at 26 (20 invalid, 6 refused or thrown), `IR` + #1824 at 1, `collect` at 1 (refused by #1669's gate)
   (`completion/shift1824-*.txt`). The remaining one is deterministic and only at `28 * 5.e-5`: its neighbours pass, and so does a shift that differs from it in the last
-  bits (reached by adding 5e-5 repeatedly). macOS x64 CI and macOS arm64 fail it; Linux and Windows CI pass. ShapeFix does not repair it (the raw result has 2 BOP faults).
+  bits (reached by adding 5e-5 repeatedly). macOS x64 CI and macOS arm64 fail it; Linux and Windows CI pass. ShapeFix does not repair it (the raw result has 2 BOP faults). The cause and a fix are in "#1824's isolated failures" below.
 - #1642's test did not "never check" validity: it says the seam result is invalid and does not require otherwise.
+- This section first said the completed branch was worse than `IR` on none of the 153 cases. #1507's first-24-edges case is worse (OK to SUSPECT). `tools/cmp.py` had counted any HANG verdict as timing and did not apply the serial re-runs that `report.py` applies, so it hid the case; it now applies them.
+- `gtest-summary.tsv` showed one failure too many for every variant with a failing GTest: `matrix.py` counted the "N tests, listed below:" line as a failure. Fixed, and the column recomputed from the raw logs.
 
 **Still open, and not on the branch.**
 - **#1761 (7 cases): refused here, built and valid on the shipped kernel.** Carried patch 0059 is not portable: the chain handles stripes that meet exactly by
@@ -180,3 +182,31 @@ host load; the same cases differ between variants only by timing.
 - The crash class is untouched: #1631 (3), #1716 (3), #1719, #1727 direct, #1775 (7), #1822 are 16 of 153 on the completed branch (24 on `IR`, 21 on the shipped kernel).
 - `Modified()` and `Generated()` name the faces from before the repair, for the faces ShapeFix replaces.
 - The DRAW regression grids (`tests/blend`, `tests/chamfer`, `tests/bugs/modalg_*`) were not run locally; upstream CI runs them on a PR.
+
+## #1824's isolated failures: cause and a fix (2026-12-01)
+
+**Symptom.** `CollapsedFreeBoundarySectionSharesEndpoint` fails at one of its 65 shifts on macOS only. Over 601 shifts at 1e-5 steps (`i * 1e-5`, i = -300..300) the
+same build fails at two isolated points, +0.00146 and +0.00223, and passes at their neighbours. A failing result has 9 vertices where every passing one has 8
+(`completion/collapse-1824-neighbours.txt`): the section end where the fillet collapses onto the arc is two vertices 4e-4 apart instead of one, with overlapping
+tolerance spheres, and the two faces that meet there are not orientable.
+
+**Cause.** The end is merged by `isCollapsedSection`, which compares the two end points with the sum of their tolerances when they lie on one arc. Those tolerances are
+enlarged or not by earlier steps, so the allowance ranged from 2e-4 to 5.5e-3 over the sweep. The gap between the two ends is the error of a crossing of two pcurves at a
+small angle and stays under 4.9e-4 whatever the allowance. Of 1088 decisions 1084 merged; the 4 that did not (two shifts, counted twice) had a gap 3 to 5 percent over
+the allowance, and at the test's own shift (aStep = 28) 4.3e-4 over 2.0e-4 because neither point's tolerance had been enlarged (`completion/collapse-gap-sweep.txt`).
+`CompParam` is not at fault: it finds one crossing at every shift. The point on the arc is the one that is placed correctly (y = 5 x the shift); the other end is
+off by the near-tangent error. A last-bit difference in the shift moves a case across the allowance, which fits CI passing on Linux and Windows and failing on macOS; it was not tested on those platforms.
+
+**Fix.** The allowance for two ends on one arc is at least ten times the 3D tolerance (`completion/1824-collapse-allowance.patch`, four lines in
+`ChFi3d_Builder_2.cxx`, plus 0.00223 among the shifts of the test that collapse). 1e-3 is about twice the largest gap seen. The floor is empirical: it covers the observed
+scatter and not a derived bound, and a section whose ends lie on one arc and within 1e-3 of each other is collapsed at the 3D resolution the builder works to, to within a factor of ten. A derived bound would
+need the angle between the pcurve and the arc at the end, which the common points do not carry.
+
+**Measured** (variants `fix1824`: IR + #1824 + the fix; `ch4`: the fork branch tip; `ch4t`: the extra shift and no fix):
+- the 64 shifts of the test: 64 valid (IR + #1824: 63, one invalid); the 601-shift sweep: 601 valid (2 invalid before);
+- `ch4t` fails on both 0.0014 and 0.00223, `ch4` and `fix1824` pass: the GTests are 185 of 185 on `ch4` and 84 of 84 on `fix1824`;
+- the 153 reproducers: no case changes between IR + #1824 and `fix1824` (the four that read as HANG are 60 s timeouts at a host load of 200 or more, and #1746 is a timing
+  curve), and none between `ch3` and `ch4` (its six HANG rows are 60 s timeouts at a host load of about 350; two are #1761, whose repair step runs a BOP check that takes seconds).
+
+**Debug prints** that produced the diagnosis: `completion/1824-debug-prints.patch` (the collapse decision, `CompParam`, the on-arc positions), driven by
+`completion/collapse-1824-diag.cxx` (`idx N`, `fine LO HI STEP`, `vals X Y`, `VERTS=1` for the vertex list).
