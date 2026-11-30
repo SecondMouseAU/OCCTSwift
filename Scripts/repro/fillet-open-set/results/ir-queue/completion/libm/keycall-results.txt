@@ -1,0 +1,10 @@
+# cos(2.418807905980401), the call that decides shift 28 (argument bits 0x400359b7f59befc0)
+## macOS arm64 (Apple libm)
+__sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+## macOS x86_64 under Rosetta (Apple's x86_64 libm, what the x64 CI job uses)
+__sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+## Linux aarch64, ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+cos()               -0.74996659656832476  bits 0xbfe7ffb9f2ab4ee5
+## correctly rounded (MPFR, 53 bits, to nearest): -0.74996659656832476  bits 0xbfe7ffb9f2ab4ee5

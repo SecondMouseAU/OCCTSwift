@@ -1,0 +1,15 @@
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+Ubuntu clang version 18.1.3 (1ubuntu1)
+KEY cos(2.4188079059804011): apple -0.74996659656832487  correct -0.74996659656832476  glibc cos -0.74996659656832476  glibc sincos -0.74996659656832476
+function              calls    apple!=CR    glibc!=CR   glibc!=apple glibc sincos!=CR
+sin                      18            2            0              2                0
+cos                     634            0            0              0                0
+tan                       1            0            0              0                0
+asin                 394437           11            1             10                0
+acos                    715           39            1             40                0
+atan                      1            0            0              0                0
+exp                  394265          401          192            427                0
+pow                      68            0            0              0                0
+hypot                    11            3            0              3                0
+sincos_stret.sin       8145          201           11            196               11
+sincos_stret.cos       8145          192            4            194                4

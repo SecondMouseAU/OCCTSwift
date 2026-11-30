@@ -209,10 +209,32 @@ do not run this test. The defect is not specific to macOS. The result is a deter
   set of failing shifts and about a third of them, in this model, include one of the test's 64. The model was measured on one build (macOS arm64); nothing was run on
   Linux or Windows.
 
-What this does not establish is which difference puts macOS on the failing side. The macOS x64 job and the arm64 build here fail at the same shift although they run on
-different CPU architectures, which leaves the Apple math library as the part they share; that is an inference. Both also land on one of the two shifts where the failures
-cluster, so agreement at one shift says little. The consequence for the fix does not depend on the cause: the same input can fail on Linux or Windows after a compiler or
-math-library update, so the allowance is not a macOS workaround, and #1824's test passing on those jobs is not evidence that the collapsed end is handled there.
+**Pinned to one libm result (`completion/libm/`).** A dyld interposer (`libmshim.c`) wraps the 23 libm symbols the fillet libraries import, including Apple's paired
+sin/cos routine `__sincos_stret`, and can return the correctly rounded result (MPFR, 53 bits) for any of them. On shift 28 of IR + #1824, macOS arm64 (`results-matrix.txt`,
+reproduced by `run-matrix.sh`):
+- The shim in pass-through mode fails as the unshimmed build does. With every function correctly rounded it passes. With only `__sincos_stret` correctly rounded it passes. With
+  everything except `__sincos_stret` correctly rounded it fails. `exp`, `asin`, `acos`, `sin`, `cos`, `hypot` or `pow` alone each fail.
+- Apple's libm differs from correct rounding by 1 ulp, never more, on 401 of 394270 `exp` calls, 13 of 394908 `asin`, 42 of 809 `acos`, and 269 sines and 312 cosines of 13141
+  `__sincos_stret` calls in that run (calls, not distinct arguments).
+- Delta-debugging the 393 distinct differing sincos results (`ddmin.py`) ends at one: `__sincos_stret(2.418807905980401)` returns a cosine of -0.74996659656832487 where the
+  correctly rounded value is -0.74996659656832476 (`keycall-results.txt`). Correcting only that result makes shift 28 pass. It is not the only result with that effect:
+  trying each of the 393 alone (`singles.py`, `singles-idx28.txt`), 13 flip the outcome (8 cosines, 5 sines) and 380 do not.
+- Apple's x86_64 libm, run under Rosetta, returns the same wrong cosine for that argument through `__sincos_stret` and through `cos()`. glibc 2.39 returns the correctly rounded
+  one, and so does its `sincos`. Over the whole run glibc is not correctly rounded either (`replay-idx28-glibc.txt`, distinct calls: 11 of 8145 sincos sines, 4 of 8145 cosines,
+  192 of 394265 `exp`).
+- On Linux (Docker, aarch64, clang 18, glibc 2.39, the same source and cmake options; `linux/`) shift 28 is valid and so are all 64 shifts. The run calls `cos` with that argument
+  exactly once. Forcing Apple's value for that one result (`linux/applekey.c`, LD_PRELOAD) makes shift 28 invalid. With the macOS result this is a test from both sides: the
+  failure at shift 28 follows that result.
+
+**What it does not show.** A correct libm is not a fix. With every function correctly rounded the test still fails on this build, at +0.0013 instead of +0.0014 (Apple's libm passes
++0.0013). Linux fails too when the shift is moved by a few ulps: 6 of the 25 offsets of the sweep above leave one shift invalid, at +0.0014 (`linux/ulpsweep-test-linux.txt`),
+against 8 of 25 on macOS. With the allowance floor all 64 shifts are valid under Apple's libm and under the correctly rounded one. So Apple's libm is why shift 28 fails on macOS,
+but the fragility is in the collapse test: one-ulp differences in the math library (and, for all this shows, other platform differences) decide which shifts fall on the wrong
+side. Not run: the x64 CI job itself (it was not shown to reach this argument; only the x86_64 libm's value for it was checked), Linux on x86_64, GCC, Windows.
+`/usr/bin/timeout` is a protected binary and strips `DYLD_INSERT_LIBRARIES`, so a probe started through it runs on Apple's libm whatever `LIBM_MODE` says; start the probe directly.
+
+The consequence for the fix does not depend on the cause: the same input can fail on Linux or Windows after a compiler or math-library update, so the allowance is not a macOS
+workaround, and #1824's test passing on those jobs is not evidence that the collapsed end is handled there.
 
 **Fix.** The allowance for two ends on one arc is at least ten times the 3D tolerance (`completion/1824-collapse-allowance.patch`, four lines in
 `ChFi3d_Builder_2.cxx`, plus 0.00223 among the shifts of the test that collapse). 1e-3 is about twice the largest gap seen. The floor is empirical: it covers the observed
