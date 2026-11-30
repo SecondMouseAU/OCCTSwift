@@ -1,0 +1,33 @@
+c1	#1570	r=5.5 edges 1,8	NO RETURN in 300s (serial rerun)
+c1	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=45 solids=1 faces=10 vol=6.58541e+06 ms=35
+c1	#1430	r=1 edge 67 (found by the sweep)	done=1 valid=0 bopfaults=33 solids=1 faces=6 vol=-80.3198 ms=48
+c1	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=70 solids=1 faces=32 vol=5155.76 ms=44
+c1	#1571	4 edges r=1 (13,43,58,35)	NO RETURN in 300s (serial rerun)
+c1	#1507	PR 1507 data, all 34 edges, r=2	NO RETURN in 300s (serial rerun)
+c1	#1746	plate n=14 fillet r=2 upright edges	op=fillet n=14 plate_edges=2364 added=788 contours=788 add_s=25.993 total_s=33.334 cpu_add_s=6.730 cpu_total_s=13.286 done=1
+c1	#1746	plate n=14 chamfer d=2 upright edges	op=chamfer n=14 plate_edges=2364 added=788 contours=788 add_s=7.016 total_s=14.560 cpu_add_s=5.976 cpu_total_s=12.918 done=1
+chain1670	#1746	plate n=12 fillet r=2 upright edges	op=fillet n=12 plate_edges=1740 added=580 contours=580 add_s=2.357 total_s=6.604 cpu_add_s=2.216 cpu_total_s=5.998 done=1
+chain1670	#1746	plate n=14 fillet r=2 upright edges	op=fillet n=14 plate_edges=2364 added=788 contours=788 add_s=9.123 total_s=38.726 cpu_add_s=4.348 cpu_total_s=12.474 done=1
+chain1670	#1746	plate n=14 chamfer d=2 upright edges	op=chamfer n=14 plate_edges=2364 added=788 contours=788 add_s=14.438 total_s=37.921 cpu_add_s=4.643 cpu_total_s=11.906 done=1
+ir	#1570	r=5.5 edges 1,8	NO RETURN in 300s (serial rerun)
+ir	#1570	r=29 edges 1,8	done=1 valid=1 bopfaults=6 solids=1 faces=10 vol=5.03651e+06 ms=125
+ir	#1430	r=1 edge 67 (found by the sweep)	NO RETURN in 300s (serial rerun)
+ir	#1571	4 edges r=1 (13,43,58,35)	NO RETURN in 300s (serial rerun)
+ir	#1507	PR 1507 data, first 24 of its 34 edges, r=2	done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=457
+ir	#1507	PR 1507 data, all 34 edges, r=2	NO RETURN in 300s (serial rerun)
+pr1432	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=228
+pr1667	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=249
+pr1668	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=239
+pr1668	#1665	s5 r=1.4 edge 5 (90 deg crease, control: builds)	done=1 valid=1 bopfaults=2 solids=1 faces=12 vol=7377.39 ms=22
+pr1668	#1761	repro_fillet_y_rib.cpp, edge order asis	order=asis edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+pr1668	#1761	repro_fillet_y_rib.cpp, edge order rev	order=rev edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+pr1668	#1761	repro_fillet_y_rib.cpp, edge order rot3	order=rot3 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+pr1668	#1761	repro_fillet_y_rib.cpp, edge order shuf1	order=shuf1 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+pr1668	#1761	repro_fillet_y_rib.cpp, edge order shuf2	order=shuf2 edges=8 done=1 valid=0 bopfaults=0 solids=1 faces=145 vol=2546593.14
+pr1668	#1746	plate n=14 fillet r=2 upright edges	op=fillet n=14 plate_edges=2364 added=788 contours=788 add_s=4.448 total_s=11.380 cpu_add_s=4.081 cpu_total_s=10.458 done=1
+pr1668	#1746	plate n=14 chamfer d=2 upright edges	op=chamfer n=14 plate_edges=2364 added=788 contours=788 add_s=4.464 total_s=11.190 cpu_add_s=4.121 cpu_total_s=10.329 done=1
+pr1732	#1746	plate n=14 fillet r=2 upright edges	op=fillet n=14 plate_edges=2364 added=788 contours=788 add_s=4.443 total_s=12.063 cpu_add_s=4.111 cpu_total_s=10.551 done=1
+pr1753	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=209
+pr1754	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=223
+pr1756	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=217
+t1623	#1571	2 edges r=1 (13,43)	done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=220

@@ -1,0 +1,43 @@
+#1177  10 cube, one edge d=10 (fillet)                         done=1 valid=0 bopfaults=0 solids=1 faces=5 vol=563.176 ms=8
+#1177  10 cube, fillets 5+5 on opposite edges                  done=1 valid=1 bopfaults=0 solids=1 faces=7 vol=892.699 ms=2
+#1177  10 cube, chamfer d=10                                   done=1 valid=0 bopfaults=0 solids=1 faces=5 vol=277.778 ms=2
+#1177  10 cube, chamfers 5+5 on opposite edges                 done=0  ms=4
+#1568  reporter script, 12 edges r=1.5                         done=0 faultyContours=1 faultyVertices=0 ms=46
+#1568  edge 13 alone r=1.5                                     done=0 faultyContours=1 faultyVertices=0 ms=10
+#1568  edge 13 alone r=1.49                                    done=1 valid=1 bopfaults=0 solids=1 faces=29 vol=100173 ms=182
+#1421  example.brep r=1 edge 22                                done=0 faultyContours=1 faultyVertices=0 ms=6
+#1576  chamfer d=1 edge 11 (the issue's script)                done=1 valid=0 bopfaults=0 solids=1 faces=26 vol=-754972 ms=529
+#1576  chamfer d=1 edge 14                                     done=0  ms=382
+#1217  prism Y=-76.6894 chamfer d=1 edge 3                     done=0  ms=9
+#1217  prism Y=-76.75 chamfer d=1 edge 3 (control)             done=1 valid=1 bopfaults=0 solids=1 faces=9 vol=9518.91 ms=98
+#1570  r=5 edges 1,8                                           done=1 valid=1 bopfaults=0 solids=1 faces=8 vol=5.04722e+06 ms=210
+#1570  r=5.5 edges 1,8                                         NO RETURN in 60s after volume (BUILD done=1 ms=252)
+#1570  r=29 edges 1,8                                          NO RETURN in 60s after volume (BUILD done=1 ms=474)
+#1569  r=1 edge 12                                             done=1 valid=1 bopfaults=63 solids=1 faces=9 vol=202730 ms=24
+#1430  crash_1 r=2 edges 2,5                                   CRASH signal 11
+#1430  crash_2 r=2 edges 51,54                                 CRASH signal 11
+#1430  self_intersection_1 r=1 edges 92,95,98,99               done=1 valid=1 bopfaults=0 solids=1 faces=35 vol=71089.7 ms=164
+#1430  self_intersection_2 r=1.7 edge 2                        done=1 valid=0 bopfaults=189 solids=1 faces=32 vol=71091.6 ms=39
+#1430  self_intersection_3 r=1.7 edge 51                       done=1 valid=0 bopfaults=189 solids=1 faces=32 vol=71091.6 ms=200
+#1430  r=1 edge 67 (found by the sweep)                        NO RETURN in 60s after volume (BUILD done=1 ms=1409)
+#1571  2 edges r=1 (13,43)                                     done=1 valid=1 bopfaults=69 solids=1 faces=32 vol=5155.51 ms=915
+#1571  4 edges r=1 (13,43,58,35)                               NO RETURN in 60s after volume (BUILD done=1 ms=575)
+#1427  tapered 2.8 deg r=1 edge 12 (the good case)             done=1 valid=1 bopfaults=0 solids=1 faces=43 vol=94200 ms=338
+#1427  tapered 2.9 deg r=1 edge 12                             done=0 faultyContours=0 faultyVertices=2 ms=129
+#736   vol.brep r=1 edge 6                                     done=1 valid=0 bopfaults=22 solids=0 faces=2 vol=77280.8 ms=2167
+#736   vol.brep r=0.99 edge 6                                  done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=86506.7 ms=505
+#736   vol.brep r=1.01 edge 6                                  done=1 valid=1 bopfaults=0 solids=0 faces=3 vol=86509.5 ms=621
+#737   r=1 edge 13                                             done=1 valid=1 bopfaults=13 solids=1 faces=10 vol=1659.28 ms=3331
+#737   chamfer d=1 edge 13                                     done=1 valid=1 bopfaults=1 solids=1 faces=10 vol=1726.53 ms=72
+#691   r=1 edge 20                                             done=1 valid=0 bopfaults=146 solids=1 faces=14 vol=74101.3 ms=74
+#692   r=1 edge 17                                             done=1 valid=0 bopfaults=130 solids=1 faces=13 vol=17099 ms=108
+#694   r=1 edge 6                                              done=1 valid=1 bopfaults=183 solids=1 faces=12 vol=8983.25 ms=22
+#899   r=1 edge 13                                             done=1 valid=0 bopfaults=222 solids=1 faces=14 vol=69068.5 ms=156
+#900   r=1 edge 5                                              done=1 valid=0 bopfaults=243 solids=1 faces=14 vol=12656 ms=20
+#1619  s_26+s_35 r=1.25 (x20)                                  done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=191 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=63 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=67 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=68 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=69 x2 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=71 x2 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=72 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=73 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=74 x2 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=77 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=79 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=81 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=82 x2 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=85 x1 | done=1 valid=0 bopfaults=141 solids=1 faces=33 vol=2018.19 ms=91 x2
+#1619  s_26+s_35 r=1.0 (control)                               done=1 valid=1 bopfaults=0 solids=1 faces=32 vol=2037.69 ms=5
+#1507  PR 1507 data, first 24 of its 34 edges, r=2             done=1 valid=1 bopfaults=0 solids=1 faces=73 vol=35896.2 ms=965
+#1507  PR 1507 data, all 34 edges, r=2                         NO RETURN in 60s after volume (BUILD done=1 ms=1305)
+#1533  PR 1533 corner brep, edge 31 d=0.5                      done=1 valid=1 bopfaults=0 solids=1 faces=39 vol=11335.2 ms=28
+#1533  PR 1533 corner brep, edge 31 d=1                        done=1 valid=1 bopfaults=0 solids=1 faces=39 vol=11261.1 ms=30
+#1533  PR 1533 corner brep, edge 31 d=2                        done=1 valid=1 bopfaults=0 solids=1 faces=39 vol=10968.3 ms=59
