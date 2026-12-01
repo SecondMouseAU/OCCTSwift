@@ -1,0 +1,23 @@
+# platform
+MINGW64_NT-10.0-26200-ARM64 runnervmc55nt 3.6.10-5a1665c8.x86_64 2026-09-28 10:40 UTC x86_64 Msys
+machine: x86_64
+PROCESSOR_IDENTIFIER=ARMv8 (64-bit) Family 8 Model D49 Revision   0, MICROSOFT CORPORATION PROCESSOR_ARCHITECTURE=AMD64 PROCESSOR_ARCHITEW6432=
+cl: Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37029 for ARM64
+ Microsoft Windows [Version 10.0.26200.9974] 
+shift1824.cxx
+   Creating library D:\a\OCCTSwift\OCCTSwift\out\probe.lib and object D:\a\OCCTSwift\OCCTSwift\out\probe.exp
+probe built against D:/a/OCCTSwift/OCCTSwift/build/win64/vc14/lib
+
+## cos(2.418807905980401), the call that decides shift 28 on macOS arm64
+keycall.c
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+
+## [orig] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+## [orig] the 64 shifts of #1824's test in one process; the invalid ones
+(of 64)
+## [orig] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  0 of 25 offsets leave an invalid shift:
+## [orig] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 9, refused 1, crashed 1
+  invalid at: +0.0013960 +0.0021060 +0.0022200 +0.0026060 +0.0032440 +0.0033220 +0.0034000 +0.0034460 +0.0036400

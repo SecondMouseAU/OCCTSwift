@@ -1,0 +1,4 @@
+# 4001 shifts in [-0.004, 0.004]: invalid 0, refused 3, crashed 3
+refused	0.0033500000000000005
+refused	0.0035600000000000007
+refused	0.003678

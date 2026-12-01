@@ -1,0 +1,28 @@
+# platform
+Darwin sjc20-cw756-a807da4b-46d3-4b63-bde0-26e8399e40e8-8A1320888E1C.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
+machine: x86_64
+ProductName:		macOS ProductVersion:		15.7.9 BuildVersion:		24G830 
+cpu: Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+c++: Apple clang version 17.0.0 (clang-1700.0.13.5)
+probe built against /Users/runner/work/OCCTSwift/OCCTSwift/build/mac64/clang/lib
+
+## cos(2.418807905980401), the call that decides shift 28 on macOS arm64
+__sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+
+## [orig] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+## [orig] the 64 shifts of #1824's test in one process; the invalid ones
+(of 64)
+## [orig] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  1 of 25 offsets leave an invalid shift: k=-5[+0.00130]
+## [orig] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 12, refused 3, crashed 3
+  invalid at: +0.0020040 +0.0020980 +0.0022520 +0.0022780 +0.0025580 +0.0026060 +0.0026260 +0.0027060 +0.0028960 +0.0033420 +0.0034000 +0.0034780
+shim loaded check: 11 report lines (must be above 0)
+
+## the invalid shifts of the 64 that are multiples of 5e-5 (aStep): none
+
+## the 64 shifts under the libm shim; the invalid ones
+  libm pass : (of 64)
+  libm cr   : (of 64)

@@ -53,7 +53,7 @@ L = []; w = L.append
 w("# Fillet and chamfer: every case on the shipped kernel, IR, the re-cut chain and the full collection\n")
 w("Statuses: OK (done, valid, no BOP faults), refused (done=0), SUSPECT (valid but BOP faults, or several solids), INVALID (done but BRepCheck-invalid or a symptom metric is bad), CRASH (signal), HANG (60 s limit; unverified under load), NOBUILD.\n")
 w("## Summary per variant\n"); w("| variant | cases | OK | refused | SUSPECT | INVALID | CRASH | HANG |"); w("|---|---|---|---|---|---|---|---|")
-for v in ["v802", "c1", "ir"] + chains + ["collect"] + [x for x in ("ch0", "ch1", "ch2", "ch3", "ch4", "ch4t", "fix1824") if x in data] + sorted(single):
+for v in ["v802", "c1", "ir"] + chains + ["collect"] + [x for x in ("ch0", "ch1", "ch2", "ch3", "ch4", "ch4t", "ch5", "ch5t", "fix1824") if x in data] + sorted(single):
     if v not in data: continue
     c = collections.Counter(s for s, _ in data[v].values()); w(f"| {v} | {len(data[v])} | " + " | ".join(str(c.get(s, 0)) for s in ("OK", "refused", "SUSPECT", "INVALID", "CRASH", "HANG")) + " |")
 w("\n## Per case\n"); w("| case | v802 (vanilla 8.0.2) | c1 (shipped 8.0.2 + 51 patches) | ir | chain1670 | collect | ch3 (collect + chamfer gate + repair) | single PRs that CHANGE it vs ir (better+ / worse-) |"); w("|---|---|---|---|---|---|---|---|")
@@ -70,7 +70,7 @@ for k in keys:
     w(f"| {k[0]} {k[1][:60]} | " + " | ".join(row) + " | " + (" ".join(eff) if eff else "") + " |")
 w("\n## Regressions and improvements by variant (versus ir; HANG verdicts are unverified under load; #1746 is a timing case)\n")
 rk = lambda s: RANK.get(s.split("(")[0], 2)
-for v in ["v802", "c1", "chain1669", "chain1670", "collect", "ch1", "ch2", "ch3", "ch4"] + sorted(single):
+for v in ["v802", "c1", "chain1669", "chain1670", "collect", "ch1", "ch2", "ch3", "ch4", "ch5"] + sorted(single):
     if v not in data or v == "ir": continue
     worse = [(k, data["ir"][k][0], data[v][k][0]) for k in keys if k in data["ir"] and k in data[v] and rk(data[v][k][0]) > rk(data["ir"][k][0])]
     better = [(k, data["ir"][k][0], data[v][k][0]) for k in keys if k in data["ir"] and k in data[v] and rk(data[v][k][0]) < rk(data["ir"][k][0])]

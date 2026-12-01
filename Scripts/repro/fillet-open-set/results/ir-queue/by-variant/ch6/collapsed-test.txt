@@ -1,0 +1,12 @@
+Running main() from /private/tmp/googletest-20260810-2300-tbptpn/googletest-1.18.0/googletest/src/gtest_main.cc
+Note: Google Test filter = BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from BRepFilletAPI_MakeFilletTest
+[ RUN      ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+[       OK ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint (42836 ms)
+[----------] 1 test from BRepFilletAPI_MakeFilletTest (42836 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (42836 ms total)
+[  PASSED  ] 1 test.

@@ -5,4 +5,8 @@ ch2	09b2079394d1e58b261d4f8ef2b86ad19a84736a	repair step, first form (volume tes
 ch3	3f74c5f0e4fc772e47709319713923042fefb7e6	repair step with the self-interference test (the tip of fillet/collect-ir)
 fix1824	d7f9cb4d416b98b5957915	IR + #1824 + the collapse allowance floor (the proposed patch, without the extra test shift)
 ch4t	ee3344a527df3dc518fe7acf75be79df30fd6040	IR + #1824 + only the extra test shift 0.00223 (fails without the fix)
-ch4	6cea8bcc63d7c6136636dfb1712d59173587e366	the tip of fillet/collect-ir: ch3 + the collapse allowance floor + the extra test shift
+ch4	6cea8bcc63d7c6136636dfb1712d59173587e366	ch3 + the collapse allowance floor + the extra test shift (the tip of fillet/collect-ir until ch5)
+ch5t	7bd8efc6318cb8996a1afc6db6b2cd59d7a79b39	ch4 plus the test shift 0.002274, without the SplitSurf guard (the GTest process crashes inside the test)
+ch5	d004e1e435ae30f712840ec9da3646daf2a1b424	the SplitSurf guard commit, with the shift 0.002274 in the test
+ch6t	d103c08445d5b8d72a4399c3b3ab84fd8cadcb56	IR + #1824 plus only the test shift 0.002606 (no allowance floor, no guard; fails)
+ch6	3f63e543fa5800475144e8b2dbdd59d5701f0373	the tip of fillet/collect-ir: ch5 plus the test shift 0.002606

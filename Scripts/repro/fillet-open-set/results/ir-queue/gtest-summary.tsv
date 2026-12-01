@@ -41,3 +41,7 @@ ch3	ok	43	184	1
 fix1824	ok	43	84	0
 ch4	ok	43	185	0
 ch4t	ok	43	83	1
+ch5	ok	43	185	0
+ch5t	gtest-process-died	43		
+ch6	ok	-	185	0
+ch6t	ok	-	83	1

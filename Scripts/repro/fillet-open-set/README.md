@@ -209,8 +209,8 @@ do not run this test. The defect is not specific to macOS. The result is a deter
 - Moving all 64 shifts of the test by the same k ulps, for k = -12..12, leaves at least one shift invalid for 8 of the 25 offsets, always at +0.0013 or +0.0014
   (`completion/ulpsweep-test-pr1824.txt`, from `completion/ulpsweep.py`). With the fix none of the 25 does (1600 runs, `completion/ulpsweep-test-fix1824.txt`).
 - Arithmetic that differs between platforms in the last bit (math library, compiler, instruction selection) is the same kind of perturbation, so each platform has its own
-  set of failing shifts and about a third of them, in this model, include one of the test's 64. The model was measured on one build (macOS arm64); nothing was run on
-  Linux or Windows.
+  set of failing shifts and about a third of them, in this model, include one of the test's 64. The model was first measured on one build (macOS arm64); the other platforms
+  are measured in "Across platforms" below.
 
 **Pinned to one libm result (`completion/libm/`).** A dyld interposer (`libmshim.c`) wraps the 23 libm symbols the fillet libraries import, including Apple's paired
 sin/cos routine `__sincos_stret`, and can return the correctly rounded result (MPFR, 53 bits) for any of them. On shift 28 of IR + #1824, macOS arm64 (`results-matrix.txt`,
@@ -233,22 +233,107 @@ reproduced by `run-matrix.sh`):
 +0.0013). Linux fails too when the shift is moved by a few ulps: 6 of the 25 offsets of the sweep above leave one shift invalid, at +0.0014 (`linux/ulpsweep-test-linux.txt`),
 against 8 of 25 on macOS. With the allowance floor all 64 shifts are valid under Apple's libm and under the correctly rounded one. So Apple's libm is why shift 28 fails on macOS,
 but the fragility is in the collapse test: one-ulp differences in the math library (and, for all this shows, other platform differences) decide which shifts fall on the wrong
-side. Not run in this section: the upstream CI job itself (arm64 like this build, so probably the same trajectory, but it was not shown to reach this argument), Linux and macOS on x86_64, GCC, Windows.
+side. Not run in this section: the upstream CI job itself (arm64 like this build, so probably the same trajectory, but it was not shown to reach this argument). The other platforms,
+compilers and flags are in "Across platforms" below.
 `/usr/bin/timeout` is a protected binary and strips `DYLD_INSERT_LIBRARIES`, so a probe started through it runs on Apple's libm whatever `LIBM_MODE` says; start the probe directly.
 
-The consequence for the fix does not depend on the cause: the same input can fail on Linux or Windows after a compiler or math-library update, so the allowance is not a macOS
+The consequence for the fix does not depend on the cause: the same failure, at other shifts, is measured below on Linux, Windows and Intel macOS, so the allowance is not a macOS
 workaround, and #1824's test passing on those jobs is not evidence that the collapsed end is handled there.
+
+**Across platforms (GitHub runners, 2026-12-01).** The same probe ran on 14 builds: Apple clang 17 on macOS 15 (arm64 and Intel), clang 18 and gcc 13 on Ubuntu 24.04 (x86_64 and
+aarch64), MSVC 19.52 on Windows (x64 and ARM64), and variants of flags and toolchain. Each job builds the fillet libraries from IR + #1824, runs shift 28 alone, the 64 shifts in one
+process, the 25 ulp offsets of the sweep above and a scan of 4001 shifts evenly spaced in [-0.004, 0.004] (`completion/ci/probe/scan.py`), then applies the allowance floor, rebuilds
+`TKFillet` and runs it again. Raw output is in `completion/ci/runs/`; the tables are made from it by `python3 -I completion/ci/consolidate.py --markdown` (TSV: `consolidated.tsv`).
+Actions do not dispatch on the fork (cause not found), so the jobs ran from scratch branches of this repository whose one workflow file checks out the fork commit
+(`completion/ci/probe/workflows/`). These are Release builds with the options in the workflows. Upstream's own jobs differ (its GCC job is a Debug build) and were not run.
+
+Before the floor (columns: shift 28 alone; invalid shifts among the test's 64; offsets of 25 that leave one invalid; the scan of 4001; and the scan with the floor, where "crashed" means
+the probe process died):
+
+| job | compiler | flags | shift 28 | the 64 shifts | ulp offsets (of 25) | scan: invalid | scan: crashed | with the floor: invalid / crashed |
+|---|---|---|---|---|---|---|---|---|
+| macos-15-arm64-appleclang | Apple clang 17.0.0 |  | invalid | 1 | 8 | 11 | 1 | 0 / 1 |
+| macos-15-intel-appleclang | Apple clang 17.0.0 |  | valid | 0 | 1 | 12 | 3 | 0 / 3 |
+| ubuntu-24.04-x64-clang | clang 18.1.3 |  | valid | 0 | 0 | 10 | 0 | 0 / 0 |
+| ubuntu-24.04-x64-gcc | gcc 13.3.0 |  | valid | 0 | 0 | 10 | 0 | 0 / 0 |
+| windows-11-arm-arm64-msvc | MSVC 19.52.37029 |  | valid | 0 | 0 | 9 | 1 | 0 / 1 |
+| windows-2025-x64-msvc | MSVC 19.52.37029 |  | valid | 0 | 0 | 8 | 1 | 0 / 1 |
+| macos-15-arm64-contract-off | Apple clang 17.0.0 | `-ffp-contract=off` | valid | 0 | 0 | 10 | 1 | 0 / 1 |
+| macos-15-intel-mfma | Apple clang 17.0.0 | `-mfma` | valid | 0 | 3 | 11 | 2 | 0 / 2 |
+| ubuntu-24.04-arm-clang18-contract-off | clang 18.1.3 | `-ffp-contract=off` | valid | 0 | 0 | 10 | 0 | 0 / 0 |
+| ubuntu-24.04-arm-clang18-default | clang 18.1.3 |  | valid | 0 | 6 | 8 | 0 | 0 / 0 |
+| ubuntu-24.04-arm-gcc13-default | gcc 13.3.0 |  | valid | 0 | 0 | 10 | 0 | 0 / 0 |
+| ubuntu-24.04-arm-llvm-latest-default | clang 22.1.8 |  | valid | 0 | 6 | 8 | 0 | 0 / 0 |
+| ubuntu-24.04-x64-clang18-mfma | clang 18.1.3 | `-mfma` | valid | 1 | 2 | 8 | 1 | 0 / 1 |
+| ubuntu-24.04-x64-gcc13-mfma | gcc 13.3.0 | `-mfma` | valid | 0 | 0 | 14 | 0 | 0 / 0 |
+
+- **Every build has failing shifts, 8 to 14 of 4001 (0.2 to 0.35 percent), and none has them with the floor.** Platform, architecture, libm, compiler and flags change which shifts fail
+  and change the count only a little. 81 distinct shifts fail over the 14 builds and 27 of them fail on two or more.
+- **The test's own 64 shifts show it on 2 builds of 14**: macOS arm64 (+0.0014) and x86_64 clang with `-mfma` (+0.0013). Moving all 64 by the same few ulps finds an invalid shift on 6
+  builds. A pass of #1824's test on a platform therefore says little.
+- **+0.002606 is invalid on 10 of the 14 builds**, on Apple clang, clang, gcc and MSVC, on x86_64 and arm64, including every default-flag job of the first six rows. The four that pass it
+  are the three aarch64 Linux builds with default flags and gcc 13 with `-mfma`. It is the exact double of the literal `0.002606` (the scan writes a value as its shortest round-trip
+  form, and 0.002606 is its own), so it can go into the test as written. Without the floor a test that carries it fails on every row of the first six.
+- **libm**: at the key argument `cos(2.418807905980401)` Apple's libm (arm64 and Intel) and the Windows UCRT (x64 and ARM64) return -0.74996659656832487, glibc 2.39 returns the correctly
+  rounded -0.74996659656832476 (`results-orig.txt`, section "cos(...)"). Shift 28 is valid on Intel macOS and on both Windows builds all the same, so the libm result alone does not decide it.
+- **Fused multiply-add on the failing macOS arm64 build**: with `-ffp-contract=off` (the same Apple clang and libm) shift 28 is valid, all 64 shifts are valid and 0 of 25 offsets leave an
+  invalid shift, so on that build the failure at shift 28 needs both Apple's cosine (previous section) and contraction. The scan with contraction off still has 10 invalid shifts and 1 crash.
+  `-mfma` on x86_64 moves the set and does not clear it: clang gets 1 invalid of the 64 and 2 offsets (0 and 0 without), gcc's scan goes from 10 to 14, Intel macOS gets 3 offsets (1 without).
+  The fused-instruction census of those `-mfma` rows reads 0 because its pattern did not match x86 mnemonics (fixed in `ci-probe/run.sh` for later runs); that the flag took effect is shown by the
+  changed results, and the census was not rerun on them.
+- **Toolchain**: clang 18 and clang 22.1.8 (apt.llvm.org) on aarch64 Linux fail the same 8 shifts of the scan and the same 6 offsets. gcc 13 on the same machine fails 10 shifts of the scan, none of them
+  in common with clang 18's 8, and `-ffp-contract=off` gives 10 with 1 in common. A different compiler family or flag changes the set; a newer release of the same family did not. OCCT's build
+  pins no compiler (`adm/cmake/occt_defs_flags.cmake` adds `/fp:precise` for MSVC and `-O3 -fomit-frame-pointer` for GNU and Clang, and no contraction option), so the choice is the user's.
+- **Compiler age**: the instruction chosen for `a * b + c` at -O2 on aarch64 (`completion/ci/contraction-probe/`): clang 10 (Ubuntu 20.04) emits `fmul` and a separate add, clang 14 and 18
+  and gcc 9, 11 and 13 emit `fmadd`. An older clang therefore does not fuse on aarch64, so it would not show the failure at shift 28 on that architecture, and the scan would still find
+  invalid shifts there (the `-ffp-contract=off` row has 10). The default moved between clang 10 and 14 and newer releases do not move it back (clang 22.1.8 above). Neither an older nor a
+  newer toolchain removes the defect.
+- **Crashes**: with the floor alone the probe process still dies at some shifts (last column): +0.002274 on macOS arm64 and on x86_64 clang with `-mfma`; +0.00335, +0.00356 and +0.003678 on
+  Intel macOS; +0.00256 and +0.003374 on Intel macOS with `-mfma`; +0.002638 on macOS arm64 with contraction off; +0.00365 on both Windows builds. None on the Linux default builds. On macOS arm64 at
+  +0.002274 a debug build with a SIGSEGV handler (`completion/crash/`) stops in `ChFi3d_FilBuilder::SplitSurf` reading `Line->Point(ii)` with `ii` = 41 for a line of 40 points
+  (`completion/crash/splitsurf-debug-run-arm64.txt`): the loop that skips points whose parameter is within `PConfusion` of the previous one can end with `ii` = `Nbpnt` + 1, and the line after it indexes the line without a check. The guard
+  (`completion/1824-splitsurf-guard.patch`) breaks out of the loop when `ii > Nbpnt`. IR alone throws at +0.002274 on macOS arm64 (`completion/crash/ir-vs-collect-at-0.002274-arm64.txt`); the other shifts
+  and platforms were not checked on IR, and on the other platforms the cause was not traced (no stack trace was taken there).
+
+With the allowance floor and the `SplitSurf` guard both applied before the build (`completion/ci/probe/workflows/probe-1824-final*.yml`), every job has 0 invalid and 0 crashed
+shifts of 4001, shift 28 and all 64 shifts valid, and 0 of 25 offsets with an invalid shift:
+
+| job | compiler | shift 28 | the 64 shifts | ulp offsets (of 25) | scan of 4001: invalid | scan of 4001: crashed |
+|---|---|---|---|---|---|---|
+| macos-15-arm64-appleclang | Apple clang 17.0.0 | valid | 0 | 0 | 0 | 0 |
+| macos-15-intel-appleclang | Apple clang 17.0.0 | valid | 0 | 0 | 0 | 0 |
+| ubuntu-24.04-arm-clang | clang 18.1.3 | valid | 0 | 0 | 0 | 0 |
+| ubuntu-24.04-x64-clang | clang 18.1.3 | valid | 0 | 0 | 0 | 0 |
+| ubuntu-24.04-x64-gcc | gcc 13.3.0 | valid | 0 | 0 | 0 | 0 |
+| windows-11-arm-arm64-msvc | MSVC 19.52.37029 | valid | 0 | 0 | 0 | 0 |
+| windows-2025-x64-msvc | MSVC 19.52.37029 | valid | 0 | 0 | 0 | 0 |
 
 **Fix.** The allowance for two ends on one arc is at least ten times the 3D tolerance (`completion/1824-collapse-allowance.patch`, four lines in
 `ChFi3d_Builder_2.cxx`, plus 0.00223 among the shifts of the test that collapse). 1e-3 is about twice the largest gap seen. The floor is empirical: it covers the observed
 scatter and not a derived bound, and a section whose ends lie on one arc and within 1e-3 of each other is collapsed at the 3D resolution the builder works to, to within a factor of ten. A derived bound would
 need the angle between the pcurve and the arc at the end, which the common points do not carry.
 
-**Measured** (variants `fix1824`: IR + #1824 + the fix; `ch4`: the fork branch tip; `ch4t`: the extra shift and no fix):
+**Second change, from the scan: a guard in `SplitSurf`** (`completion/1824-splitsurf-guard.patch`, five lines in `ChFi3d_FilBuilder.cxx`). At some shifts #1824 gets the builder as far as
+`ChFi3d_FilBuilder::SplitSurf` where IR throws earlier (`completion/crash/ir-vs-collect-at-0.002274-arm64.txt`, one shift on one build). There, step (1.2) skips the points whose parameter is
+within `PConfusion` of the previous one and can end with `ii` = `Nbpnt` + 1, and `Line->Point(ii)` is read without a check. The skip loop and that read are IR's own code, which #1824 does not
+touch; #1824 only makes the path reachable. The guard leaves the loop when `ii > Nbpnt`. The floor alone leaves these crashes (the last column of the first table); `ch5` has both.
+
+**The test** gets one more shift, 0.002606, which is invalid without the floor on 10 of the 14 builds (the first table), among them the four platform and compiler pairs of upstream's GTest jobs (as Release builds here). The shifts the fork's
+test already had were found on macOS arm64. The scan values are exact doubles, so the literal reproduces what the scan ran.
+
+**Measured** (variants `fix1824`: IR + #1824 + the fix; `ch4`: the fork branch tip; `ch4t`: the extra shift and no fix; `ch5`, `ch5t`, `ch6`, `ch6t`: the guard and the new test shift, below):
 - the 64 shifts of the test: 64 valid (IR + #1824: 63, one invalid); the 601-shift sweep: 601 valid (2 invalid before);
 - `ch4t` fails on both 0.0014 and 0.00223, `ch4` and `fix1824` pass: the GTests are 185 of 185 on `ch4` and 84 of 84 on `fix1824`;
 - the 153 reproducers: no case changes between IR + #1824 and `fix1824` (the four that read as HANG are 60 s timeouts at a host load of 200 or more, and #1746 is a timing
-  curve), and none between `ch3` and `ch4` (its six HANG rows are 60 s timeouts at a host load of about 350; two are #1761, whose repair step runs a BOP check that takes seconds).
+  curve), and none between `ch3` and `ch4` (its six HANG rows are 60 s timeouts at a host load of about 350; two are #1761, whose repair step runs a BOP check that takes seconds);
+- `ch5t` (`ch4` + the shift 0.002274, no guard): the GTest process dies inside `CollapsedFreeBoundarySectionSharesEndpoint`, with no result line (`by-variant/ch5t/gtest-summary.txt`). `ch5`
+  (the guard): 185 of 185. Over the 153 reproducers `ch5` equals `ch4` on 151 and the other two are #1761 rows that read HANG (60 s, host load) on `ch4` and refused on `ch5`: none better, none worse.
+  A scan of 4001 shifts on `ch5`'s libraries on macOS arm64: 0 invalid, 0 refused, 0 crashed (`completion/crash/scan-guarded-arm64.txt`);
+- `ch6t` (IR + #1824 + only the shift 0.002606): the collapsed-section test fails at 0.0014 and at 0.0026059999999999998, and the other 83 tests of the filter pass
+  (`by-variant/ch6t/`). `ch6` (`ch5` + that shift in the test): the test passes and the filter is 185 of 185 (`by-variant/ch6/`). `ch6` differs from `ch5` in the test file only, so the 153
+  reproducers were not rerun for it;
+- the final candidate on 7 jobs: 0 invalid and 0 crashed of 4001 on every one (the second table above). Each job built IR + #1824 with `fix.patch` and `1824-splitsurf-guard.patch` applied and
+  nothing else of the fork branch (`completion/ci/probe/fix.patch` is the source hunk of the floor), and ran the probe, which replays the test's construction shift by shift; none of them ran the GTest binary.
 
 **Debug prints** that produced the diagnosis: `completion/1824-debug-prints.patch` (the collapse decision, `CompParam`, the on-arc positions), driven by
 `completion/collapse-1824-diag.cxx` (`idx N`, `fine LO HI STEP`, `vals X Y`, `VERTS=1` for the vertex list).

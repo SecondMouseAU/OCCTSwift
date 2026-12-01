@@ -19,6 +19,8 @@ Statuses: OK (done, valid, no BOP faults), refused (done=0), SUSPECT (valid but 
 | ch3 | 153 | 54 | 49 | 23 | 7 | 16 | 2 |
 | ch4 | 153 | 54 | 47 | 19 | 7 | 16 | 8 |
 | ch4t | 43 | 7 | 7 | 7 | 11 | 4 | 7 |
+| ch5 | 153 | 54 | 49 | 19 | 7 | 16 | 6 |
+| ch5t | 43 | 14 | 19 | 5 | 0 | 0 | 5 |
 | fix1824 | 153 | 43 | 18 | 24 | 34 | 22 | 9 |
 | pr1432 | 153 | 42 | 18 | 21 | 41 | 24 | 4 |
 | pr1507 | 153 | 41 | 18 | 22 | 41 | 24 | 4 |
@@ -579,6 +581,60 @@ Statuses: OK (done, valid, no BOP faults), refused (done=0), SUSPECT (valid but 
 - better #1701 edge 6 r=1.3 (equal to the root fillet): SUSPECT -> OK
 - better #1701 occt1701 1.3: INVALID -> OK
 - better #1716 occt1716 box 10: UNCHECKED -> refused
+- better #1761 repro_fillet_y_rib.cpp, edge order asis: INVALID -> refused
+- better #1761 repro_fillet_y_rib.cpp, edge order rev: INVALID -> refused
+- better #1761 repro_fillet_y_rib.cpp, edge order rot3: INVALID -> refused
+- better #1761 repro_fillet_y_rib.cpp, edge order shuf1: INVALID -> refused
+- better #1761 repro_fillet_y_rib.cpp, edge order shuf2: INVALID -> refused
+- better #1769 aShift=-0.0002 r=75 shared edge: INVALID -> SUSPECT
+- better #1769 aShift=-0.0012 r=75 shared edge: INVALID -> SUSPECT
+- better #1769 aShift=-0.0015 r=75 shared edge: INVALID -> SUSPECT
+- better #1769 fillet(aShift=-0.0002): INVALID -> OK
+- better #1769 fillet(aShift=-0.0012): INVALID -> OK
+- better #1769 fillet(aShift=-0.0015): INVALID -> OK
+- better #1774 6 edges r=0.5 (16,17,20,21,78,85): INVALID -> refused
+- better #1821 no_crash_1 (checkshape+bopcheck): INVALID -> refused
+- better #1821 no_crash_1 r=2 edges 2,5: CRASH -> refused
+- better #1821 no_crash_2 (checkshape+bopcheck): INVALID -> refused
+- better #1821 no_crash_2 r=2 edges 51,54: CRASH -> refused
+- better #1821 self_intersection_2 (bopcheck): INVALID -> refused
+- better #1821 self_intersection_2 r=1.7 edge 2: INVALID -> refused
+- better #1821 self_intersection_3 (bopcheck): INVALID -> refused
+- better #1821 self_intersection_3 r=1.7 edge 51: INVALID -> refused
+- better #1822 r=34 same edges: INVALID -> refused
+### ch5: 50 better, 3 worse
+- WORSE #1507 PR 1507 data, first 24 of its 34 edges, r=2: OK -> HANG
+- WORSE #1570 r=29 edges 1,8: SUSPECT -> HANG
+- WORSE #1571 2 edges r=1 (13,43): SUSPECT -> HANG
+- better #691 r=1 edge 20: INVALID -> refused
+- better #692 r=1 edge 17: INVALID -> SUSPECT
+- better #694 r=1 edge 6: SUSPECT -> OK
+- better #736 vol.brep r=1 edge 6: INVALID -> SUSPECT
+- better #737 chamfer d=1 edge 13: SUSPECT -> OK
+- better #737 r=1 edge 13: SUSPECT -> OK
+- better #899 r=1 edge 13: INVALID -> refused
+- better #900 r=1 edge 5: INVALID -> refused
+- better #1177 10 cube, chamfer d=10: INVALID -> refused
+- better #1177 10 cube, one edge d=10 (fillet): INVALID -> refused
+- better #1430 crash_1 r=2 edges 2,5: CRASH -> refused
+- better #1430 crash_2 r=2 edges 51,54: CRASH -> refused
+- better #1430 r=1 edge 67 (found by the sweep): HANG -> refused
+- better #1430 self_intersection_2 r=1.7 edge 2: INVALID -> refused
+- better #1430 self_intersection_3 r=1.7 edge 51: INVALID -> refused
+- better #1533 PR 1533 corner brep, edge 31 d=0.5: INVALID -> OK
+- better #1533 PR 1533 corner brep, edge 31 d=1: INVALID -> OK
+- better #1533 PR 1533 corner brep, edge 31 d=2: refused -> OK
+- better #1569 r=1 edge 12: SUSPECT -> OK
+- better #1576 chamfer d=1 edge 11 (the issue's script): CRASH -> refused
+- better #1576 chamfer d=1 edge 14: CRASH -> refused
+- better #1619 s_26+s_35 r=1.25 (x20): INVALID -> refused
+- better #1673 occt1673 r=1.0: CRASH -> OK
+- better #1673 occt1673 r=1.3: CRASH -> refused
+- better #1701 edge 6 r=1.3 (equal to the root fillet): SUSPECT -> OK
+- better #1701 occt1701 1.3: INVALID -> OK
+- better #1716 occt1716 box 10: UNCHECKED -> refused
+- better #1761 Y rib r=3, 8 edges, reporter order: INVALID -> refused
+- better #1761 Y rib r=3, 8 edges, reversed: INVALID -> refused
 - better #1761 repro_fillet_y_rib.cpp, edge order asis: INVALID -> refused
 - better #1761 repro_fillet_y_rib.cpp, edge order rev: INVALID -> refused
 - better #1761 repro_fillet_y_rib.cpp, edge order rot3: INVALID -> refused

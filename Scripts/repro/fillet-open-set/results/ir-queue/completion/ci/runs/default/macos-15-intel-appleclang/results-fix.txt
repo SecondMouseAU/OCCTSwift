@@ -1,0 +1,13 @@
+
+## [fix] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+## [fix] the 64 shifts of #1824's test in one process; the invalid ones
+(of 64)
+## [fix] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  0 of 25 offsets leave an invalid shift:
+## [fix] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 0, refused 3, crashed 3
+
+## the 64 shifts under the libm shim; the invalid ones
+  libm pass : (of 64)
+  libm cr   : (of 64)

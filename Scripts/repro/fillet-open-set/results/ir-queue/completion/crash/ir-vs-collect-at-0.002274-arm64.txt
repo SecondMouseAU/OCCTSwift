@@ -1,0 +1,6 @@
+# shift +0.002274 on macOS 15 arm64 (local build, Apple clang), one probe per variant: `probe_<variant> vals 0.002274`
+# IR alone throws inside Build (done=0 THREW). The two branches that carry #1824 die with SIGSEGV (exit 139); the stack at this shift, from a debug build, is in splitsurf-debug-run-arm64.txt.
+probe_ir: exit=0 shift=+0.00227 shellvalid=1 done=0 valid=0 area=0.0 THREW
+probe_collect: exit=139 
+probe_ch4: exit=139 
+# collect = the 28 queued PRs; ch4 = collect + chamfer gate + repair step + allowance floor; ch5 = ch4 + the SplitSurf guard (scan-guarded-arm64.txt: 0 invalid, 0 refused, 0 crashed of 4001)

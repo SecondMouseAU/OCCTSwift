@@ -1,0 +1,2 @@
+[ RUN      ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+(the GTest process ended inside this test: no PASSED or FAILED line follows; gtest.txt ends here)
