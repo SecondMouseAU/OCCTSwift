@@ -89,7 +89,7 @@ What the measurements say:
   #1794, #1797, #1809, #1825); their evidence is their own GTests, which all pass on `IR` alone.
 - **#1754 and #1772 fix exactly the same six cases** (#691, #692, #694, #899, #900, #1569): one defect, two PRs. #1824 improves nine cases and its own
   widened test, `CollapsedFreeBoundarySectionSharesEndpoint` (64 shifts; `IR` has three), fails at one of them, +0.0014, with #1824 alone and in #1824's
-  upstream CI (macOS x64 GTest). See "Corrections" below: an earlier version of this line said #1824 broke an existing `IR` test, which was wrong. #1642 turns the valid #737 chamfer result invalid; #1823 alone turns the #1533 corner case invalid.
+  upstream CI (the macOS GTest job, named "x64" but run on an arm64 runner). See "Corrections" below: an earlier version of this line said #1824 broke an existing `IR` test, which was wrong. #1642 turns the valid #737 chamfer result invalid; #1823 alone turns the #1533 corner case invalid.
 - **#1642 and #1669 conflict.** `FilletCornerExtendedAlongSeam` (#1642's own test) passes with #1642 alone and fails with #1642 + #1669. On `IR` + #1642
   its first case builds a BRepCheck-invalid result (also invalid after SameParameter). The test says so itself ("along the seam the result is still
   invalid") and checks `IsDone` and the volume only (`results/ir-queue/seam-1642-first-case-probe.cxx`, `interaction-1642-combinations.log`). Resolved on
@@ -165,12 +165,15 @@ host load; the same cases differ between variants only by timing.
   with #1669's gate alone.
 
 **Corrections to the 2026-11-30 text above and to the first version of this section.**
-- #1824 does not break an existing `IR` test. `IR`'s test has three shifts (0, +-0.0005) and passes with #1824. #1824's own version has 65 and fails at +0.0014.
+- #1824 does not break an existing `IR` test. `IR`'s test has three shifts (0, +-0.0005) and passes with #1824. #1824's own version has 64 and fails at +0.0014.
   Over those 64 shifts `IR` is wrong at 26 (20 invalid, 6 refused or thrown), `IR` + #1824 at 1, `collect` at 1 (refused by #1669's gate)
   (`completion/shift1824-*.txt`). The remaining one is deterministic and only at `28 * 5.e-5`: its neighbours pass, and so does a shift that differs from it in the last
-  bits (reached by adding 5e-5 repeatedly). macOS x64 CI and macOS arm64 fail it; Linux and Windows CI pass. ShapeFix does not repair it (the raw result has 2 BOP faults). The cause and a fix are in "#1824's isolated failures" below.
+  bits (reached by adding 5e-5 repeatedly). Upstream's macOS CI job (named "x64", an arm64 runner) and my macOS arm64 build fail it; the Linux and Windows "x64" jobs pass. ShapeFix does not repair it (the raw result has 2 BOP faults). The cause and a fix are in "#1824's isolated failures" below.
 - #1642's test did not "never check" validity: it says the seam result is invalid and does not require otherwise.
 - This section first said the completed branch was worse than `IR` on none of the 153 cases. #1507's first-24-edges case is worse (OK to SUSPECT). `tools/cmp.py` had counted any HANG verdict as timing and did not apply the serial re-runs that `report.py` applies, so it hid the case; it now applies them.
+- The upstream macOS GTest job is named "(x64)" but is arm64: its runner image is `macos-15-arm64` (job log), the workflow says `runs-on: macos-15`, and the vcpkg triplet is
+  `arm64-osx-dynamic`. Earlier text here, and an earlier reply, treated it as x86_64 and called Apple's x86_64 libm what it uses; that was wrong. The failing CI job and the local
+  arm64 build are the same architecture. Only the Linux and Windows "x64" jobs, which pass, are x86_64.
 - `gtest-summary.tsv` showed one failure too many for every variant with a failing GTest: `matrix.py` counted the "N tests, listed below:" line as a failure. Fixed, and the column recomputed from the raw logs.
 
 **Still open, and not on the branch.**
@@ -185,7 +188,7 @@ host load; the same cases differ between variants only by timing.
 
 ## #1824's isolated failures: cause and a fix (2026-12-01)
 
-**Symptom.** `CollapsedFreeBoundarySectionSharesEndpoint` fails at one of its 64 shifts, in the macOS x64 GTest job only ("Why it shows on macOS" below). Over 601 shifts at 1e-5 steps (`i * 1e-5`, i = -300..300) the
+**Symptom.** `CollapsedFreeBoundarySectionSharesEndpoint` fails at one of its 64 shifts, in the macOS GTest job only (named "x64", but an arm64 runner; "Why it shows on macOS" below). Over 601 shifts at 1e-5 steps (`i * 1e-5`, i = -300..300) the
 same build fails at two isolated points, +0.00146 and +0.00223, and passes at their neighbours. A failing result has 9 vertices where every passing one has 8
 (`completion/collapse-1824-neighbours.txt`): the section end where the fillet collapses onto the arc is two vertices 4e-4 apart instead of one, with overlapping
 tolerance spheres, and the two faces that meet there are not orientable.
@@ -197,7 +200,7 @@ the allowance, and at the test's own shift (aStep = 28) 4.3e-4 over 2.0e-4 becau
 `CompParam` is not at fault: it finds one crossing at every shift. The point on the arc is the one that is placed correctly (y = 5 x the shift); the other end is
 off by the near-tangent error.
 
-**Why it shows on macOS and not on the other jobs.** On #1824's head only the macOS x64 GTest job fails (`BRepCheck_Analyzer(aFillet.Shape()).IsValid()` is false at shift
+**Why it shows on macOS and not on the other jobs.** On #1824's head only the macOS GTest job fails (named "(x64)" but built and run on arm64: its log says `Image: macos-15-arm64`, the workflow `runs-on: macos-15`, the vcpkg triplet `arm64-osx-dynamic`; `BRepCheck_Analyzer(aFillet.Shape()).IsValid()` is false at shift
 0.0014, `BRepFilletAPI_MakeFillet_Test.cxx:922`). The GTest jobs on Linux Clang, Ubuntu GCC (Debug) and Windows MSVC pass, and the other macOS jobs (build, regression, test)
 do not run this test. The defect is not specific to macOS. The result is a deterministic function of the exact bits of the shift, and neighbouring doubles disagree:
 - `28 * 5e-5`, the test's shift, fails and `140 * 1e-5`, the sweep's 0.0014, one ulp (2.2e-19) higher, passes. That is why the test's failing shift is not among the
@@ -230,7 +233,7 @@ reproduced by `run-matrix.sh`):
 +0.0013). Linux fails too when the shift is moved by a few ulps: 6 of the 25 offsets of the sweep above leave one shift invalid, at +0.0014 (`linux/ulpsweep-test-linux.txt`),
 against 8 of 25 on macOS. With the allowance floor all 64 shifts are valid under Apple's libm and under the correctly rounded one. So Apple's libm is why shift 28 fails on macOS,
 but the fragility is in the collapse test: one-ulp differences in the math library (and, for all this shows, other platform differences) decide which shifts fall on the wrong
-side. Not run: the x64 CI job itself (it was not shown to reach this argument; only the x86_64 libm's value for it was checked), Linux on x86_64, GCC, Windows.
+side. Not run in this section: the upstream CI job itself (arm64 like this build, so probably the same trajectory, but it was not shown to reach this argument), Linux and macOS on x86_64, GCC, Windows.
 `/usr/bin/timeout` is a protected binary and strips `DYLD_INSERT_LIBRARIES`, so a probe started through it runs on Apple's libm whatever `LIBM_MODE` says; start the probe directly.
 
 The consequence for the fix does not depend on the cause: the same input can fail on Linux or Windows after a compiler or math-library update, so the allowance is not a macOS

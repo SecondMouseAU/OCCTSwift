@@ -2,7 +2,7 @@
 ## macOS arm64 (Apple libm)
 __sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
 cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
-## macOS x86_64 under Rosetta (Apple's x86_64 libm, what the x64 CI job uses)
+## macOS x86_64 under Rosetta (Apple's x86_64 libm; upstream's macOS CI job named x64 is in fact arm64)
 __sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
 cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
 ## Linux aarch64, ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
