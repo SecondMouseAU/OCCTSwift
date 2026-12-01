@@ -1,0 +1,31 @@
+      FixStripFace: valid=1 prop=222.832 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=333.308 bop(selfinter)=3 bop(small)=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=1 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=1 bop(small)=0
+      healed split: selfinter-only=1 smalledge-only=0 | raw split: selfinter-only=1 smalledge-only=0
+      FixStripFace: valid=0 prop=256.516 bop(selfinter)=2 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=256.516 bop(selfinter)=2 bop(small)=0
+      healed split: selfinter-only=2 smalledge-only=0 | raw split: selfinter-only=2 smalledge-only=0
+      FixStripFace: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=0 prop=803787 bop(selfinter)=1 bop(small)=1
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+      FixStripFace: valid=1 prop=803787 bop(selfinter)=0 bop(small)=0 reldiff=0
+      healed split: selfinter-only=0 smalledge-only=0 | raw split: selfinter-only=0 smalledge-only=0
+edge type=0 length=63.8816
+edge type=0 length=40.0000
+edge type=0 length=63.8816
+edge type=0 length=40.0000
+edge type=0 length=40.0000
+edge type=0 length=40.0000
+edge type=0 length=61.8314
+edge type=0 length=61.8314
+input volume=2546681.4354  edge length sum=411.4262  (1-pi/4)*r^2*L = 794.6353 (straight edge)
+brep                                     solid raw: valid=0 prop=2.54659e+06 bop=0 | healed: valid=1 prop=2.54659e+06 bop=3 reldiff=1.9e-11
+      FixStripFace: valid=0 prop=2.54659e+06 bop(selfinter)=0 bop(small)=0 reldiff=0
+      FixStripFace then ShapeFix_Shape: valid=1 prop=2.54659e+06 bop(selfinter)=1 bop(small)=2
+      healed split: selfinter-only=1 smalledge-only=2 | raw split: selfinter-only=0 smalledge-only=0

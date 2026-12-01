@@ -1,0 +1,26 @@
+# platform
+Linux runnervm0j63q 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+machine: x86_64
+ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
+cpu: model name	: AMD EPYC 9V74 80-Core Processor
+c++: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+probe built against /home/runner/work/OCCTSwift/OCCTSwift/build/lin64/gcc/lib
+
+## cos(2.418807905980401), the call that decides shift 28 on macOS arm64
+cos()               -0.74996659656832476  bits 0xbfe7ffb9f2ab4ee5
+
+## [orig] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+## [orig] the 64 shifts of #1824's test in one process; the invalid ones
+(of 64)
+## [orig] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  0 of 25 offsets leave an invalid shift:
+## [orig] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 10, refused 0, crashed 0
+  invalid at: +0.0017860 +0.0026060 +0.0027520 +0.0028260 +0.0033220 +0.0033940 +0.0034780 +0.0035040 +0.0035080 +0.0036400
+
+## glibc: does the shift 28 run call cos with the argument that fails on macOS, and what if Apple's value is forced for it
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+APPLEKEY override=0 calls to the key argument=0 (cos calls 639, sincos calls 13910)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.0
+APPLEKEY override=1 calls to the key argument=0 (cos calls 639, sincos calls 13910)

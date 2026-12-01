@@ -1,0 +1,12 @@
+#1706  bug31601 fillet half: 50x50x10 box, all 12 edges r=4    done=1 valid=1 bopfaults=0 solids=1 faces=26 vol=23574.9 ms=3
+#1665  s5 r=1 edge 5 (90 deg crease, control: builds)          done=1 valid=1 bopfaults=2 solids=1 faces=12 vol=7406.82 ms=29
+#1665  s5 r=1.4 edge 5 (90 deg crease, control: builds)        done=1 valid=1 bopfaults=2 solids=1 faces=12 vol=7377.39 ms=36
+#1665  s5 r=1 edge 17 (90 deg crease)                          done=0 faultyContours=1 faultyVertices=0 ms=17
+#1665  s5 r=1.4 edge 17 (90 deg crease)                        done=0 faultyContours=1 faultyVertices=0 ms=18
+#1665  s5 r=1 edge 12 (83 deg crease)                          done=0 faultyContours=1 faultyVertices=0 ms=46
+#1665  s5 r=1.4 edge 12 (83 deg crease)                        done=0 faultyContours=1 faultyVertices=0 ms=50
+#1665  s5 r=1 edge 14 (83 deg crease)                          done=0 faultyContours=1 faultyVertices=0 ms=1971
+#1665  s5 r=1 edge 16 (3 deg crease)                           done=0 faultyContours=0 faultyVertices=2 ms=365
+#1665  s5 r=1 edge 13 (10 deg crease)                          done=1 valid=0 bopfaults=2 solids=1 faces=11 vol=7435.18 ms=66
+#1665  s5 r=1 five ~90 deg edges together (5,8,17,19,22)       done=0 faultyContours=1 faultyVertices=0 ms=361
+#1665  s5 r=1.4 five ~90 deg edges together (5,8,17,19,22)     done=0 faultyContours=1 faultyVertices=0 ms=346

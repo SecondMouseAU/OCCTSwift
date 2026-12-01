@@ -1,0 +1,74 @@
+# Scratch workflow: does fused multiply-add (FMA) contraction, or the compiler version, decide which shifts of OCCT PR #1824's test fail?
+# Same steps as probe-1824.yml. Each row sets the compiler flags of the OCCT build (the probe is always built the same way) and
+# the run.sh census counts the fused instructions that really ended up in the libraries, so a flag that did not take is visible.
+name: probe-1824-fma
+on:
+  push:
+    branches: [ci/probe-1824-fma]
+jobs:
+  probe:
+    name: probe on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # arm64 with Apple's libm: fusing off (the same libm and compiler as the failing CI job)
+          - { name: macos-15-arm64-contract-off,           os: macos-15,         cc: clang, cxx: clang++, flags: "-ffp-contract=off", llvm: "" }
+          # x86_64 with Apple's libm: fusing on
+          - { name: macos-15-intel-mfma,                   os: macos-15-intel,   cc: clang, cxx: clang++, flags: "-mfma", llvm: "" }
+          # x86_64 with glibc: fusing on, both compilers
+          - { name: ubuntu-24.04-x64-clang18-mfma,         os: ubuntu-24.04,     cc: clang, cxx: clang++, flags: "-mfma", llvm: "" }
+          - { name: ubuntu-24.04-x64-gcc13-mfma,           os: ubuntu-24.04,     cc: gcc,   cxx: g++,     flags: "-mfma", llvm: "" }
+          # aarch64 with glibc: the default, fusing off, the newest LLVM, and gcc
+          - { name: ubuntu-24.04-arm-clang18-default,      os: ubuntu-24.04-arm, cc: clang, cxx: clang++, flags: "", llvm: "" }
+          - { name: ubuntu-24.04-arm-clang18-contract-off, os: ubuntu-24.04-arm, cc: clang, cxx: clang++, flags: "-ffp-contract=off", llvm: "" }
+          - { name: ubuntu-24.04-arm-llvm-latest-default,  os: ubuntu-24.04-arm, cc: clang, cxx: clang++, flags: "", llvm: latest }
+          - { name: ubuntu-24.04-arm-gcc13-default,        os: ubuntu-24.04-arm, cc: gcc,   cxx: g++,     flags: "", llvm: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang cmake python3 binutils
+      - name: Newest LLVM from apt.llvm.org
+        if: matrix.llvm == 'latest'
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm.sh -o llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh
+          CL=$(ls /usr/bin/clang-[0-9]* | grep -E 'clang-[0-9]+$' | sort -V | tail -1)
+          echo "LLVM_CC=$CL" >> "$GITHUB_ENV"
+          echo "LLVM_CXX=${CL/clang-/clang++-}" >> "$GITHUB_ENV"
+          "$CL" --version
+      - name: Tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja mpfr gmp
+      - name: Configure
+        run: |
+          CC="${LLVM_CC:-${{ matrix.cc }}}" CXX="${LLVM_CXX:-${{ matrix.cxx }}}" cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" -DCMAKE_C_FLAGS="${{ matrix.flags }}" \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG" -DBUILD_LIBRARY_TYPE=Shared -DBUILD_CPP_STANDARD=C++17 \
+            -DBUILD_MODULE_ApplicationFramework=OFF -DBUILD_MODULE_DataExchange=OFF -DBUILD_MODULE_Draw=OFF \
+            -DBUILD_MODULE_Visualization=OFF -DBUILD_USE_PCH=OFF -DBUILD_GTEST=OFF -DUSE_TBB=OFF -DUSE_TCL=OFF \
+            -DBUILD_DOC_Overview=OFF
+      - name: Build the fillet toolkits
+        run: cmake --build build --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
+      - name: Probe, code as it is (IR + #1824)
+        run: PROBE_FLAGS="${{ matrix.flags }}" CC="${LLVM_CC:-${{ matrix.cc }}}" CXX="${LLVM_CXX:-${{ matrix.cxx }}}" bash ci-probe/run.sh orig build out
+      - name: Apply the allowance floor and rebuild TKFillet
+        run: git apply --check ci-probe/fix.patch && git apply ci-probe/fix.patch && cmake --build build --target TKFillet
+      - name: Probe, with the allowance floor
+        run: PROBE_FLAGS="${{ matrix.flags }}" CC="${LLVM_CC:-${{ matrix.cc }}}" CXX="${LLVM_CXX:-${{ matrix.cxx }}}" bash ci-probe/run.sh fix build out
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.name }}
+          path: |
+            out/results-*.txt
+            out/ulpsweep-*.txt
+            out/scan-*.txt
+            out/ddmin-*.txt
+            out/singles-*.txt
+            out/sincos-diff-*.txt

@@ -1,0 +1,62 @@
+# Scratch workflow: the final candidate (IR + #1824 + the allowance floor + the SplitSurf guard) on Windows (MSVC), x64 and ARM64.
+# Same steps as probe-1824.yml; the build follows upstream's Windows recipe (Visual Studio generator, -A x64 -T host=x64 / -A ARM64).
+name: probe-1824-final-win
+on:
+  push:
+    branches: [ci/probe-1824-final-win]
+jobs:
+  probe:
+    name: probe on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-2025-x64-msvc,      os: windows-2025,   arch: x64,   vsarch: x64 }
+          - { name: windows-11-arm-arm64-msvc,  os: windows-11-arm, arch: ARM64, vsarch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: ${{ matrix.vsarch }}
+      - name: Allow long paths
+        run: git config --system core.longpaths true || true
+      - name: Apply the allowance floor and the SplitSurf guard
+        run: |
+          git apply --check --ignore-whitespace ci-probe/fix.patch && git apply --ignore-whitespace ci-probe/fix.patch
+          git apply --check --ignore-whitespace ci-probe/guard.patch && git apply --ignore-whitespace ci-probe/guard.patch
+          git diff --stat
+      - name: Configure
+        shell: pwsh
+        run: |
+          $toolset = @()
+          if ('${{ matrix.arch }}' -eq 'x64') { $toolset = @('-T', 'host=x64') }
+          cmake -S . -B build -A ${{ matrix.arch }} @toolset `
+            -D BUILD_LIBRARY_TYPE=Shared -D BUILD_CPP_STANDARD=C++17 `
+            -D BUILD_MODULE_ApplicationFramework=OFF -D BUILD_MODULE_DataExchange=OFF -D BUILD_MODULE_Draw=OFF `
+            -D BUILD_MODULE_Visualization=OFF -D BUILD_USE_PCH=OFF -D BUILD_GTEST=OFF -D USE_TBB=OFF -D USE_TCL=OFF `
+            -D USE_FREETYPE=OFF -D BUILD_DOC_Overview=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the fillet toolkits
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Probe, the final candidate
+        run: bash ci-probe/run.sh final build out
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.name }}
+          path: |
+            out/results-*.txt
+            out/ulpsweep-*.txt
+            out/scan-*.txt

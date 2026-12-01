@@ -1,0 +1,71 @@
+# platform
+Darwin iad20-fj926-4f58a08d-618a-4fc9-8f27-50e7decac4a8-96E4E1690830.local 24.6.0 Darwin Kernel Version 24.6.0: Sun Oct 11 23:44:11 PDT 2026; root:xnu-11417.140.69.713.47~2/RELEASE_ARM64_VMAPPLE arm64
+machine: arm64
+ProductName:		macOS ProductVersion:		15.8.2 BuildVersion:		24H232 
+cpu: Apple M1 (Virtual)
+c++: Apple clang version 17.0.0 (clang-1700.0.13.5)
+probe built against /Users/runner/work/OCCTSwift/OCCTSwift/build/mac64/clang/lib
+
+## cos(2.418807905980401), the call that decides shift 28 on macOS arm64
+__sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+
+## [orig] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=0 area=803789.0
+## [orig] the 64 shifts of #1824's test in one process; the invalid ones
+shift=+0.00140 (of 64)
+## [orig] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  8 of 25 offsets leave an invalid shift: k=-8[+0.00140] k=-5[+0.00130] k=0[+0.00140] k=7[+0.00140] k=8[+0.00140] k=9[+0.00140] k=10[+0.00130 +0.00140] k=12[+0.00140]
+## [orig] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 11, refused 1, crashed 1
+  invalid at: +0.0014120 +0.0015320 +0.0020660 +0.0020720 +0.0022300 +0.0024240 +0.0026060 +0.0034640 +0.0036160 +0.0039420 +0.0039680
+shim loaded check: 12 report lines (must be above 0)
+
+## the invalid shifts of the 64 that are multiples of 5e-5 (aStep): 28
+
+## aStep 28: Apple libm against correct rounding on every call (calls, differing, by 1 ulp, by more)
+LIBMSHIM function calls differ_from_correct_rounding by_1ulp by_2ulp_or_more
+LIBMSHIM sin 41 2 2 0
+LIBMSHIM cos 636 0 0 0
+LIBMSHIM tan 1 0 0 0
+LIBMSHIM asin 394908 13 13 0
+LIBMSHIM acos 809 42 42 0
+LIBMSHIM atan 5 0 0 0
+LIBMSHIM exp 394270 401 401 0
+LIBMSHIM pow 128 0 0 0
+LIBMSHIM hypot 30 6 6 0
+LIBMSHIM sincos_stret.sin 13141 269 269 0
+LIBMSHIM sincos_stret.cos 13141 312 312 0
+LIBMSHIM dumped 806440 distinct calls to /Users/runner/work/OCCTSwift/OCCTSwift/out/calls-28.bin (table overflow: 0)
+distinct calls 806440; distinct sincos results 16290; sincos results differing from correct rounding 393
+calls with the key argument 0x400359b7f59befc0: 2
+  sincos_stret.cos(2.418807905980401): libm -0.7499665965683249  correct -0.7499665965683248  DIFFERENT
+  sincos_stret.sin(2.418807905980401): libm 0.6614757017697048  correct 0.6614757017697048  SAME
+## aStep 28 with libm results replaced by correctly rounded ones (valid=1 passes)
+  pass                                                                 : valid=0
+  cr     all                                                           : valid=1
+  cr     sincos_stret                                                  : valid=1
+  cr     sin,cos,tan,asin,acos,atan,atan2,sinh,cosh,tanh,asinh,acosh,atanh,exp,exp2,exp10,log,log10,pow,hypot: valid=0
+  cr     exp                                                           : valid=0
+  cr     asin                                                          : valid=0
+  cr     acos                                                          : valid=0
+  cr     sin                                                           : valid=0
+  cr     cos                                                           : valid=0
+  cr     hypot                                                         : valid=0
+  cr     pow                                                           : valid=0
+## aStep 28: delta-debugging the differing sincos results down to a minimal set that makes it pass
+run   7 |set|= 12 -> PASS
+run   8 |set|=  6 -> fail
+run   9 |set|=  6 -> PASS
+run  10 |set|=  3 -> fail
+run  11 |set|=  3 -> PASS
+run  12 |set|=  1 -> PASS
+MINIMAL SET 1 runs 12
+  21 400359b7f59befc0 0
+## aStep 28: correcting each differing sincos result alone
+Counter({'fail': 380, 'PASS': 13})
+flipping singles: ['21 400359b7f59befc0 0', '21 3fe25cb2df1e10bb 0', '21 3fed1f757e40ac9a 0', '20 3fed6148f01a3dfe 0', '20 4006090735df2f6f 0', '21 3fe96dfbfec256a9 0', '20 400094fdce7ba65e 0', '21 40035945f1116ba9 0', '20 3ff06927be53f2a5 0', '20 3fe608e7c8785ffc 0', '21 3fe96fd6ae927441 0', '21 400171c74247cbcc 0', '21 3fed6148f01a3dfe 0']
+
+## the 64 shifts under the libm shim; the invalid ones
+  libm pass : shift=+0.00140 (of 64)
+  libm cr   : shift=+0.00130 (of 64)

@@ -1,0 +1,36 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index d87f9de31..ca09b0d42 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -103,7 +103,8 @@ static inline occ::handle<Geom2d_Curve> getCurveOnSurface(const TopoDS_Edge& the
+ 
+ // Both ends on one arc means the section collapsed onto it. The fillet pcurves meet the arc
+ // at a small angle there, so the two crossings can lie apart along the arc by more than the
+-// tolerance, but not by more than the tolerances of the two points
++// tolerance, and by more than the tolerances of the two points when those happen to be small:
++// the scatter of the crossing is a few times theTolerance whatever the tolerances of the points
+ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                                const ChFiDS_CommonPoint& theSecond,
+                                const double              theTolerance)
+@@ -111,7 +112,7 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+   double aTolerance = theTolerance;
+   if (theFirst.IsOnArc() && theSecond.IsOnArc() && theFirst.Arc().IsSame(theSecond.Arc()))
+   {
+-    aTolerance = std::max(aTolerance, theFirst.Tolerance() + theSecond.Tolerance());
++    aTolerance = std::max({10. * aTolerance, theFirst.Tolerance() + theSecond.Tolerance()});
+   }
+   return theFirst.Point().IsEqual(theSecond.Point(), aTolerance);
+ }
+diff --git a/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx b/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx
+index 440eb4feb..fc944be26 100644
+--- a/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx
++++ b/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx
+@@ -874,7 +874,7 @@ TEST(BRepFilletAPI_MakeFilletTest, CollapsedFreeBoundarySectionSharesEndpoint)
+     aShifts.Append(aStep * 5.e-5);
+   }
+   // Sections collapsed onto the arc at one end
+-  for (const double aShift : {-0.00246, -0.00227, -0.00336})
++  for (const double aShift : {-0.00246, -0.00227, -0.00336, 0.00223})
+   {
+     aShifts.Append(aShift);
+   }

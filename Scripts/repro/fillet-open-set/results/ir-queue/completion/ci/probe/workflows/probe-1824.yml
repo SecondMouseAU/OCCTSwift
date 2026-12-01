@@ -1,0 +1,56 @@
+# Scratch workflow: run the shift-28 probe of OCCT PR #1824 on real hardware, with and without the proposed allowance floor.
+# It builds only the fillet toolkits and their dependencies, then runs ci-probe/run.sh. Results: the job summary and the artifact.
+name: probe-1824
+on:
+  push:
+    branches: [ci/probe-1824]
+  pull_request:
+    branches: [master]
+jobs:
+  probe:
+    name: probe on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-15-arm64-appleclang, os: macos-15,       cc: clang, cxx: clang++ }
+          - { name: macos-15-intel-appleclang, os: macos-15-intel, cc: clang, cxx: clang++ }
+          - { name: ubuntu-24.04-x64-clang,    os: ubuntu-24.04,   cc: clang, cxx: clang++ }
+          - { name: ubuntu-24.04-x64-gcc,      os: ubuntu-24.04,   cc: gcc,   cxx: g++ }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build clang cmake python3
+      - name: Tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja mpfr gmp
+      - name: Configure
+        run: |
+          CC=${{ matrix.cc }} CXX=${{ matrix.cxx }} cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG" -DBUILD_LIBRARY_TYPE=Shared -DBUILD_CPP_STANDARD=C++17 \
+            -DBUILD_MODULE_ApplicationFramework=OFF -DBUILD_MODULE_DataExchange=OFF -DBUILD_MODULE_Draw=OFF \
+            -DBUILD_MODULE_Visualization=OFF -DBUILD_USE_PCH=OFF -DBUILD_GTEST=OFF -DUSE_TBB=OFF -DUSE_TCL=OFF \
+            -DBUILD_DOC_Overview=OFF
+      - name: Build the fillet toolkits
+        run: cmake --build build --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
+      - name: Probe, code as it is (IR + #1824)
+        run: CC=${{ matrix.cc }} CXX=${{ matrix.cxx }} bash ci-probe/run.sh orig build out
+      - name: Apply the allowance floor and rebuild TKFillet
+        run: git apply --check ci-probe/fix.patch && git apply ci-probe/fix.patch && cmake --build build --target TKFillet
+      - name: Probe, with the allowance floor
+        run: CC=${{ matrix.cc }} CXX=${{ matrix.cxx }} bash ci-probe/run.sh fix build out
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.name }}
+          path: |
+            out/results-*.txt
+            out/ulpsweep-*.txt
+            out/scan-*.txt
+            out/ddmin-*.txt
+            out/singles-*.txt
+            out/sincos-diff-*.txt

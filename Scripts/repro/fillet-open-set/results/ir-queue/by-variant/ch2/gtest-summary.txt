@@ -1,0 +1,6 @@
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.OCCT1568_OppositeFilletsMeetingWithinToleranceAreNotInvalid (8 ms)
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint (1503 ms)
+[  PASSED  ] 183 tests.
+[  FAILED  ] 2 tests, listed below:
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.OCCT1568_OppositeFilletsMeetingWithinToleranceAreNotInvalid
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint

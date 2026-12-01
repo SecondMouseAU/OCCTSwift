@@ -1,0 +1,22 @@
+set	job	arch	cc	flags	fused	orig_shift28	orig_inv64	orig_offs	orig_scan_inv	orig_scan_crash	fix_inv64	fix_offs	fix_scan_inv	fix_scan_crash	final_shift28	final_inv64	final_offs	final_scan_inv	final_scan_crash
+default build	macos-15-arm64-appleclang	arm64	Apple clang version 17.0.0 (clang-1700.0.13.5)			invalid	1	8	11	1	0	0	0	1					
+default build	macos-15-intel-appleclang	x86_64	Apple clang version 17.0.0 (clang-1700.0.13.5)			valid	0	1	12	3	0	0	0	3					
+default build	ubuntu-24.04-x64-clang	x86_64	Ubuntu clang version 18.1.3 (1ubuntu1)			valid	0	0	10	0	0	0	0	0					
+default build	ubuntu-24.04-x64-gcc	x86_64	g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0			valid	0	0	10	0	0	0	0	0					
+default build	windows-11-arm-arm64-msvc	arm64	MSVC 19.52.37029			valid	0	0	9	1	0	0	0	1					
+default build	windows-2025-x64-msvc	x86_64	MSVC 19.52.37029			valid	0	0	8	1	0	0	0	1					
+toolchain and FMA matrix	macos-15-arm64-contract-off	arm64	Apple clang version 17.0.0 (clang-1700.0.13.5)	-ffp-contract=off	15+11	valid	0	0	10	1	0	0	0	1					
+toolchain and FMA matrix	macos-15-intel-mfma	x86_64	Apple clang version 17.0.0 (clang-1700.0.13.5)	-mfma	0+0	valid	0	3	11	2	0	0	0	2					
+toolchain and FMA matrix	ubuntu-24.04-arm-clang18-contract-off	arm64	Ubuntu clang version 18.1.3 (1ubuntu1)	-ffp-contract=off	13+11	valid	0	0	10	0	0	0	0	0					
+toolchain and FMA matrix	ubuntu-24.04-arm-clang18-default	arm64	Ubuntu clang version 18.1.3 (1ubuntu1)		4143+2618	valid	0	6	8	0	0	0	0	0					
+toolchain and FMA matrix	ubuntu-24.04-arm-gcc13-default	arm64	g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0		4734+4329	valid	0	0	10	0	0	0	0	0					
+toolchain and FMA matrix	ubuntu-24.04-arm-llvm-latest-default	arm64	Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)		4020+2513	valid	0	6	8	0	0	0	0	0					
+toolchain and FMA matrix	ubuntu-24.04-x64-clang18-mfma	x86_64	Ubuntu clang version 18.1.3 (1ubuntu1)	-mfma	0+0	valid	1	2	8	1	0	0	0	1					
+toolchain and FMA matrix	ubuntu-24.04-x64-gcc13-mfma	x86_64	g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0	-mfma	0+0	valid	0	0	14	0	0	0	0	0					
+final candidate	macos-15-arm64-appleclang	arm64	Apple clang version 17.0.0 (clang-1700.0.13.5)		3627+2328										valid	0	0	0	0
+final candidate	macos-15-intel-appleclang	x86_64	Apple clang version 17.0.0 (clang-1700.0.13.5)		0+0										valid	0	0	0	0
+final candidate	ubuntu-24.04-arm-clang	arm64	Ubuntu clang version 18.1.3 (1ubuntu1)		4143+2618										valid	0	0	0	0
+final candidate	ubuntu-24.04-x64-clang	x86_64	Ubuntu clang version 18.1.3 (1ubuntu1)		0+0										valid	0	0	0	0
+final candidate	ubuntu-24.04-x64-gcc	x86_64	g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0		0+0										valid	0	0	0	0
+final candidate	windows-11-arm-arm64-msvc	arm64	MSVC 19.52.37029												valid	0	0	0	0
+final candidate	windows-2025-x64-msvc	x86_64	MSVC 19.52.37029												valid	0	0	0	0

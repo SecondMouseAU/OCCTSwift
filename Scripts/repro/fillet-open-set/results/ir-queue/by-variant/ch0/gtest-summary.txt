@@ -1,0 +1,8 @@
+[  FAILED  ] BRepFilletAPI_MakeChamferTest.ChamferAsLongAsItsEdgeIsNotReturnedInvalid (3 ms)
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint (1135 ms)
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.FilletCornerExtendedAlongSeam (27 ms)
+[  PASSED  ] 182 tests.
+[  FAILED  ] 3 tests, listed below:
+[  FAILED  ] BRepFilletAPI_MakeChamferTest.ChamferAsLongAsItsEdgeIsNotReturnedInvalid
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.FilletCornerExtendedAlongSeam

@@ -1,0 +1,63 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+index d87f9de31..7496120fb 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_2.cxx
+@@ -81,7 +81,9 @@
+ #include <TopOpeBRepDS_HDataStructure.hxx>
+ #include <TopOpeBRepDS_Point.hxx>
+ 
++#include <BRepAdaptor_Curve.hxx>
+ #include <algorithm>
++#include <cstdio>
+ 
+ namespace
+ {
+@@ -109,11 +111,23 @@ static bool isCollapsedSection(const ChFiDS_CommonPoint& theFirst,
+                                const double              theTolerance)
+ {
+   double aTolerance = theTolerance;
+-  if (theFirst.IsOnArc() && theSecond.IsOnArc() && theFirst.Arc().IsSame(theSecond.Arc()))
++  const bool aSameArc = theFirst.IsOnArc() && theSecond.IsOnArc() && theFirst.Arc().IsSame(theSecond.Arc());
++  if (aSameArc)
+   {
+     aTolerance = std::max(aTolerance, theFirst.Tolerance() + theSecond.Tolerance());
+   }
+-  return theFirst.Point().IsEqual(theSecond.Point(), aTolerance);
++  const bool aResult = theFirst.Point().IsEqual(theSecond.Point(), aTolerance);
++  fprintf(stderr, "DBG isCollapsedSection: dist=%.6g tol3d=%.6g tol1=%.6g tol2=%.6g sameArc=%d used=%.6g -> %d  P1=(%.6f %.6f %.6f) P2=(%.6f %.6f %.6f)\n",
++          theFirst.Point().Distance(theSecond.Point()), theTolerance, theFirst.Tolerance(), theSecond.Tolerance(), (int)aSameArc, aTolerance, (int)aResult,
++          theFirst.Point().X(), theFirst.Point().Y(), theFirst.Point().Z(), theSecond.Point().X(), theSecond.Point().Y(), theSecond.Point().Z());
++  if (aSameArc)
++  {
++    BRepAdaptor_Curve aCurve(theFirst.Arc());
++    const gp_Pnt      aA1 = aCurve.Value(theFirst.ParameterOnArc());
++    const gp_Pnt      aA2 = aCurve.Value(theSecond.ParameterOnArc());
++    fprintf(stderr, "DBG   on-arc: par1=%.9g par2=%.9g  A1=(%.6f %.6f) A2=(%.6f %.6f) |A1-A2|=%.6g  |P1-A1|=%.6g |P2-A2|=%.6g\n", theFirst.ParameterOnArc(), theSecond.ParameterOnArc(), aA1.X(), aA1.Y(), aA2.X(), aA2.Y(), aA1.Distance(aA2), theFirst.Point().Distance(aA1), theSecond.Point().Distance(aA2));
++  }
++  return aResult;
+ }
+ 
+ //===================================================================
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_6.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_6.cxx
+index 0bd9b238b..c73fd4a16 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_6.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_6.cxx
+@@ -251,11 +251,18 @@ static void CompParam(const Geom2dAdaptor_Curve&       Carc,
+ #endif
+         }
+         nbpt = Intersection.NbPoints();
++        fprintf(stderr, "DBG CompParam: prefarc=%.9g preftg=%.9g distini=%.6g nbpt=%d nbseg=%d halfRange=%.6g Ctg=[%.6g,%.6g] arc=[%.6g,%.6g]\n", prefarc, preftg, distini, nbpt, nbseg, aHalfRange, Ctg->FirstParameter(), Ctg->LastParameter(), Carc.FirstParameter(), Carc.LastParameter());
++        for (int k = 1; k <= nbseg; k++)
++        {
++          const IntRes2d_IntersectionSegment& sg = Intersection.Segment(k);
++          fprintf(stderr, "DBG   segment %d: tg[%.9g..%.9g] arc[%.9g..%.9g]\n", k, sg.FirstPoint().ParamOnFirst(), sg.LastPoint().ParamOnFirst(), sg.FirstPoint().ParamOnSecond(), sg.LastPoint().ParamOnSecond());
++        }
+         for (int i = 1; i <= nbpt; i++)
+         {
+           int2d = Intersection.Point(i);
+           p1    = int2d.ParamOnFirst();
+           p2    = int2d.ParamOnSecond();
++          fprintf(stderr, "DBG   point %d: tg=%.9g arc=%.9g |p1-preftg|=%.6g |prefarc-p2|=%.6g\n", i, p1, p2, std::abs(p1 - preftg), std::abs(prefarc - p2));
+           if (std::abs(prefarc - p2) < dist && std::abs(p1 - preftg) <= aHalfRange)
+           {
+             ptg   = p1;

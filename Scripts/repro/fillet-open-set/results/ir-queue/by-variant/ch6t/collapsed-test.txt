@@ -1,0 +1,28 @@
+Running main() from /private/tmp/googletest-20260810-2300-tbptpn/googletest-1.18.0/googletest/src/gtest_main.cc
+Note: Google Test filter = BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+[==========] Running 1 test from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 1 test from BRepFilletAPI_MakeFilletTest
+[ RUN      ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-build-src/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx:923: Failure
+Value of: BRepCheck_Analyzer(aFillet.Shape()).IsValid()
+  Actual: false
+Expected: true
+0.0014
+
+/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-build-src/src/ModelingAlgorithms/TKFillet/GTests/BRepFilletAPI_MakeFillet_Test.cxx:923: Failure
+Value of: BRepCheck_Analyzer(aFillet.Shape()).IsValid()
+  Actual: false
+Expected: true
+0.0026059999999999998
+
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint (24323 ms)
+[----------] 1 test from BRepFilletAPI_MakeFilletTest (24323 ms total)
+
+[----------] Global test environment tear-down
+[==========] 1 test from 1 test suite ran. (24324 ms total)
+[  PASSED  ] 0 tests.
+[  FAILED  ] 1 test, listed below:
+[  FAILED  ] BRepFilletAPI_MakeFilletTest.CollapsedFreeBoundarySectionSharesEndpoint
+
+ 1 FAILED TEST

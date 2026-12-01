@@ -1,0 +1,33 @@
+# shift 28 (idx 28), IR + #1824, one fresh process per line
+no shim                                       : valid=0
+shim, pass-through (Apple libm)               : valid=0
+every function correctly rounded              : valid=1
+only __sincos_stret correctly rounded         : valid=1
+all but __sincos_stret correctly rounded      : valid=0
+only exp correctly rounded                    : valid=0
+only asin correctly rounded                   : valid=0
+only acos correctly rounded                   : valid=0
+only sin correctly rounded                    : valid=0
+only cos correctly rounded                    : valid=0
+only hypot correctly rounded                  : valid=0
+only pow correctly rounded                    : valid=0
+
+# Apple libm against correct rounding on every call of that run (calls, differing, by 1 ulp, by more)
+LIBMSHIM function calls differ_from_correct_rounding by_1ulp by_2ulp_or_more
+LIBMSHIM sin 41 2 2 0
+LIBMSHIM cos 636 0 0 0
+LIBMSHIM tan 1 0 0 0
+LIBMSHIM asin 394908 13 13 0
+LIBMSHIM acos 809 42 42 0
+LIBMSHIM atan 5 0 0 0
+LIBMSHIM exp 394270 401 401 0
+LIBMSHIM pow 128 0 0 0
+LIBMSHIM hypot 30 6 6 0
+LIBMSHIM sincos_stret.sin 13141 269 269 0
+LIBMSHIM sincos_stret.cos 13141 312 312 0
+
+# the 64 shifts of #1824's test, one process; the shifts that are invalid
+IR + #1824                         libm pass : shift=+0.00140 (of 64)
+IR + #1824                         libm cr   : shift=+0.00130 (of 64)
+IR + #1824 + allowance floor       libm pass : (of 64)
+IR + #1824 + allowance floor       libm cr   : (of 64)

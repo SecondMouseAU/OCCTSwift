@@ -1,0 +1,39 @@
+# platform
+Darwin sat12-jr325-66834177-eeed-4528-9ef9-9a6c90429cbf-D605AB5C8182.local 24.6.0 Darwin Kernel Version 24.6.0: Tue Jul 21 20:50:07 PDT 2026; root:xnu-11417.140.69.711.44~1/RELEASE_X86_64 x86_64
+machine: x86_64
+ProductName:		macOS ProductVersion:		15.7.9 BuildVersion:		24G830 
+cpu: Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+c++: Apple clang version 17.0.0 (clang-1700.0.13.5)
+probe built against /Users/runner/work/OCCTSwift/OCCTSwift/build/mac64/clang/lib
+build flags: -mfma
+
+## fused multiply-add instructions in the built libraries (PROBE_FLAGS='-mfma')
+  TKMath: 0
+  TKG3d: 0
+  TKG2d: 0
+  TKGeomBase: 0
+  TKGeomAlgo: 0
+  TKFillet: 0
+  TKTopAlgo: 0
+  TKBO: 0
+
+## cos(2.418807905980401), the call that decides shift 28 on macOS arm64
+__sincos_stret cos  -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+cos()               -0.74996659656832487  bits 0xbfe7ffb9f2ab4ee6
+
+## [orig] shift 28 alone (valid=1 is a pass)
+shift=+0.00140 shellvalid=1 done=1 valid=1 area=803789.1
+## [orig] the 64 shifts of #1824's test in one process; the invalid ones
+(of 64)
+## [orig] every one of the 64 shifts moved by the same k ulps, k = -12..12: offsets with an invalid shift
+  3 of 25 offsets leave an invalid shift: k=1[+0.00130] k=3[+0.00140] k=8[+0.00130]
+## [orig] 4001 shifts evenly spaced in [-0.004, 0.004]: invalid (built, rejected by BRepCheck) and refused (Build did not complete)
+4001 shifts in [-0.004, 0.004]: invalid 11, refused 2, crashed 2
+  invalid at: +0.0015320 +0.0017340 +0.0020720 +0.0020880 +0.0022120 +0.0026060 +0.0031120 +0.0032440 +0.0033160 +0.0036880 +0.0037480
+shim loaded check: 11 report lines (must be above 0)
+
+## the invalid shifts of the 64 that are multiples of 5e-5 (aStep): none
+
+## the 64 shifts under the libm shim; the invalid ones
+  libm pass : (of 64)
+  libm cr   : shift=+0.00130 (of 64)

@@ -1,0 +1,54 @@
+DBG SplitSurf Nbpnt=40 SeqData.Length=1
+DBG before SeqData(1)
+DBG after loop 1.1: ii=1 Nbpnt=40 VFirst=2.27927e-14 VLast=1570.78
+DBG loop 1.2: ii=3 Nbpnt=40
+DBG loop 1.2: ii=4 Nbpnt=40
+DBG loop 1.2: ii=5 Nbpnt=40
+DBG loop 1.2: ii=6 Nbpnt=40
+DBG loop 1.2: ii=7 Nbpnt=40
+DBG loop 1.2: ii=8 Nbpnt=40
+DBG loop 1.2: ii=9 Nbpnt=40
+DBG loop 1.2: ii=10 Nbpnt=40
+DBG loop 1.2: ii=11 Nbpnt=40
+DBG loop 1.2: ii=12 Nbpnt=40
+DBG loop 1.2: ii=13 Nbpnt=40
+DBG loop 1.2: ii=14 Nbpnt=40
+DBG loop 1.2: ii=15 Nbpnt=40
+DBG loop 1.2: ii=16 Nbpnt=40
+DBG loop 1.2: ii=17 Nbpnt=40
+DBG loop 1.2: ii=18 Nbpnt=40
+DBG loop 1.2: ii=19 Nbpnt=40
+DBG loop 1.2: ii=20 Nbpnt=40
+DBG loop 1.2: ii=21 Nbpnt=40
+DBG loop 1.2: ii=22 Nbpnt=40
+DBG loop 1.2: ii=23 Nbpnt=40
+DBG loop 1.2: ii=24 Nbpnt=40
+DBG loop 1.2: ii=25 Nbpnt=40
+DBG loop 1.2: ii=26 Nbpnt=40
+DBG loop 1.2: ii=27 Nbpnt=40
+DBG loop 1.2: ii=28 Nbpnt=40
+DBG loop 1.2: ii=29 Nbpnt=40
+DBG loop 1.2: ii=30 Nbpnt=40
+DBG loop 1.2: ii=31 Nbpnt=40
+DBG loop 1.2: ii=32 Nbpnt=40
+DBG loop 1.2: ii=33 Nbpnt=40
+DBG loop 1.2: ii=34 Nbpnt=40
+DBG loop 1.2: ii=35 Nbpnt=40
+DBG loop 1.2: ii=36 Nbpnt=40
+DBG loop 1.2: ii=37 Nbpnt=40
+DBG loop 1.2: ii=38 Nbpnt=40
+DBG loop 1.2: ii=39 Nbpnt=40
+DBG loop 1.2: ii=41 Nbpnt=40
+CRASHBT signal received, frames follow
+0   libcrashbt.dylib                    0x0000000100f105d8 handler + 36
+1   libsystem_platform.dylib            0x000000019fae2144 _sigtramp + 56
+2   libTKFillet.8.1.0.dylib             0x000000010210f340 _ZN17ChFi3d_FilBuilder9SplitSurfER20NCollection_SequenceIN11opencascade6handleI15ChFiDS_SurfDataEEERKNS2_I14BRepBlend_LineEE + 944
+3   libTKFillet.8.1.0.dylib             0x000000010210eb20 _ZN17ChFi3d_FilBuilder11PerformSurfER20NCollection_SequenceIN11opencascade6handleI15ChFiDS_SurfDataEEERKNS2_I14ChFiDS_ElSpineEERKNS2_I12ChFiDS_SpineEEiRKNS2_I19BRepAdaptor_SurfaceEERKNS2_I19Adaptor3d_TopolToolEESI_SM_dddRdSN_bbbbbRK15math_VectorBaseIdERiSS_ + 776
+4   libTKFillet.8.1.0.dylib             0x00000001020963a8 _ZN14ChFi3d_Builder15CallPerformSurfERN11opencascade6handleI13ChFiDS_StripeEEbR20NCollection_SequenceINS1_I15ChFiDS_SurfDataEEERS7_RKNS1_I14ChFiDS_ElSpineEERKNS1_I12ChFiDS_SpineEERKNS1_I19BRepAdaptor_SurfaceEESM_RK8gp_Pnt2dSP_RKNS1_I19Adaptor3d_TopolToolEESM_SM_SP_SP_ST_dddRdSU_bbbbbR15math_VectorBaseIdERiSY_RSK_SZ_ + 536
+5   libTKFillet.8.1.0.dylib             0x000000010209f394 _ZN14ChFi3d_Builder25PerformSetOfSurfOnElSpineERKN11opencascade6handleI14ChFiDS_ElSpineEERNS1_I13ChFiDS_StripeEERNS1_I24BRepTopAdaptor_TopolToolEESB_b + 6996
+6   libTKFillet.8.1.0.dylib             0x00000001020a27a8 _ZN14ChFi3d_Builder16PerformSetOfKGenERN11opencascade6handleI13ChFiDS_StripeEEb + 188
+7   libTKFillet.8.1.0.dylib             0x00000001020a5d44 _ZN14ChFi3d_Builder16PerformSetOfSurfERN11opencascade6handleI13ChFiDS_StripeEEb + 140
+8   libTKFillet.8.1.0.dylib             0x0000000102060cd4 _ZN14ChFi3d_Builder7ComputeEv + 996
+9   libTKFillet.8.1.0.dylib             0x000000010218f684 _ZN24BRepFilletAPI_MakeFillet5BuildERK21Message_ProgressRange + 76
+10  probe_dbg                           0x0000000100eed3b0 main + 2192
+11  dyld                                0x000000019aa44d7c start + 6652

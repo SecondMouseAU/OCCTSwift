@@ -3,7 +3,7 @@
 import sys, os, subprocess, shutil, time, glob, re
 OUT, VT, names = sys.argv[1], sys.argv[2], sys.argv[3:]
 SP = os.path.dirname(os.path.dirname(OUT.rstrip("/")))  # not used
-BUILDSRC = "/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-build-src"
+BUILDSRC = os.environ.get("BUILDSRC") or sys.exit("set BUILDSRC to a detached worktree of the OCCT clone that has a configured _build")
 TOOLS = os.path.join(os.path.dirname(OUT.rstrip("/")), "tools")
 ATT = os.path.join(os.path.dirname(OUT.rstrip("/")), "attachments")
 FILTER = "BRepFilletAPI*:BRepBlend*:BlendFunc*:ChFi*:FilletSurf*:*WireExplorer*:GeomPlate*:IntAna*:*RemoveFeatures*:*Defeatur*:BRepFill*"
@@ -52,7 +52,7 @@ for name in names:
             open(d+"/gtest.txt","w").write(g.stdout[-200000:]); gres = g.stdout
         except subprocess.TimeoutExpired as e:
             open(d+"/gtest.txt","w").write("TIMEOUT\n"+(e.stdout.decode() if isinstance(e.stdout,bytes) else (e.stdout or ""))[-100000:]); gres = "TIMEOUT"
-    m = re.search(r"\[  PASSED  \] (\d+) test", gres); f = re.findall(r"\[  FAILED  \] ([^\n(]+?)(?: \(|\n)", gres)
+    m = re.search(r"\[  PASSED  \] (\d+) test", gres); f = [x for x in re.findall(r"\[  FAILED  \] ([^\n(]+?)(?: \(|\n)", gres) if not re.match(r"\d+ tests?, listed below", x)]
     ncase = len(open(d+"/cases.txt").read().splitlines()) if os.path.exists(d+"/cases.txt") else 0
     open(OUT+"/summary.tsv","a").write(f"{name}\tok\t{ncase}\t{m.group(1) if m else '?'}\t{len(set(f))}\n")
     log(f"{name}: done in {int(time.time()-t0)}s; cases={ncase} gtest passed={m.group(1) if m else '?'} failed={len(set(f))}")

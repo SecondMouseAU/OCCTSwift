@@ -1,0 +1,16 @@
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
+index 1a6c58f30..0b11616e6 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
+@@ -2283,6 +2283,11 @@ void ChFi3d_FilBuilder::SplitSurf(NCollection_Sequence<occ::handle<ChFiDS_SurfDa
+          ii++)
+     {
+     }
++    // The remaining points can all coincide with this one
++    if (ii > Nbpnt)
++    {
++      break;
++    }
+ 
+     const Blend_Point& pnt = Line->Point(ii);
+     c                      = pnt.Parameter();

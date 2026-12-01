@@ -1,0 +1,6 @@
+Collapse decisions between two section ends on one arc, IR + #1824 (debug print of isCollapsedSection), 601 shifts at i * 1e-5, i = -300..300
+decisions: 1088, collapsed: 1084, not collapsed: 4
+collapsed: largest gap between the two ends 0.000484, allowance used ranged from 0.0002 to 0.00554
+not collapsed (each is one failing shift, counted twice): gap / allowance = 0.0003685 / 0.0003523, 0.0004309 / 0.0004172
+failing shifts in the sweep: +0.00146 and +0.00223 (verts=9, BRepCheck-invalid); with the floor of 10 * tol3d: none of 601
+The test's own shift, aStep = 28 (28 * 5.e-5): gap 4.295e-4 against an allowance of 2.0e-4 (tol1 = tol2 = 1e-4).
