@@ -46,46 +46,32 @@ jobs:
         run: |
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Diagnostic prints
+      - name: Poles
         run: |
           git checkout -- src
-          git apply --check --ignore-whitespace ci-probe/rpc.patch && git apply --ignore-whitespace ci-probe/rpc.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo
+          git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-rpc.txt rpc rpc
-      - name: Head
-        run: |
-          git checkout -- src
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo
-          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-head.txt head
-      - name: Fix NaN
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-poles.txt poles
+      - name: Poles and NaN
         run: |
           git checkout -- src
           git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo
+          git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-nan.txt nan
-      - name: Fix plane cut
-        run: |
-          git checkout -- src
-          git apply --check --ignore-whitespace ci-probe/fix-plane.patch && git apply --ignore-whitespace ci-probe/fix-plane.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo
-          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-plane.txt plane
-      - name: Both fixes
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-polesnan.txt polesnan
+      - name: All three
         run: |
           git checkout -- src
           git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
-          git apply --check --ignore-whitespace ci-probe/fix-plane.patch && git apply --ignore-whitespace ci-probe/fix-plane.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo
+          git apply --check --ignore-whitespace ci-probe/fix-plane-poles.patch && git apply --ignore-whitespace ci-probe/fix-plane-poles.patch
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-both.txt both
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-all3.txt all3
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
