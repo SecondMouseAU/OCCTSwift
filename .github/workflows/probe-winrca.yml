@@ -1,0 +1,65 @@
+# Scratch workflow: the radius-40 failures of the collapse test at +0.004695 and +0.004815 on Windows x64. Builds the fillet toolkits once, then
+# runs the process-state experiments (ci-probe/exp.py) on the head of PR 1824 and on the head with the offered change.
+name: probe-winrca
+on:
+  push:
+    branches: [ci/probe-winrca]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-2025-x64-msvc, os: windows-2025, arch: x64, vsarch: x64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SecondMouseAU/OCCT
+          ref: ci/win-rca
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: ${{ matrix.vsarch }}
+      - name: Allow long paths
+        run: git config --system core.longpaths true || true
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A ${{ matrix.arch }} -T host=x64 `
+            -D BUILD_LIBRARY_TYPE=Shared -D BUILD_CPP_STANDARD=C++17 `
+            -D BUILD_MODULE_ApplicationFramework=OFF -D BUILD_MODULE_DataExchange=OFF -D BUILD_MODULE_Draw=OFF `
+            -D BUILD_MODULE_Visualization=OFF -D BUILD_USE_PCH=OFF -D BUILD_GTEST=OFF -D USE_TBB=OFF -D USE_TCL=OFF `
+            -D USE_FREETYPE=OFF -D BUILD_DOC_Overview=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the fillet toolkits
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Experiments head
+        run: |
+          QUICK=1 bash ci-probe/rules.sh build out setup-head > /dev/null
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          python -I ci-probe/exp.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp-head.txt
+      - name: Experiments h5
+        run: |
+          git apply --check --ignore-whitespace ci-probe/rule-h5.patch && git apply --ignore-whitespace ci-probe/rule-h5.patch
+          cmake --build build --config Release --parallel --target TKFillet
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          python -I ci-probe/exp.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp-h5.txt
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp-${{ matrix.name }}-${{ github.run_attempt }}
+          path: out/exp-*.txt
