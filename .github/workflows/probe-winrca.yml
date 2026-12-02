@@ -50,16 +50,16 @@ jobs:
         run: |
           QUICK=1 bash ci-probe/rules.sh build out setup-head > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp-head.txt
+          python -I ci-probe/exp2.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp2-head.txt
       - name: Experiments h5
         run: |
           git apply --check --ignore-whitespace ci-probe/rule-h5.patch && git apply --ignore-whitespace ci-probe/rule-h5.patch
           cmake --build build --config Release --parallel --target TKFillet
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp-h5.txt
+          python -I ci-probe/exp2.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp2-h5.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp-${{ matrix.name }}-${{ github.run_attempt }}
-          path: out/exp-*.txt
+          name: exp2-${{ matrix.name }}-${{ github.run_attempt }}
+          path: out/exp2-*.txt
