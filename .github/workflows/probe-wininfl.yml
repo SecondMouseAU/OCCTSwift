@@ -1,5 +1,5 @@
 # Scratch workflow: the new head of PR 1824 (ends of a collapsed section moved to one point) on the radius-40 Windows failures.
-# Builds the fillet toolkits once, then measures H the head as it is and J the head with the NaN and pole-bounds fixes.
+# Builds the fillet toolkits once, then measures K the NaN fix, L the pole-bounds fix and M both on the head.
 name: probe-wininfl
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
       - name: Probe
         run: |
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-      - name: Variants H and J
+      - name: Variants K, L and M
         run: |
           export G_R=500 G_VY=100 G_VZ=200 G_FR=40
           VALS="0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001"
@@ -69,13 +69,14 @@ jobs:
             python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-$L.txt $L | tee out/scan-$L.txt
             python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-$L.json | tee out/grid-$L.txt
           }
-          variant h
-          variant j fix-nan fix-poles
+          variant k fix-nan-pr
+          variant l fix-poles
+          variant m fix-nan-pr fix-poles
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp12-${{ matrix.name }}-${{ github.run_attempt }}
+          name: exp13-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
             out/dump-*.txt
             out/exp3-*.txt
