@@ -1,5 +1,5 @@
 # Scratch workflow: end-reset RCA of the last radius-40 Windows failure (0.005769871641494378). Builds the fillet toolkits once, then measures two
-# candidate changes on top of the pole-bounds and NaN fixes: the shell orientation report and a BREP dump of the failing shape.
+# candidate changes on top of the pole-bounds and NaN fixes: C0 the isCollapsedSection terms, C2 force collapsed within 2e-3 (experiment), C1 drop the 10 x tol3d cap on the distance along the arc.
 name: probe-winrca
 on:
   push:
@@ -49,37 +49,49 @@ jobs:
       - name: Probe
         run: |
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-      - name: Shape dump
+      - name: C0 collapse terms
         run: |
           git checkout -- src
-          for p in fix-nan fix-poles; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
+          for p in fix-nan fix-poles collapse-print; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
           export G_R=500 G_VY=100 G_VZ=200 G_FR=40
-          mkdir -p out/brep
-          export G_BREP=out/brep
-          : > out/dump-shape.txt
-          for v in 0.005769871641494378 0.004695000000000001 0.004815000000000002 0.0049641590443661905; do echo "#### $v" >> out/dump-shape.txt; G_SHELLDIAG=1 G_DUMPALL=1 VERBOSE=1 G_DUMP=1 out/probe.exe vals $v >> out/dump-shape.txt 2>&1; done
-          python -I - <<'PY' >> out/dump-shape.txt
-          import math, os, subprocess
-          x = 0.005769871641494378
-          def step(x, k):
-              for _ in range(abs(k)):
-                  x = math.nextafter(x, math.inf if k > 0 else -math.inf)
-              return x
-          vals = [step(x, k) for k in (-5, -2, -1, 1, 2, 5)] + [x * (1 + d) for d in (-1e-6, -1e-9, 1e-9, 1e-6, -1e-4, 1e-4)] + [x + d for d in (-2e-6, -2e-7, 2e-7, 2e-6, -2e-5, 2e-5)]
-          env = dict(os.environ)
-          env.pop("G_BREP", None)
-          for v in vals:
-              r = subprocess.run(["out/probe.exe", "vals", repr(v)], capture_output=True, text=True, env=env)
-              print("neighbour", repr(v), [l for l in r.stdout.splitlines() if l.startswith("shift=")])
-          PY
-          tail -20 out/dump-shape.txt
+          echo "#### subject" > out/dump-c0.txt
+          G_ENDRESET=1 out/probe.exe vals 0.005769871641494378 >> out/dump-c0.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-c0.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-c0.txt 2>&1; done
+          grep -h "^shift=" out/dump-c0.txt
+      - name: C2 force collapsed within 2e-3
+        run: |
+          git checkout -- src
+          for p in fix-nan fix-poles collapse-print exp-collapse2mm; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40
+          echo "#### subject" > out/dump-c2.txt
+          G_ENDRESET=1 out/probe.exe vals 0.005769871641494378 >> out/dump-c2.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-c2.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-c2.txt 2>&1; done
+          grep -h "^shift=" out/dump-c2.txt
+      - name: C1 no cap
+        run: |
+          git checkout -- src
+          for p in fix-nan fix-poles collapse-print fix-nocap; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40
+          echo "#### subject" > out/dump-c1.txt
+          G_ENDRESET=1 out/probe.exe vals 0.005769871641494378 >> out/dump-c1.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-c1.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-c1.txt 2>&1; done
+          grep -h "^shift=" out/dump-c1.txt
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-c1.txt c1 | tee out/scan-c1.txt
+          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-c1.json | tee out/grid-c1.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp8-${{ matrix.name }}-${{ github.run_attempt }}
+          name: exp9-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
             out/dump-*.txt
-            out/brep/*.brep
+            out/exp3-*.txt
+            out/scan-*.txt
+            out/grid-*.txt
+            out/geo-*.json
