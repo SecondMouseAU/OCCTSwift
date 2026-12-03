@@ -1,5 +1,5 @@
-# Scratch workflow: end-reset RCA of the last radius-40 Windows failure (0.005769871641494378). Builds the fillet toolkits once, then prints the
-# end-reset quantities of the WLApprox branch of ChFi3d_ComputeCurves for the failing value and the 13 head failures.
+# Scratch workflow: end-reset RCA of the last radius-40 Windows failure (0.005769871641494378). Builds the fillet toolkits once, then measures two
+# candidate changes on top of the pole-bounds and NaN fixes: V1 end reset in parameters (fix-endreset), V2 plane cut refused when it ends short (fix-reject).
 name: probe-winrca
 on:
   push:
@@ -49,21 +49,40 @@ jobs:
       - name: Probe
         run: |
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-      - name: ER dump
+      - name: V1 end reset in parameters
         run: |
           git checkout -- src
-          for p in fix-nan fix-poles endreset; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
+          for p in fix-nan fix-poles endreset fix-endreset; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
           export G_R=500 G_VY=100 G_VZ=200 G_FR=40
-          echo "#### subject" > out/dump-er.txt
-          G_ENDRESET=2 out/probe.exe vals 0.005769871641494378 >> out/dump-er.txt 2>&1
-          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-er.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-er.txt 2>&1; done
-          wc -l out/dump-er.txt
+          echo "#### subject" > out/dump-v1.txt
+          G_ENDRESET=3 out/probe.exe vals 0.005769871641494378 >> out/dump-v1.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-v1.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-v1.txt 2>&1; done
+          grep -h "^shift=" out/dump-v1.txt
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-v1.txt v1 | tee out/scan-v1.txt
+          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-v1.json | tee out/grid-v1.txt
+      - name: V2 plane cut refused when it ends short
+        run: |
+          git checkout -- src
+          for p in fix-nan fix-poles endreset fix-reject; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40
+          echo "#### subject" > out/dump-v2.txt
+          G_ENDRESET=3 out/probe.exe vals 0.005769871641494378 >> out/dump-v2.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-v2.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-v2.txt 2>&1; done
+          grep -h "^shift=" out/dump-v2.txt
+          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-v2.txt v2 | tee out/scan-v2.txt
+          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-v2.json | tee out/grid-v2.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp6-${{ matrix.name }}-${{ github.run_attempt }}
+          name: exp7-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
             out/dump-*.txt
+            out/exp3-*.txt
+            out/scan-*.txt
+            out/grid-*.txt
+            out/geo-*.json
