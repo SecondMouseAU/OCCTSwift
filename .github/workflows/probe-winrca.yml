@@ -1,5 +1,5 @@
-# Scratch workflow: the radius-40 failures of the collapse test at +0.004695 and +0.004815 on Windows x64. Builds the fillet toolkits once, then
-# runs the process-state experiments (ci-probe/exp.py) on the head of PR 1824 and on the head with the offered change.
+# Scratch workflow: end-reset RCA of the last radius-40 Windows failure (0.005769871641494378). Builds the fillet toolkits once, then prints the
+# end-reset quantities of the WLApprox branch of ChFi3d_ComputeCurves for the failing value and the 13 head failures.
 name: probe-winrca
 on:
   push:
@@ -49,40 +49,21 @@ jobs:
       - name: Probe
         run: |
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-      - name: Grid head
+      - name: ER dump
         run: |
           git checkout -- src
+          for p in fix-nan fix-poles endreset; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch; done
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-head.json | tee out/grid-head.txt
-      - name: Grid poles and NaN
-        run: |
-          git checkout -- src
-          git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
-          git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-polesnan.json | tee out/grid-polesnan.txt
-      - name: Dump
-        run: |
-          git checkout -- src
-          git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
-          git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
-          git apply --check --ignore-whitespace ci-probe/rpc-on-poles.patch && git apply --ignore-whitespace ci-probe/rpc-on-poles.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          export G_R=500 G_VY=100 G_VZ=200 G_FR=40 G_DUMP=1 G_PCURVE=1 VERBOSE=1
-          for v in 0.005769871641494378 0.004815000000000002 0.004695000000000001; do echo "#### $v"; out/probe.exe vals $v 2>&1; done > out/dump-polesnan.txt
-          git checkout -- src
-          git apply --ignore-whitespace ci-probe/rpc.patch
-          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          for v in 0.005769871641494378; do echo "#### head $v"; out/probe.exe vals $v 2>&1; done > out/dump-head-rpc.txt
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40
+          echo "#### subject" > out/dump-er.txt
+          G_ENDRESET=2 out/probe.exe vals 0.005769871641494378 >> out/dump-er.txt 2>&1
+          for v in 0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001; do echo "#### $v" >> out/dump-er.txt; G_ENDRESET=1 out/probe.exe vals $v >> out/dump-er.txt 2>&1; done
+          wc -l out/dump-er.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp5-${{ matrix.name }}-${{ github.run_attempt }}
+          name: exp6-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
-            out/grid-*.txt
-            out/geo-*.json
             out/dump-*.txt
