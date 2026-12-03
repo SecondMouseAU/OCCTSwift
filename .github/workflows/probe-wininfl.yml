@@ -1,0 +1,84 @@
+# Scratch workflow: the sixth rule (decision by inflated tolerance, no cap) on the last radius-40 Windows failure (0.005769871641494378).
+# Builds the fillet toolkits once, then measures two variants on top of the pole-bounds and NaN fixes: E inflation stored in the vertex tolerance, F inflation decoupled.
+name: probe-wininfl
+on:
+  push:
+    branches: [ci/probe-wininfl]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: probe on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-2025-x64-msvc, os: windows-2025, arch: x64, vsarch: x64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SecondMouseAU/OCCT
+          ref: ci/win-infl
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: ${{ matrix.vsarch }}
+      - name: Allow long paths
+        run: git config --system core.longpaths true || true
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A ${{ matrix.arch }} -T host=x64 `
+            -D BUILD_LIBRARY_TYPE=Shared -D BUILD_CPP_STANDARD=C++17 `
+            -D BUILD_MODULE_ApplicationFramework=OFF -D BUILD_MODULE_DataExchange=OFF -D BUILD_MODULE_Draw=OFF `
+            -D BUILD_MODULE_Visualization=OFF -D BUILD_USE_PCH=OFF -D BUILD_GTEST=OFF -D USE_TBB=OFF -D USE_TCL=OFF `
+            -D USE_FREETYPE=OFF -D BUILD_DOC_Overview=OFF
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build the fillet toolkits
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Probe
+        run: |
+          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
+      - name: Variants E and F
+        run: |
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40
+          VALS="0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001"
+          variant() {
+            L=$1; shift
+            git checkout -- src
+            for p in "$@"; do git apply --check --ignore-whitespace ci-probe/$p.patch && git apply --ignore-whitespace ci-probe/$p.patch || exit 1; done
+            git diff --stat
+            cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
+            export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+            rm -f out/probe.exe
+            QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
+            echo "#### subject" > out/dump-$L.txt
+            out/probe.exe vals 0.005769871641494378 >> out/dump-$L.txt 2>&1
+            for v in $VALS; do echo "#### $v" >> out/dump-$L.txt; out/probe.exe vals $v >> out/dump-$L.txt 2>&1; done
+            grep -h "^shift=" out/dump-$L.txt
+            python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-$L.txt $L | tee out/scan-$L.txt
+            python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-$L.json | tee out/grid-$L.txt
+          }
+          variant e fix-nan fix-poles rule-simple inflation
+          variant f fix-nan fix-poles rule-simple-decoupled inflation-decoupled
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp11-${{ matrix.name }}-${{ github.run_attempt }}
+          path: |
+            out/dump-*.txt
+            out/exp3-*.txt
+            out/scan-*.txt
+            out/grid-*.txt
+            out/geo-*.json
