@@ -46,35 +46,43 @@ jobs:
         run: |
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKPrim TKBool TKBO TKShHealing TKGeomAlgo
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Poles
+      - name: Probe
+        run: |
+          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
+      - name: Grid head
         run: |
           git checkout -- src
+          cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
+          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
+          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-head.json | tee out/grid-head.txt
+      - name: Grid poles and NaN
+        run: |
+          git checkout -- src
+          git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
           git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-poles.txt poles
-      - name: Poles and NaN
+          python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-polesnan.json | tee out/grid-polesnan.txt
+      - name: Dump
         run: |
           git checkout -- src
           git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
           git apply --check --ignore-whitespace ci-probe/fix-poles.patch && git apply --ignore-whitespace ci-probe/fix-poles.patch
+          git apply --check --ignore-whitespace ci-probe/rpc-on-poles.patch && git apply --ignore-whitespace ci-probe/rpc-on-poles.patch
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
           export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-polesnan.txt polesnan
-      - name: All three
-        run: |
+          export G_R=500 G_VY=100 G_VZ=200 G_FR=40 G_DUMP=1 G_PCURVE=1 VERBOSE=1
+          for v in 0.005769871641494378 0.004815000000000002 0.004695000000000001; do echo "#### $v"; out/probe.exe vals $v 2>&1; done > out/dump-polesnan.txt
           git checkout -- src
-          git apply --check --ignore-whitespace ci-probe/fix-nan.patch && git apply --ignore-whitespace ci-probe/fix-nan.patch
-          git apply --check --ignore-whitespace ci-probe/fix-plane-poles.patch && git apply --ignore-whitespace ci-probe/fix-plane-poles.patch
+          git apply --ignore-whitespace ci-probe/rpc.patch
           cmake --build build --config Release --parallel --target TKFillet TKTopAlgo TKGeomBase
-          [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-          export PATH="$(cygpath -u "$(dirname "$(find build -name TKernel.dll | head -1)")"):$PATH"
-          python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-all3.txt all3
+          for v in 0.005769871641494378; do echo "#### head $v"; out/probe.exe vals $v 2>&1; done > out/dump-head-rpc.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp3-${{ matrix.name }}-${{ github.run_attempt }}
-          path: out/exp3-*.txt
+          name: exp5-${{ matrix.name }}-${{ github.run_attempt }}
+          path: |
+            out/grid-*.txt
+            out/geo-*.json
+            out/dump-*.txt
