@@ -1,5 +1,5 @@
-# Scratch workflow: the sixth rule (decision by inflated tolerance, no cap) on the last radius-40 Windows failure (0.005769871641494378).
-# Builds the fillet toolkits once, then measures two variants on top of the pole-bounds and NaN fixes: E inflation stored in the vertex tolerance, F inflation decoupled.
+# Scratch workflow: the new head of PR 1824 (ends of a collapsed section moved to one point) on the radius-40 Windows failures.
+# Builds the fillet toolkits once, then measures H the head as it is and J the head with the NaN and pole-bounds fixes.
 name: probe-wininfl
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: SecondMouseAU/OCCT
-          ref: ci/win-infl
+          ref: ci/win-new
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -49,7 +49,7 @@ jobs:
       - name: Probe
         run: |
           [ -x out/probe.exe ] || QUICK=1 bash ci-probe/rules.sh build out setup > /dev/null
-      - name: Variants E and F
+      - name: Variants H and J
         run: |
           export G_R=500 G_VY=100 G_VZ=200 G_FR=40
           VALS="0.0049641590443661905 0.005035453982444 -0.004695221042394769 -0.004320405493317534 -0.004813275055165391 0.004554322748443699 0.004484287335154885 0.005209072659180037 0.0049413242698560095 -0.0047677781768769726 0.00504618600570062 0.005077253978443429 0.004815000000000002 0.004695000000000001"
@@ -69,13 +69,13 @@ jobs:
             python -I ci-probe/exp3.py "$(cygpath -m "$PWD/out/probe.exe")" out/exp3-$L.txt $L | tee out/scan-$L.txt
             python -I ci-probe/geo.py "$(cygpath -m "$PWD/out/probe.exe")" out/geo-$L.json | tee out/grid-$L.txt
           }
-          variant e fix-nan fix-poles rule-simple inflation
-          variant f fix-nan fix-poles rule-simple-decoupled inflation-decoupled
+          variant h
+          variant j fix-nan fix-poles
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exp11-${{ matrix.name }}-${{ github.run_attempt }}
+          name: exp12-${{ matrix.name }}-${{ github.run_attempt }}
           path: |
             out/dump-*.txt
             out/exp3-*.txt
