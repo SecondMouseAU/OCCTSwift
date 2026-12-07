@@ -4,8 +4,9 @@
 #
 #   Scripts/check-kernel-build-paths.sh [--root DIR]... PATH...
 #
-# PATH is a built library, or a directory of them (an unzipped xcframework, an install tree). The
-# check reads bytes and looks for /Users/, /home/, $HOME and every --root.
+# PATH is a built library, or a directory searched for compiled files (*.a, *.o, *.dylib, *.wasm),
+# such as an unzipped xcframework or an install tree. The check reads bytes and looks for /Users/,
+# /home/, $HOME and every --root. Headers are not read: OCCT's own doc comments name /home/ paths.
 #
 # OCCT writes __FILE__ into exception text that ships in Release, and a Darwin slice built with
 # -fembed-bitcode-marker stores its whole compile command in every object. A build with no
@@ -48,6 +49,15 @@ case "${HOME:-/}" in
     *) patterns+=(-e "$HOME") ;;
 esac
 
+# A file named on the command line is always read; a directory yields its compiled files.
+list_files() {
+    if [ -d "$1" ]; then
+        find -L "$1" -type f \( -name '*.a' -o -name '*.o' -o -name '*.dylib' -o -name '*.wasm' \)
+    else
+        printf '%s\n' "$1"
+    fi
+}
+
 scanned=0
 leaking=0
 for p in "${paths[@]}"; do
@@ -69,11 +79,11 @@ for p in "${paths[@]}"; do
             echo "FAIL: $f holds $lines line(s) with a build path, first:" >&2
             strings -a "$f" | grep -F -m1 "${patterns[@]}" | cut -c1-160 | sed 's/^/    /' >&2
         fi
-    done < <(find -L "$p" -type f)
+    done < <(list_files "$p")
 done
 
 if [ "$scanned" -eq 0 ]; then
-    echo "ERROR: no file was found under the given paths, so nothing was checked." >&2
+    echo "ERROR: no compiled file was found under the given paths, so nothing was checked." >&2
     exit 2
 fi
 if [ "$leaking" -gt 0 ]; then

@@ -308,8 +308,9 @@ of the machine that built it, in a public asset. The build scripts avoid that in
 - The iOS device slice has no `-fembed-bitcode-marker`. That flag makes clang store the whole compile
   command in every object, and the command holds the real path even when the map is given.
 - `Scripts/check-kernel-build-paths.sh` reads the finished libraries for `/Users/`, `/home/`, `$HOME`
-  and the build root, and fails the build if it finds one. It refuses a zip or a tarball, which it
-  cannot read, and a run that examined no file.
+  and the build root, and fails the build if it finds one. Given a directory it reads the compiled
+  files in it (`.a`, `.o`, `.dylib`, `.wasm`), not the headers. It refuses a zip or a tarball, which
+  it cannot read, and a run that examined no file.
 
 If you build by hand for something you will publish, add the same flag to `CMAKE_C_FLAGS` and
 `CMAKE_CXX_FLAGS` for every slice and run the check on the result.

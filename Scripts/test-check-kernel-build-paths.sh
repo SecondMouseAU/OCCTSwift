@@ -28,12 +28,15 @@ expect_exit() {
 }
 
 # --- the verdicts -------------------------------------------------------------------------------
-mkdir -p "$WORK/libs" "$WORK/empty"
+mkdir -p "$WORK/libs" "$WORK/empty" "$WORK/headers" "$WORK/tree/Headers" "$WORK/tree/lib"
 printf 'plain text with no path\n' > "$WORK/clean.a"
 printf 'ab\0/Users/someone/Projects/x/occt-src/a.cxx\0cd' > "$WORK/users.a"
 printf 'ab\0/home/runner/work/x/occt-src/a.cxx\0cd' > "$WORK/home.a"
 printf 'x /opt/ws/build/occt-src/a.cxx y\n' > "$WORK/root.a"
 printf 'x /srv/me/checkout/a.cxx y\n' > "$WORK/homevar.a"
+printf '//! theDocument=myApplication->Retrieve("/home/cascade","box.dsg");\n' > "$WORK/headers/CDF_Application.hxx"
+cp "$WORK/headers/CDF_Application.hxx" "$WORK/tree/Headers/"
+cp "$WORK/clean.a" "$WORK/tree/lib/libclean.a"
 cp "$WORK/clean.a" "$WORK/libs/clean.a"
 cp "$WORK/users.a" "$WORK/libs/users.a"
 : > "$WORK/archive.zip"
@@ -50,6 +53,9 @@ after=$?
 if [ "$before" -eq 0 ] && [ "$after" -eq 1 ]; then ok "\$HOME is searched for"; else bad "\$HOME is searched for ($before, $after)"; fi
 expect_exit 1 "a directory with one leaking file fails" "$WORK/libs"
 expect_exit 0 "several paths, all clean, pass" "$WORK/clean.a" "$WORK/libs/clean.a"
+expect_exit 0 "a header that names /home/ is not read, a clean library beside it passes" "$WORK/tree"
+expect_exit 2 "a directory holding only headers is refused" "$WORK/headers"
+expect_exit 1 "a header named on the command line is read" "$WORK/headers/CDF_Application.hxx"
 expect_exit 2 "a zip is refused, not read" "$WORK/archive.zip"
 expect_exit 2 "a directory with no file is refused" "$WORK/empty"
 expect_exit 2 "an empty --root is refused" --root "" "$WORK/clean.a"
