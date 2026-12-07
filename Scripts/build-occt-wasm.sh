@@ -155,6 +155,10 @@ fi
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 LIBRARIES_DIR="$PROJECT_DIR/Libraries"
 
+# file_prefix_map_flags and require_no_build_paths: keep the builder's checkout path out of the
+# kernel (#3577). The reason and the rules are in the file.
+source "$SCRIPT_DIR/lib/file-prefix-map.sh"
+
 # --------------------
 # Per-toolkit completeness, counted from the build tree (#2172, generalised in #2174)
 # --------------------
@@ -354,6 +358,9 @@ package_build() {
         return 1
     fi
 
+    # The archive is what ships, so it is what is scanned for the builder's path (#3577).
+    require_no_build_paths "$combined" || return 1
+
     # Headers: FLAT, and with no extension filter, which is what Scripts/build-occt.sh has always
     # done for macOS and iOS. The version this replaces filtered on .h/.hxx/.inl, dropping all 382
     # .lxx files OCCT installs (each one #included by the .hxx of the same name), and rebuilt the
@@ -550,6 +557,9 @@ fi
 # does not have it. Create it rather than `cd` into nothing.
 mkdir -p "$LIBRARIES_DIR"
 cd "$LIBRARIES_DIR"
+
+# In the C and C++ flags below, so that no translation unit records the builder's checkout path.
+FILE_PREFIX_MAP="$(file_prefix_map_flags)"
 
 # --package-only: install, combine and copy headers out of a build tree that is already complete,
 # with no download, no patching, no configure and no compile. It runs the SAME census first, so it
@@ -778,7 +788,8 @@ CMAKE_COMMON_OPTS=(
     #
     # Quoted inside the flag value so a checkout path containing a space still reaches the
     # compiler as one argument. CMake inserts this string into the build command verbatim.
-    "-DCMAKE_CXX_FLAGS=-include \"$WASI_THREADING_SHIM\" $WASM_CXX_EH_FLAGS -mllvm -wasm-enable-sjlj -UOCC_CONVERT_SIGNALS"
+    "-DCMAKE_CXX_FLAGS=-include \"$WASI_THREADING_SHIM\" $WASM_CXX_EH_FLAGS -mllvm -wasm-enable-sjlj -UOCC_CONVERT_SIGNALS $FILE_PREFIX_MAP"
+    "-DCMAKE_C_FLAGS=$FILE_PREFIX_MAP"
 )
 
 # --------------------

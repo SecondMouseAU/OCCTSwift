@@ -25,6 +25,8 @@ on:
       - 'Scripts/patches/**'
       - 'Scripts/build-occt.sh'
       - 'Scripts/lib/**'
+      - 'Scripts/check-kernel-build-paths.sh'
+      - 'Scripts/test-check-kernel-build-paths.sh'
   push:
     branches:
       - main
@@ -33,6 +35,8 @@ on:
       - 'Scripts/patches/**'
       - 'Scripts/build-occt.sh'
       - 'Scripts/lib/**'
+      - 'Scripts/check-kernel-build-paths.sh'
+      - 'Scripts/test-check-kernel-build-paths.sh'
   workflow_dispatch:
 
 concurrency:
@@ -54,6 +58,12 @@ jobs:
       # git, and it fails before the 79 minute build rather than after it.
       - name: Test the patch-apply helper
         run: /bin/bash Scripts/test-apply-patches.sh
+
+      # #3577. The build-path check and the flag helper, on files that stand in for libraries and on
+      # one real compile from a directory with a space in its name. Seconds, and it fails before the
+      # 79 minute build rather than after it.
+      - name: Test the build-path check
+        run: /bin/bash Scripts/test-check-kernel-build-paths.sh
 
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
