@@ -20,7 +20,7 @@ python3 Scripts/repro/812-refman-coverage-drawing/selftest_removal_matrix.py
 
 All run from any cwd, in about a second. The checks that read the pinned headers report SKIPPED
 rather than passing silently without `Libraries/OCCT.xcframework` (this worktree symlinks
-`Libraries/` to the sibling checkout at `/Users/elb/Projects/OCCTSwift/Libraries`, pinned to the
+`Libraries/` to the sibling checkout at `/Users/<account>/Projects/OCCTSwift/Libraries`, pinned to the
 same `V8_0_1` + patches asset as this branch's own `Package.swift`; a fresh clone or CI has neither).
 
 ## Result

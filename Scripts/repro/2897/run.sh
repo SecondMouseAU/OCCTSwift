@@ -28,7 +28,7 @@ if [ "${1:-}" = "--native" ]; then
     # The xcframework can live in the main checkout rather than in a linked worktree, which has a
     # Libraries/ tree of its own and not a symlink to one.
     XC="$REPO/Libraries/OCCT.xcframework/macos-arm64"
-    [ -d "$XC" ] || XC="/Users/elb/Projects/OCCTSwift/Libraries/OCCT.xcframework/macos-arm64"
+    [ -d "$XC" ] || XC="$HOME/Projects/OCCTSwift/Libraries/OCCT.xcframework/macos-arm64"
     [ -d "$XC" ] || { echo "no macos-arm64 slice under Libraries/OCCT.xcframework"; exit 2; }
     NATIVE_OUT="${OUT:-$HERE/probe-native}"
     set -x
@@ -58,7 +58,7 @@ ARCH="$(uname -m)"
 case "$(uname -s)" in Darwin) OS=macos ;; *) OS=linux ;; esac
 WASI_SDK_PREFIX="${WASI_SDK_PREFIX:-$REPO/Libraries/wasi-sdk-$(pin WASI_SDK_VERSION)-${ARCH}-${OS}}"
 if [ ! -d "$WASI_SDK_PREFIX" ]; then
-    WASI_SDK_PREFIX="/Users/elb/Projects/OCCTSwift/Libraries/wasi-sdk-$(pin WASI_SDK_VERSION)-${ARCH}-${OS}"
+    WASI_SDK_PREFIX="$HOME/Projects/OCCTSwift/Libraries/wasi-sdk-$(pin WASI_SDK_VERSION)-${ARCH}-${OS}"
 fi
 WASI_SDK_EH_LIBDIR="$WASI_SDK_PREFIX/share/wasi-sysroot/lib/wasm32-wasip1/eh"
 

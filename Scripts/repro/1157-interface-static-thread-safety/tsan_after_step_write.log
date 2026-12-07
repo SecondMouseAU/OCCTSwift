@@ -1313,7 +1313,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 
   Location is global 'std::__1::cout' at 0x0001fab5d930 (libc++.1.dylib+0x6cb3a950)
 
-  Thread T1 (tid=353961, running) created by main thread at: : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_2_2.step(350 ents)  Write  Done
+  Thread T1 (tid=353961, running) created by main thread at: : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_2_2.step(350 ents)  Write  Done
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
@@ -1326,7 +1326,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 *******************************************************************
 ******        Transfer Mode = 0  I.E.  As Is       ******
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_6_2.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_6_2.step(350 ents)  Write  Done
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
@@ -1339,7 +1339,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 [0m
 [32;1m** WorkSession : Sending all data
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_4_2.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_4_2.step(350 ents)  Write  Done
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
@@ -1352,7 +1352,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 *******************************************************************
 ******        Transfer Mode = 0  I.E.  As Is       ******
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_5_2.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_5_2.step(350 ents)  Write  Done
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
@@ -1365,7 +1365,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 [0m
 [32;1m** WorkSession : Sending all data
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_3_3.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_3_3.step(350 ents)  Write  Done
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
@@ -1380,7 +1380,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_7_3.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_7_3.step(350 ents)  Write  Done
 [0m
 [32;1m
 *******************************************************************
@@ -1393,7 +1393,7 @@ WARNING: ThreadSanitizer: data race (pid=70935)
 [0m
 [32;1m******        Transferring Shape, ShapeType = 2                      ******
 [0m
-[32;1m Step File Name : /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_1_3.step(350 ents)  Write  Done
+[32;1m Step File Name : /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a7714bea419ab9e20/tsan-1157/scratch_after/step_write_1_3.step(350 ents)  Write  Done
 [0m
 [32;1m[32;1m
 *******************************************************************

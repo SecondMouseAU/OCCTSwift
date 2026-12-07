@@ -5,10 +5,10 @@ import re
 import pathlib
 import sys
 
-ROOT = pathlib.Path("/Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9")
+ROOT = pathlib.Path.home() / "Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9"
 TESTS = ROOT / "Tests/OCCTXCAFTests"
 SWEEP = pathlib.Path(
-    "/private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/"
+    "/private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/"
     "7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/xcaf-weak-sweep-out.txt"
 )
 

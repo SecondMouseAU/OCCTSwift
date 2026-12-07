@@ -9,7 +9,7 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path("/Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9")
+ROOT = pathlib.Path.home() / "Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9"
 SRC = ROOT / "Sources/OCCTBridge/src"
 
 HELPER = """

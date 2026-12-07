@@ -1,5 +1,5 @@
 import subprocess,os,re,sys,json
-R="/Users/elb/Projects/worktrees/resweep-2983-leftovers"
+R=os.path.expanduser("~/Projects/worktrees/resweep-2983-leftovers")
 H="/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper"
 ANSI=re.compile(r"\x1b\[[0-9;]*m")
 FAIL=re.compile(r'^✘ Test (?:"((?:[^"\\]|\\.)*)"|(\w+)\(\)) (?:recorded an issue|failed)',re.M)

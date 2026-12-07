@@ -143,20 +143,20 @@ WHAT IT SETTLES
     A->B, which duplicates C1 rather than closing anything, Arrange returns false,
     and the refusal is compiled out. Expect a signal.
     guard says: refuse
-/private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65412 Segmentation fault: 11     "$D/2841-probe" "$s"
+/private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65412 Segmentation fault: 11     "$D/2841-probe" "$s"
 [exit 139]
 
 ================================================================ probe E
 [E] Bezier 3-curve, the same wrong middle. Expect a signal.
     guard says: refuse
-/private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65419 Segmentation fault: 11     "$D/2841-probe" "$s"
+/private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65419 Segmentation fault: 11     "$D/2841-probe" "$s"
 [exit 139]
 
 ================================================================ probe F
 [F] BSpline 3-curve, three curves that form no chain at all: bottom, a floating
     segment lifted to z = 5, and top. Expect a signal.
     guard says: refuse
-/private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65422 Segmentation fault: 11     "$D/2841-probe" "$s"
+/private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/2841-run.sh: line 3: 65422 Segmentation fault: 11     "$D/2841-probe" "$s"
 [exit 139]
 
 ================================================================ probe G
