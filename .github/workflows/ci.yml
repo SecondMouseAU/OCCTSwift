@@ -678,6 +678,12 @@ jobs:
       - name: swift build
         run: swift build
 
+      # #3577: the pinned kernel must not carry the path of the machine that built it. The build
+      # scripts check this when an asset is made; this checks the asset Package.swift pins, which
+      # the step above has just downloaded.
+      - name: Check the pinned kernel carries no build path
+        run: Scripts/check-kernel-build-paths.sh .build/artifacts/*/OCCT/OCCT.xcframework
+
       # #1683. This one cannot live in gate-scripts: that job is pure Python with no OCCT and no
       # build, and type-checking a doc snippet needs the OCCTSwift module the step above just
       # built. It is a GATE, promoted once #2092 and #2093 took its backlog to zero. See

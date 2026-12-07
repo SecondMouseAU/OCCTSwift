@@ -157,6 +157,11 @@ jobs:
       - name: Check the kernel holds no lowered setjmp
         run: Scripts/check-wasm-archive-no-setjmp.sh
 
+      # #3577: the pinned kernel must not carry the path of the machine that built it. The build
+      # scripts check this when an asset is made; this checks the asset that is actually pinned.
+      - name: Check the pinned kernel carries no build path
+        run: Scripts/check-kernel-build-paths.sh Libraries/libOCCT-wasm.a
+
       - name: Generate the consumer toolset
         run: |
           set -euo pipefail

@@ -6,7 +6,10 @@
 #
 # PATH is a built library, or a directory searched for compiled files (*.a, *.o, *.dylib, *.wasm),
 # such as an unzipped xcframework or an install tree. The check reads bytes and looks for /Users/,
-# /home/, $HOME and every --root. Headers are not read: OCCT's own doc comments name /home/ paths.
+# /home/, $HOME and every --root. It also requires every absolute path into occt-src or an
+# occt-build tree to start with /occt-ws, which catches a build root nobody named, such as one under
+# /private/tmp, on an asset that was built elsewhere. Headers are not read: OCCT's own doc comments
+# name /home/ paths.
 #
 # OCCT writes __FILE__ into exception text that ships in Release, and a Darwin slice built with
 # -fembed-bitcode-marker stores its whole compile command in every object. A build with no
@@ -74,10 +77,15 @@ for p in "${paths[@]}"; do
         esac
         scanned=$((scanned + 1))
         lines=$(grep -a -c -F "${patterns[@]}" "$f")
+        unmapped=$(strings -a "$f" | grep -E '^/.*/occt-(src|build)[^/]*/' | grep -v '^/occt-ws/occt-')
         if [ "$lines" -gt 0 ]; then
             leaking=$((leaking + 1))
             echo "FAIL: $f holds $lines line(s) with a build path, first:" >&2
             strings -a "$f" | grep -F -m1 "${patterns[@]}" | cut -c1-160 | sed 's/^/    /' >&2
+        elif [ -n "$unmapped" ]; then
+            leaking=$((leaking + 1))
+            echo "FAIL: $f holds a source path that was not mapped to /occt-ws, first:" >&2
+            printf '%s\n' "$unmapped" | head -n 1 | cut -c1-160 | sed 's/^/    /' >&2
         fi
     done < <(list_files "$p")
 done

@@ -318,10 +318,10 @@ fixed name, quoted so that a root with a space stays one argument, and given for
 of the root too when `Libraries/` is a symlink:
 
 ```bash
-ROOT="$(pwd -P)"        # the directory that holds occt-src and the occt-build-* trees
-cmake ../occt-src ... \
-    -DCMAKE_C_FLAGS="\"-ffile-prefix-map=$ROOT=/occt-ws\"" \
-    -DCMAKE_CXX_FLAGS="\"-ffile-prefix-map=$ROOT=/occt-ws\""
+ROOT="$(pwd)"           # the directory that holds occt-src and the occt-build-* trees
+FLAGS="\"-ffile-prefix-map=$ROOT=/occt-ws\""
+[ "$ROOT" = "$(pwd -P)" ] || FLAGS="$FLAGS \"-ffile-prefix-map=$(pwd -P)=/occt-ws\""
+cmake ../occt-src ... -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS"
 ```
 
 ### Two flavours
