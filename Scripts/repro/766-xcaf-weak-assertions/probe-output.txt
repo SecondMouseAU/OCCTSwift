@@ -150,7 +150,7 @@ PROBE rs.badLabel=false
 ✔ Test run with 6 tests in 1 suite passed after 0.005 seconds.
 
 [exited with code 0]
-error: Process '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9/.build/out/Products/Debug/OCCTXCAFTests.xctest/Contents/MacOS/OCCTXCAFTests --filter ZzMeasureProbeTests --no-parallel /Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9/.build/out/Products/Debug/OCCTXCAFTests.xctest/Contents/MacOS/OCCTXCAFTests --testing-library swift-testing' exited with unexpected signal code 11
+error: Process '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper --test-bundle-path /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9/.build/out/Products/Debug/OCCTXCAFTests.xctest/Contents/MacOS/OCCTXCAFTests --filter ZzMeasureProbeTests --no-parallel /Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9/.build/out/Products/Debug/OCCTXCAFTests.xctest/Contents/MacOS/OCCTXCAFTests --testing-library swift-testing' exited with unexpected signal code 11
 PROBE v.start
 PROBE v.count=0
 PROBE v.labels=0

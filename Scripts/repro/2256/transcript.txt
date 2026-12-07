@@ -4,9 +4,9 @@
 
 >>> Swift toolchain : /Library/Developer/Toolchains/swift-6.4.0-RELEASE.xctoolchain/usr/bin
 >>> Swift SDK       : swift-6.4.0-RELEASE_wasm (wasm32-unknown-wasip1)
->>> wasi-sdk        : /Users/elb/Projects/OCCTSwift/Libraries/wasi-sdk-34.0-arm64-macos
+>>> wasi-sdk        : /Users/<account>/Projects/OCCTSwift/Libraries/wasi-sdk-34.0-arm64-macos
 >>> EH flags        : -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false
->>> OCCT headers    : /Users/elb/Projects/OCCTSwift/Libraries/OCCT.xcframework/macos-arm64/Headers
+>>> OCCT headers    : /Users/<account>/Projects/OCCTSwift/Libraries/OCCT.xcframework/macos-arm64/Headers
 
 === case 1: the same nine lines as .cpp, with the pinned exception flags ===
     ok   compiled, so nothing about the code is the problem

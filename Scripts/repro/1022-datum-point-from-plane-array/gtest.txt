@@ -22,7 +22,7 @@ Note: Google Test filter = -XCAFDoc_GDT_Test.GdtDatum_PointWithoutPlane
 [ RUN      ] XCAFDoc_GDT_Test.GdtTolerances_A2_TwoDatums
 [       OK ] XCAFDoc_GDT_Test.GdtTolerances_A2_TwoDatums (0 ms)
 [ RUN      ] XCAFDoc_GDT_Test.GdtDatum_PointIsReadFromItsOwnArray
-/Users/elb/Projects/occt-upstream/src/DataExchange/TKXCAF/GTests/XCAFDoc_GDT_Test.cxx:397: Failure
+/Users/<account>/Projects/occt-upstream/src/DataExchange/TKXCAF/GTests/XCAFDoc_GDT_Test.cxx:397: Failure
 Expected equality of these values:
   anObject->GetPoint().X()
     Which is: 6

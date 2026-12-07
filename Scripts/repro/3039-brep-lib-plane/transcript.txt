@@ -1,5 +1,5 @@
-== kernel: /Users/elb/Projects/worktrees/fix-3039-brep-lib-plane-lock/Libraries/OCCT.xcframework/macos-arm64/libOCCT-macos.a
-e2254f345921635c18774a1aa21ed2424b08a943b7a0e46c04c4fd1b699cb8b5  /Users/elb/Projects/worktrees/fix-3039-brep-lib-plane-lock/Libraries/OCCT.xcframework/macos-arm64/libOCCT-macos.a
+== kernel: /Users/<account>/Projects/worktrees/fix-3039-brep-lib-plane-lock/Libraries/OCCT.xcframework/macos-arm64/libOCCT-macos.a
+e2254f345921635c18774a1aa21ed2424b08a943b7a0e46c04c4fd1b699cb8b5  /Users/<account>/Projects/worktrees/fix-3039-brep-lib-plane-lock/Libraries/OCCT.xcframework/macos-arm64/libOCCT-macos.a
 patched copy carries 0056
 == 4 threads
 asset    threads=4 cold runs=3000: clean=2921 wrong-vertex=12 SIGSEGV=13 SIGBUS=53 SIGTRAP=1

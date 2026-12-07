@@ -92,7 +92,7 @@ Generate a ground truth C++ test file for a new release, compile it against the 
 
 5. **Compile the test** using the exact project invocation:
    ```bash
-   cd /Users/elb/Projects/OCCTSwift && \
+   cd "$(git rev-parse --show-toplevel)" && \
    clang++ -std=c++17 -ObjC++ -w \
      -I"Libraries/OCCT.xcframework/macos-arm64/Headers" \
      -L"Libraries/OCCT.xcframework/macos-arm64" \

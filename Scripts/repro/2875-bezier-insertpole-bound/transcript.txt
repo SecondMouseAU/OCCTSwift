@@ -57,7 +57,7 @@ edge-over    rows=33 cols=32 IsDone=1 InitialError().Length()=32 expected=33 Val
              exit=1
 heap-over    rows=40 cols=33 IsDone=1 InitialError().Length()=33 expected=40 Value(1)=0
              exit=1
-far-over     /private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/0045-run-probes.sh: line 59: 98663 Segmentation fault: 11     "$SP/obj/uzawa-$side" "$mode"
+far-over     /private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/7ca7a65c-aee4-4ed2-ac7a-0732e49711a4/scratchpad/0045-run-probes.sh: line 59: 98663 Segmentation fault: 11     "$SP/obj/uzawa-$side" "$mode"
              exit=139
 ld: warning: ignoring duplicate libraries: '-lc++'
 --- PATCHED

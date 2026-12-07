@@ -478,12 +478,17 @@ consumers download. It reads bytes, so give it the unzipped tree:
 Scripts/check-kernel-build-paths.sh --root "$(pwd -P)" Libraries/OCCT.xcframework Libraries/libOCCT-wasm.a
 ```
 
-**4. Package and pin.** The zip is the release asset; its checksum is what SwiftPM verifies.
+**4. Package and pin.** The zip is the release asset; its checksum is what SwiftPM verifies. The wasm
+tarball is packaged with a neutral owner, because `tar` otherwise records the account name of whoever
+ran it against every file (#3577).
 
 ```bash
-cd Libraries && rm -f OCCT.xcframework.zip
+cd Libraries && rm -f OCCT.xcframework.zip libOCCT-wasm.tar.gz
 zip -r -y -q OCCT.xcframework.zip OCCT.xcframework      # -y: keep symlinks as symlinks
 swift package compute-checksum OCCT.xcframework.zip     # or: shasum -a 256
+COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname root --gname wheel \
+    -czf libOCCT-wasm.tar.gz libOCCT-wasm.a occt-headers-wasm
+tar -tvzf libOCCT-wasm.tar.gz | awk '{print $3, $4}' | sort -u     # expect only: root wheel
 ```
 
 Then, in the release commit:
@@ -508,11 +513,13 @@ immediately, while anything resolving the remote `url:` stays on the previously 
 From the 8.0.2 base move (#3543) a kernel asset is published on a **non-semver** tag, so it never
 enters the version list SwiftPM and the Swift Package Index read: `kernel-8.0.2-c2` for the carry
 kernel (the `c` counts carry revisions of the same OCCT base) and `kernel-8.0.2` for the vanilla one.
-Revision 1 of the carry kernel and the first vanilla assets were withdrawn because they carried the
-builder's path (#3577); the vanilla assets were rebuilt and replaced on the same tag.
-A binary target's `url:` does not depend on a tag, so nothing else changes. The `v4.0.0-kernel.N`
-tags that exist stay, and the scripts and gates accept both shapes. The mid-release recipe below
-applies unchanged apart from the tag name.
+A binary target's `url:` does not depend on a tag, so nothing else changes. The scripts and gates
+accept this shape and the older `v4.0.0-kernel.N` one. The mid-release recipe below applies unchanged
+apart from the tag name.
+
+**Only the pinned release holds assets.** Every other kernel and bridge asset was deleted because the
+kernels carried the builder's path (#3577), the vanilla pair included. Their tags and release pages
+remain.
 
 ### Mid-release: publish a `vX.Y.Z-kernel.N` pre-release
 
