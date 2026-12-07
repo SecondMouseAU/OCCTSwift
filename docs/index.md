@@ -67,4 +67,4 @@ figure (interactive 3D where it helps). The **[Cookbook index](guides/cookbook/)
 ## Project
 
 - Source & issues: [github.com/gsdali/OCCTSwift](https://github.com/gsdali/OCCTSwift)
-- Install via Swift Package Manager, pin `from: "4.0.0"` (SemVer-stable since v1.0.0; `from: "1.0.0"` resolves to the 1.x line and never reaches 4.x).
+- Install via Swift Package Manager, pin `from: "4.0.1"` (SemVer-stable since v1.0.0; `from: "1.0.0"` resolves to the 1.x line and never reaches 4.x).

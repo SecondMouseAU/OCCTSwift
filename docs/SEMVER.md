@@ -2168,6 +2168,16 @@ A patch bump is for fix-only change with **no public API surface change**:
 
 The shape of the public Swift API is unchanged before and after a patch.
 
+#### v4.0.1
+
+A patch: no public API change. `Package.swift` pins `kernel-8.0.2-c2` where v4.0.0 pinned
+`kernel-8.0.2-c1`. It is the same OCCT `V8_0_2`, the same fifty-one carried patches and the same
+defined symbols, built so that it does not carry the path of the machine that built it (#3577).
+
+**One effect reaches consumers of earlier versions.** The assets of `kernel-8.0.2-c1` were deleted
+because of that path, so `v4.0.0` and `v4.0.0-rc.1` no longer resolve unless the artifact is already
+cached. Update to 4.0.1.
+
 ## Cohort coordination
 
 The OCCTSwift ecosystem is a layered family. Coordination rules:
