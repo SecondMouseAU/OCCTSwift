@@ -23,6 +23,10 @@ separate pre-release, `v4.0.0-lts.1`, and is not part of this release.
 
 ## Unreleased
 
+### Kernel builds keep the builder's path out of the libraries (#3577)
+
+`Scripts/build-occt.sh`, `Scripts/build-occt-wasm.sh` and `Scripts/build-occtbridge.sh` now pass `-ffile-prefix-map` for their build root, the iOS device slice is built without `-fembed-bitcode-marker`, and `Scripts/check-kernel-build-paths.sh` fails a build whose finished library holds `/Users/`, `/home/`, `$HOME` or the build root. Before this, a published kernel carried the absolute path of the machine that built it in OCCT's exception text and, on iOS, in a stored compile command per object. `kernel-8.0.2-c2`, the first kernel built this way, is pinned by #3579.
+
 ## v4.0.0
 
 ### `Shape.fuseAllWithFullHistory(_:)`: `fuseAll` with the history of every argument (#3560)
