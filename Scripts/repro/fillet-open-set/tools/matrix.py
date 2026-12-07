@@ -3,7 +3,7 @@
 import sys, os, subprocess, shutil, time, glob, re
 OUT, VT, names = sys.argv[1], sys.argv[2], sys.argv[3:]
 SP = os.path.dirname(os.path.dirname(OUT.rstrip("/")))  # not used
-BUILDSRC = "/Users/elb/Projects/OCCTSwift/.claude/worktrees/fillet-build-src"
+BUILDSRC = os.path.expanduser("~/Projects/OCCTSwift/.claude/worktrees/fillet-build-src")
 TOOLS = os.path.join(os.path.dirname(OUT.rstrip("/")), "tools")
 ATT = os.path.join(os.path.dirname(OUT.rstrip("/")), "attachments")
 FILTER = "BRepFilletAPI*:BRepBlend*:BlendFunc*:ChFi*:FilletSurf*:*WireExplorer*:GeomPlate*:IntAna*:*RemoveFeatures*:*Defeatur*:BRepFill*"

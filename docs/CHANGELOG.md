@@ -12,16 +12,25 @@ All notable changes to OCCTSwift.
 **macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the fifty-one carried patches `0010` to
 `0080`, retired numbers absent) | kernel `kernel-8.0.2-c2`**
 
-**Update to 4.0.1: `v4.0.0` and `v4.0.0-rc.1` no longer resolve.** The kernel assets they pin carried the
-absolute path of the machine that built them and have been withdrawn (#3577). The kernel in this release
-is the same OCCT, the same patches and the same defined symbols, built without that path. No public API
-changes.
+**Update to 4.0.1: earlier versions no longer resolve.** The published kernel assets carried the
+absolute path of the machine that built them, so every earlier asset has been deleted (#3577). The
+kernel in this release is the same OCCT, the same patches and the same defined symbols as `v4.0.0`'s,
+built without that path. No public API changes.
 
 ---
 
 ## Unreleased
 
 ## v4.0.1
+
+### Earlier release assets are deleted, and the account name is out of the tree and the archives (#3577)
+
+Every kernel and bridge asset published before `kernel-8.0.2-c2` has been deleted, so a version that
+downloads its kernel from one of them no longer resolves unless SwiftPM already has the file cached.
+The tags and release pages remain. The wasm tarball of `kernel-8.0.2-c2` was repackaged because it
+recorded the packager's account name as the owner of every file; its contents are unchanged and
+`Scripts/wasm-kernel-pin.txt` carries the new digest. Recorded outputs and probe scripts under
+`Scripts/repro/` no longer name that account.
 
 ### Kernel builds keep the builder's path out of the libraries (#3577)
 

@@ -1,6 +1,6 @@
 # Patch series v2 for upstream OCCT `IR`
 
-`git format-patch` of branch `integration/ir-fillet-1568-v2` (OCCT worktree `/Users/elb/Projects/worktrees/occt-ir-fillet-1568`)
+`git format-patch` of branch `integration/ir-fillet-1568-v2` (OCCT worktree `/Users/<account>/Projects/worktrees/occt-ir-fillet-1568`)
 on upstream `IR` 88cc61507. Nothing is posted and no PR is open.
 
 Apply in file order with `git am`. Proposed PR split:

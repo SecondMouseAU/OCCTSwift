@@ -20,7 +20,7 @@ Note: Google Test filter = TopoDS_TShape_Test.*
 [ RUN      ] TopoDS_TShape_Test.NbChildren_ConsistencyWithIterator
 [       OK ] TopoDS_TShape_Test.NbChildren_ConsistencyWithIterator (0 ms)
 [ RUN      ] TopoDS_TShape_Test.ConcurrentFlagMutationsAreNotLost
-/private/tmp/claude-501/-Users-elb-Projects-OCCTSwift/1b45f032-4784-4aca-963f-6584bc5aa547/scratchpad/1154/TopoDS_TShape_Test.cxx:378: Failure
+/private/tmp/claude-501/-Users-<account>-Projects-OCCTSwift/1b45f032-4784-4aca-963f-6584bc5aa547/scratchpad/1154/TopoDS_TShape_Test.cxx:378: Failure
 Expected equality of these values:
   aLostUpdates.load()
     Which is: 1

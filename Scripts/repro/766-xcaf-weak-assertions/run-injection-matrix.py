@@ -12,7 +12,7 @@ import subprocess
 import sys
 import pathlib
 
-ROOT = pathlib.Path("/Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9")
+ROOT = pathlib.Path.home() / "Projects/OCCTSwift/.claude/worktrees/agent-ab47633332e4e61a9"
 BUNDLE = ROOT / ".build/out/Products/Debug/OCCTXCAFTests.xctest/Contents/MacOS/OCCTXCAFTests"
 HELPER = (
     "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain"

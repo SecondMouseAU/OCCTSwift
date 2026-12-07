@@ -39,8 +39,8 @@
 OCCT_WASM_RELEASE_TAG=kernel-8.0.2-c2
 OCCT_WASM_ASSET_NAME=libOCCT-wasm.tar.gz
 OCCT_WASM_ASSET_URL=https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c2/libOCCT-wasm.tar.gz
-OCCT_WASM_ASSET_SHA256=8f1e71e72c5ca9469d6eb94dddf84e50979f955f11ab1fa61a5be5b518b914d8
-OCCT_WASM_ASSET_BYTES=40291030
+OCCT_WASM_ASSET_SHA256=13fe1a7dceda072d2632c9e11e72ac7bc65c448d22c35b4cb15f06d1c68efb52
+OCCT_WASM_ASSET_BYTES=40291086
 
 # --- what is inside it, for the parity gate ---
 # The carried patches are Scripts/patches/NNNN-*.patch. FIRST and LAST are the numbers, not an

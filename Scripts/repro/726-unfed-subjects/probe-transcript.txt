@@ -4,8 +4,8 @@ OSD_MemInfo heap usage   : before=145248 after 64MiB malloc=67254112  delta=6710
 OSD_MemInfo MiB (precise): 64.138519
 OSD_MemInfo working set  : 76136448
 OSD_Process ProcessId    : 20094   (getpid() = 20094)
-OSD_Process UserName     : "elb"  (getenv USER = "elb")
-OSD_Process CurrentDir   : "/Users/elb/Projects/OCCTSwift/.claude/worktrees/agent-a34a7b014e97c601a/"
+OSD_Process UserName     : "<account>"  (getenv USER = "<account>")
+OSD_Process CurrentDir   : "/Users/<account>/Projects/OCCTSwift/.claude/worktrees/agent-a34a7b014e97c601a/"
 OSD_Host HostName        : "Mac.localdomain"
 OSD_Host SystemVersion   : "Darwin 25.6.0"
 OSD_Directory temporary  : "/tmp/CSFi0DtR2"

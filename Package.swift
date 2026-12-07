@@ -805,9 +805,8 @@ let occtTarget: Target =
 // changing every PR", and it has not been met: passes 2a through 5d (#382-#392) are duplication
 // audits over the same `Sources/OCCTBridge/src/*.mm` this switch exists to protect, so the next
 // phase edits the bridge as heavily as this one did. The url:/checksum: below therefore still name
-// the v1.17.0 asset and are unreachable dead code, which is safe while `false &&` stands and is a
-// trap the moment anyone deletes it without also rebuilding. Whoever restores this path bumps both,
-// or links a bridge that predates two years of edits.
+// the v1.17.0 asset, deleted since (#3577), and are unreachable dead code, which is safe while
+// `false &&` stands. Whoever restores this path builds and publishes a bridge and bumps both.
 let useBridgePrebuilt =
     false
     && ProcessInfo.processInfo.environment["OCCTSWIFT_BRIDGE_PREBUILT"] == "1"

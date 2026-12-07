@@ -2,7 +2,7 @@
 >>> Using the values that PR measured. Delete this branch of the script once it lands.
 >>> Swift toolchain : /Library/Developer/Toolchains/swift-6.4.0-RELEASE.xctoolchain/usr/bin
 >>> Swift SDK       : swift-6.4.0-RELEASE_wasm (wasm32-unknown-wasip1)
->>> wasi-sdk        : /Users/elb/Projects/worktrees/OCCTSwift-wasm-2169/Libraries/wasi-sdk-34.0-arm64-macos
+>>> wasi-sdk        : /Users/<account>/Projects/worktrees/OCCTSwift-wasm-2169/Libraries/wasi-sdk-34.0-arm64-macos
 >>> EH flags        : -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false
 
 >>> Building the probe for wasm32-unknown-wasip1...
@@ -13,9 +13,9 @@ Building for debugging...
 [44 / 51] ProbeKernel
 [47 / 51] probe-product
 [51 / 53] probe-uncaught-product
-/Users/elb/Projects/worktrees/OCCTSwift-wasm-2171/Scripts/repro/2171/standalone/Package.swift: probe-uncaught-product: clang: warning: argument unused during compilation: '-rdynamic' [-Wunused-command-line-argument]
+/Users/<account>/Projects/worktrees/OCCTSwift-wasm-2171/Scripts/repro/2171/standalone/Package.swift: probe-uncaught-product: clang: warning: argument unused during compilation: '-rdynamic' [-Wunused-command-line-argument]
 [53 / 53] probe-uncaught-product
-/Users/elb/Projects/worktrees/OCCTSwift-wasm-2171/Scripts/repro/2171/standalone/Package.swift: probe-product: clang: warning: argument unused during compilation: '-rdynamic' [-Wunused-command-line-argument]
+/Users/<account>/Projects/worktrees/OCCTSwift-wasm-2171/Scripts/repro/2171/standalone/Package.swift: probe-product: clang: warning: argument unused during compilation: '-rdynamic' [-Wunused-command-line-argument]
 Build complete! (2.32 sec.)
 
 >>> probe.wasm
