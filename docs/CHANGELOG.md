@@ -21,6 +21,10 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### CI checks that the pinned kernel assets carry no build path (#3577)
+
+The macOS and wasm CI jobs now run `Scripts/check-kernel-build-paths.sh` on the kernel assets that are pinned, and the check also fails on any source path in them that was not mapped to `/occt-ws`, whatever directory the asset was built in.
+
 ## v4.0.1
 
 ### Earlier release assets are deleted, and the account name is out of the tree and the archives (#3577)
