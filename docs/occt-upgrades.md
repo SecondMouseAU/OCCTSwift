@@ -35,7 +35,7 @@ tag. Every verdict below was taken from the files, not from the notes.
 
 This section is the survey taken before the 8.0.2 kernel was built, kept as the record of each
 carried patch's verdict. It is dated: it calls `V8_0_1` the kernel and says nothing was built, and
-the shipped kernel is `kernel-8.0.2-c1`. Only the two translation units measured under "Upstream's
+the shipped kernel is `kernel-8.0.2-c2` (revision 1 was withdrawn, #3577). Only the two translation units measured under "Upstream's
 forms, measured" had been built when it was written.
 
 ### No API or ABI break
