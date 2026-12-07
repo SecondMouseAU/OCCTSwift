@@ -23,6 +23,10 @@ separate pre-release, `v4.0.0-lts.1`, and is not part of this release.
 
 ## Unreleased
 
+### The pinned kernel is kernel-8.0.2-c2, which carries no build path (#3577)
+
+`Package.swift` and `Scripts/wasm-kernel-pin.txt` now pin `kernel-8.0.2-c2`. It has the same 51 carried patches and the same defined symbols as `kernel-8.0.2-c1`; it differs in carrying no build path. `kernel-8.0.2-c1` embedded the absolute path of the machine that built it, in OCCT's exception text and, on iOS, in a stored compile command per object, and its assets are withdrawn. A checkout of an earlier tag that pins `kernel-8.0.2-c1` stops resolving once they are deleted; update to a release that carries this pin.
+
 ## v4.0.0
 
 ### `Shape.fuseAllWithFullHistory(_:)`: `fuseAll` with the history of every argument (#3560)
