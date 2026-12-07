@@ -17,9 +17,8 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 15.0)
 # Force static libraries
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-# Compiler flags for iOS
-set(CMAKE_C_FLAGS_INIT "-fembed-bitcode-marker")
-set(CMAKE_CXX_FLAGS_INIT "-fembed-bitcode-marker")
+# No -fembed-bitcode-marker: it stores the whole compile command, build path included, in every
+# object (#3577). Scripts/build-occt.sh does not use this file; it sets its own flags.
 
 # Ensure we find the right compilers
 set(CMAKE_C_COMPILER_WORKS TRUE)

@@ -72,6 +72,8 @@ require_toolkits() {
         exit 1
     fi
     echo ">>> $platform: all $(echo $REQUIRED_TOOLKITS | wc -w | tr -d ' ') required toolkits installed"
+    # The libraries are what ships, so they are what is scanned (#3577).
+    require_no_build_paths "$install_dir"/lib/*.a
 }
 
 
@@ -90,6 +92,10 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 LIBRARIES_DIR="$PROJECT_DIR/Libraries"
+
+# file_prefix_map_flags and require_no_build_paths: keep the builder's checkout path out of the
+# kernel (#3577). The reason and the rules are in the file.
+source "$SCRIPT_DIR/lib/file-prefix-map.sh"
 
 # --------------------
 # Arguments
@@ -174,6 +180,10 @@ fi
 # does not have it. Create it rather than `cd` into nothing (#585).
 mkdir -p "$LIBRARIES_DIR"
 cd "$LIBRARIES_DIR"
+
+# Appended to every slice's flags below. Every slice, because a slice without it is the one that ships
+# the path.
+FILE_PREFIX_MAP="$(file_prefix_map_flags)"
 
 # --------------------
 # Download OCCT source
@@ -304,8 +314,10 @@ rm -rf occt-build-ios
 mkdir -p occt-build-ios
 cd occt-build-ios
 
-# iOS-specific flags
-IOS_FLAGS="-arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=15.0 -fembed-bitcode-marker"
+# iOS-specific flags. No -fembed-bitcode-marker: it makes clang store the whole compile command in
+# every object, and that command holds the build path even with the prefix map. Xcode 14 and later
+# take no bitcode, and the other slices never had the marker.
+IOS_FLAGS="-arch arm64 -isysroot $IOS_SDK -miphoneos-version-min=15.0 $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -341,7 +353,7 @@ mkdir -p occt-build-sim
 cd occt-build-sim
 
 # Simulator-specific flags
-SIM_FLAGS="-arch arm64 -isysroot $SIM_SDK -miphonesimulator-version-min=15.0"
+SIM_FLAGS="-arch arm64 -isysroot $SIM_SDK -miphonesimulator-version-min=15.0 $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -377,7 +389,7 @@ mkdir -p occt-build-macos
 cd occt-build-macos
 
 # macOS-specific flags
-MACOS_FLAGS="-arch arm64 -isysroot $MACOS_SDK -mmacosx-version-min=12.0"
+MACOS_FLAGS="-arch arm64 -isysroot $MACOS_SDK -mmacosx-version-min=12.0 $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -413,7 +425,7 @@ rm -rf occt-build-xros
 mkdir -p occt-build-xros
 cd occt-build-xros
 
-XROS_FLAGS="-arch arm64 -isysroot $XROS_SDK"
+XROS_FLAGS="-arch arm64 -isysroot $XROS_SDK $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -447,7 +459,7 @@ rm -rf occt-build-xrsim
 mkdir -p occt-build-xrsim
 cd occt-build-xrsim
 
-XRSIM_FLAGS="-arch arm64 -isysroot $XRSIM_SDK"
+XRSIM_FLAGS="-arch arm64 -isysroot $XRSIM_SDK $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -481,7 +493,7 @@ rm -rf occt-build-tvos
 mkdir -p occt-build-tvos
 cd occt-build-tvos
 
-TVOS_FLAGS="-arch arm64 -isysroot $TVOS_SDK"
+TVOS_FLAGS="-arch arm64 -isysroot $TVOS_SDK $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \
@@ -515,7 +527,7 @@ rm -rf occt-build-tvsim
 mkdir -p occt-build-tvsim
 cd occt-build-tvsim
 
-TVSIM_FLAGS="-arch arm64 -isysroot $TVSIM_SDK"
+TVSIM_FLAGS="-arch arm64 -isysroot $TVSIM_SDK $FILE_PREFIX_MAP"
 
 cmake ../occt-src \
     -G "Unix Makefiles" \

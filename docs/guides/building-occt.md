@@ -29,6 +29,10 @@ This will:
 
 ## Manual Build Steps
 
+These steps build a kernel for your own use. A kernel you publish comes from `Scripts/build-occt.sh`
+and `Scripts/build-occt-wasm.sh`: the steps below do not map the build path, so their libraries carry
+the path of your checkout (see "Build paths" below).
+
 ### 1. Download OCCT Source
 
 ```bash
@@ -280,6 +284,9 @@ The actual build script is at `Scripts/build-occt.sh`. It handles:
 - Combining 48 static libraries per platform into a single fat library
 - Creating the XCFramework with 7,005 headers
 
+Each slice is built with `-ffile-prefix-map` for `Libraries/`, and the build stops if a finished
+library holds a build path. See "Build paths" below.
+
 To update the OCCT version, edit the variables at the top of the script:
 
 ```bash
@@ -288,6 +295,24 @@ OCCT_RC=""          # Pre-release suffix (rc4, beta2, p1); empty for a GA tag li
 ```
 
 `Scripts/build-occt-wasm.sh` reads `OCCT_VERSION` from this line, so it moves in one place.
+
+### Build paths
+
+OCCT writes `__FILE__` into exception text that ships in Release (`Standard_ASSERT_RAISE`, and plain
+throws such as `BRepProj_Projection`'s), so a library built with no path map carries the absolute path
+of the machine that built it, in a public asset. The build scripts avoid that in three ways:
+
+- Every slice, the wasm build and the bridge build pass `-ffile-prefix-map=<root>=/occt-ws`. The root
+  is `Libraries/`, which holds `occt-src` and every `occt-build-*` tree: `__FILE__` comes from the one
+  and the compilation directory from the other. `Scripts/lib/file-prefix-map.sh` builds the flag.
+- The iOS device slice has no `-fembed-bitcode-marker`. That flag makes clang store the whole compile
+  command in every object, and the command holds the real path even when the map is given.
+- `Scripts/check-kernel-build-paths.sh` reads the finished libraries for `/Users/`, `/home/`, `$HOME`
+  and the build root, and fails the build if it finds one. It refuses a zip or a tarball, which it
+  cannot read, and a run that examined no file.
+
+If you build by hand for something you will publish, add the same flag to `CMAKE_C_FLAGS` and
+`CMAKE_CXX_FLAGS` for every slice and run the check on the result.
 
 ### Two flavours
 
@@ -434,6 +459,14 @@ can see, and the script says so rather than guessing.
 If it reports an extra you intend to keep, that is a divergence and it needs a written reason: add
 a row to the script's `ACKNOWLEDGED` table, keyed on the tag you are pinning, and say the same
 thing beside the pin in `Package.swift`.
+
+**3c. Check the built libraries for build paths.** The build scripts run this on each library they
+make; run it again on what you are about to upload, since it is the only check that reads the files
+consumers download. It reads bytes, so give it the unzipped tree:
+
+```bash
+Scripts/check-kernel-build-paths.sh --root "$(pwd -P)" Libraries/OCCT.xcframework Libraries/libOCCT-wasm.a
+```
 
 **4. Package and pin.** The zip is the release asset; its checksum is what SwiftPM verifies.
 

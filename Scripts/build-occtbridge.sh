@@ -113,6 +113,7 @@ for entry in "${SLICES[@]}"; do
             -I "$BRIDGE_INCLUDE_DIR" \
             -I "$OCCT_HEADERS" \
             -DOCCT_AVAILABLE=1 -DOCCT_NO_DEPRECATED \
+            "-ffile-prefix-map=$PROJECT_DIR=/occtswift" \
             -c "$src" -o "$OBJ_DIR/$base.o" &
         PIDS+=($!)
     done
@@ -134,6 +135,9 @@ if [ ${#BUILT_LIBS[@]} -eq 0 ]; then
     echo "ERROR: no OCCTBridge slices were built." >&2
     exit 1
 fi
+
+# The libraries are what ships, so they are what is scanned for the builder's path (#3577).
+"$SCRIPT_DIR/check-kernel-build-paths.sh" --root "$PROJECT_DIR" "${BUILT_LIBS[@]}"
 
 # --------------------
 # Headers (platform-agnostic, same public header for every slice)
