@@ -590,6 +590,10 @@ rm -rf occt-install-xros occt-install-xrsim occt-install-tvos occt-install-tvsim
 rm -rf occt-build-xros occt-build-xrsim occt-build-tvos occt-build-tvsim
 fi
 
+# What ships is checked once more, including the optional visionOS and tvOS slices that have no
+# toolkit post-condition of their own (#3577).
+require_no_build_paths libOCCT-*.a
+
 # --------------------
 # Prepare headers
 # --------------------

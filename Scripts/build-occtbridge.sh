@@ -137,7 +137,8 @@ if [ ${#BUILT_LIBS[@]} -eq 0 ]; then
 fi
 
 # The libraries are what ships, so they are what is scanned for the builder's path (#3577).
-"$SCRIPT_DIR/check-kernel-build-paths.sh" --root "$PROJECT_DIR" "${BUILT_LIBS[@]}"
+"$SCRIPT_DIR/check-kernel-build-paths.sh" --root "$PROJECT_DIR" --root "$(cd "$PROJECT_DIR" && pwd -P)" \
+    "${BUILT_LIBS[@]}"
 
 # --------------------
 # Headers (platform-agnostic, same public header for every slice)

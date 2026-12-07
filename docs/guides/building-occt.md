@@ -313,7 +313,16 @@ of the machine that built it, in a public asset. The build scripts avoid that in
   it cannot read, and a run that examined no file.
 
 If you build by hand for something you will publish, add the same flag to `CMAKE_C_FLAGS` and
-`CMAKE_CXX_FLAGS` for every slice and run the check on the result.
+`CMAKE_CXX_FLAGS` for every slice and run the check on the result. The flag is the root mapped to a
+fixed name, quoted so that a root with a space stays one argument, and given for the physical spelling
+of the root too when `Libraries/` is a symlink:
+
+```bash
+ROOT="$(pwd -P)"        # the directory that holds occt-src and the occt-build-* trees
+cmake ../occt-src ... \
+    -DCMAKE_C_FLAGS="\"-ffile-prefix-map=$ROOT=/occt-ws\"" \
+    -DCMAKE_CXX_FLAGS="\"-ffile-prefix-map=$ROOT=/occt-ws\""
+```
 
 ### Two flavours
 
