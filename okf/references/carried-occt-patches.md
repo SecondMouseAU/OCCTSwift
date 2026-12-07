@@ -122,7 +122,7 @@ mistake the rest of this page is about.
 `Scripts/patches/` holds fifty-one patches, of which the pinned asset carries fifty-one. **These
 are the counts `CLAUDE.md` used to restate and no longer does** (#2954); both are derived from
 `Scripts/patches/` and `Package.swift` by `check-inventory-prose.py`, which fails the PR that lets
-this page and the tree disagree. The kernel-8.0.2-c1 asset `Package.swift` pins lacks none of them,
+this page and the tree disagree. The kernel-8.0.2-c2 asset `Package.swift` pins lacks none of them,
 so **there is no native divergence**, per [Pinned kernel patch check](../policies/pinned-kernel-patch-check.md). It was
 built from a `V8_0_2` tree whose only modifications are the fifty-one patches it holds (the
 modified-file set was computed against the patches' own file lists: 125 files, none unexplained, see

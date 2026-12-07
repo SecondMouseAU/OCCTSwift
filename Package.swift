@@ -259,8 +259,9 @@ let occtTarget: Target =
         //     They are the only two patches in the tree with no CI coverage of any kind, which is
         //     worth knowing before trusting "the fix is in the kernel" about either.
         //
-        // Pinned to the kernel-8.0.2-c1 pre-release asset: upstream V8_0_2 plus the fifty-one patches listed above,
-        // and nothing else. That was NOT true of v4.0.0-kernel.1, which carried two patches that are
+        // Pinned to the kernel-8.0.2-c2 pre-release asset: upstream V8_0_2 plus the fifty-one patches listed above,
+        // and nothing else. Revision 2 has the same patches and the same defined symbols as revision 1; it differs
+        // in carrying no build path (#3577), and revision 1's assets were withdrawn for that. That was NOT true of v4.0.0-kernel.1, which carried two patches that are
         // not in Scripts/patches/ at all, so read the next paragraph before treating any older asset's
         // enumeration as its contents.
         //
@@ -288,7 +289,7 @@ let occtTarget: Target =
         // probe. Nothing a consumer can call behaves differently.
         //
         // THAT DIVERGENCE IS CLOSED. The two strays above belonged to the v4.0.0-kernel.1 asset. The
-        // pin below is now kernel-8.0.2-c1, built from a tree whose only modifications are the carried
+        // pin below is now kernel-8.0.2-c2, built from a tree whose only modifications are the carried
         // patches, so neither is present: step 1 of "Shipping a rebuild" computes zero modified files
         // that no carried patch explains, over 125 as of 2026-11-25 (v4.0.0-kernel.9 computed it over 141, v4.0.0-kernel.8 the same
         // over 139, v4.0.0-kernel.7 over 102, v4.0.0-kernel.6 over 93, v4.0.0-kernel.5 over 96, v4.0.0-kernel.4 over 92, v4.0.0-kernel.3 over 79 and v4.0.0-kernel.2 over 78, before 0043 added its one).
@@ -774,8 +775,8 @@ let occtTarget: Target =
         : .binaryTarget(
             name: "OCCT",
             url:
-                "https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c1/OCCT.xcframework.zip",
-            checksum: "729937d39d481b028492e5a8e4addee980084bee9e4047210c1a3b43f6ca88b9"
+                "https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c2/OCCT.xcframework.zip",
+            checksum: "0a01bb7911c2d8a3626af28f813a4d328fadb734e71d0f02f4e6280712d121a0"
         )
 
 // OCCTBridge is 16 Objective-C++ files / ~62K lines wrapping the OCCT header tree; SwiftPM recompiles
