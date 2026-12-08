@@ -697,7 +697,8 @@ Retrieve the stored reference array.
 func referenceArray(tag: Int) -> [Int32]?
 ```
 
-- **Returns:** Array of label tags, `[]` if empty, or `nil` if not present.
+- **Returns:** Array of label tags, `[]` if empty, or `nil` if not present or if any slot is unset.
+- **Unset slots** come only from a loaded file. OCCT does not save an unset slot, so a document another OCCT application saved with gaps reloads with fewer entries than its bounds. The XML reader fills the slots from the front and reports success, so the positions of the entries it did read cannot be trusted either. This answers `nil` for the whole array (#3582).
 - **OCCT:** `TDataStd_ReferenceArray`.
 
 ---

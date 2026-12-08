@@ -2424,6 +2424,12 @@ int OCCTDocumentGetReferenceArray(OCCTDocumentRef document, int tag, int* refTag
     Handle(TDataStd_ReferenceArray) arr;
     if (!label.FindAttribute(TDataStd_ReferenceArray::GetID(), arr))
       return -1;
+    // A loaded array can have unset slots, and Tag() on a null label is an uncatchable fault.
+    for (int i = arr->Lower(); i <= arr->Upper(); i++)
+    {
+      if (arr->Value(i).IsNull())
+        return -1;
+    }
     int len = arr->Length();
     if (refTags)
     {
