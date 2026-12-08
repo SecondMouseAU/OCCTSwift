@@ -32,7 +32,9 @@ struct ReferenceArrayTests {
         let doc = try #require(Document.create(format: "XmlOcaf"))
         #expect(doc.setReferenceArray(tag: 370, refTags: [400, 401, 402]))
         #expect(doc.saveOCAF(to: path) == .ok)
-        let xml = try String(contentsOfFile: path, encoding: .utf8)
+        // FileManager, not String's file calls: an atomic write is not supported on wasm.
+        let saved = try #require(FileManager.default.contents(atPath: path))
+        let xml = try #require(String(data: saved, encoding: .utf8))
 
         // Control: the unedited file reads back whole.
         let whole = try #require(Document.loadOCAF(from: path).document)
@@ -40,8 +42,8 @@ struct ReferenceArrayTests {
 
         // One entry missing, then all three, with the bounds still saying 1...3.
         for dropped in [1, 3] {
-            try removingEntries(dropped, from: xml)
-                .write(toFile: path, atomically: true, encoding: .utf8)
+            let edited = Data(try removingEntries(dropped, from: xml).utf8)
+            #expect(FileManager.default.createFile(atPath: path, contents: edited))
             let loaded = try #require(Document.loadOCAF(from: path).document)
             #expect(loaded.hasReferenceArray(tag: 370))
             #expect(loaded.referenceArray(tag: 370) == nil, "\(dropped) entries removed")
