@@ -1892,6 +1892,21 @@ extension Document {
     }
 
     /// Get a reference array from a label (array of label tags).
+    ///
+    /// Answers `nil` when the label has no reference array, and when any slot of the array holds no
+    /// reference. Only a loaded file can have such a slot: OCCT does not save one, so a document
+    /// another application saved with gaps comes back with fewer entries than its bounds.
+    ///
+    /// - Parameter tag: The label's tag.
+    /// - Returns: The referenced label tags, or `nil`.
+    ///
+    /// ```swift
+    /// let doc = Document.create()
+    /// if let doc {
+    ///     _ = doc.setReferenceArray(tag: 1, refTags: [2, 3])
+    ///     print(doc.referenceArray(tag: 1) ?? [])
+    /// }
+    /// ```
     public func referenceArray(tag: Int) -> [Int32]? {
         let count = OCCTDocumentGetReferenceArray(handle, Int32(tag), nil, 0)
         if count < 0 { return nil }

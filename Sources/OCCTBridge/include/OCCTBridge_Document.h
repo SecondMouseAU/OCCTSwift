@@ -2226,6 +2226,7 @@ bool OCCTDocumentSetReferenceArray(OCCTDocumentRef _Nonnull document,
                                    int count);
 
 /// Get a reference array from a label. Returns count, fills refTags buffer with tags.
+/// Returns -1 if the label has no reference array or any of its slots is unset.
 int OCCTDocumentGetReferenceArray(OCCTDocumentRef _Nonnull document,
                                   int tag,
                                   int* _Nullable refTags,

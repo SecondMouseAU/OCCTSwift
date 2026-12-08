@@ -21,6 +21,10 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### `Document.referenceArray(tag:)` no longer crashes on a loaded array with an unset slot (#3582)
+
+A loaded reference array can have a slot with no reference in it, because OCCT does not save one: an XML document opens without a warning and leaves its last slots unset, and a binary one opens with a warning. Reading such an array ended the process with a segmentation fault. `referenceArray(tag:)` now answers `nil` for it.
+
 ### CI checks that the pinned kernel assets carry no build path (#3577)
 
 The macOS and wasm CI jobs now run `Scripts/check-kernel-build-paths.sh` on the kernel assets that are pinned, and the check also fails on any source path in them that was not mapped to `/occt-ws`, whatever directory the asset was built in.
