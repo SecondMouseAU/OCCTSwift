@@ -892,9 +892,9 @@ public struct FeatureReconstructor: Sendable {
 extension FeatureReconstructor {
     /// Minimal JSON front end: parses a top-level `{"features": [...]}` object.
     ///
-    /// with `kind`-discriminated entries. The full schema mirrors the OCCTDesignLoop
-    /// part_graph.py contract; this is a starting surface for JSON-driven
-    /// dispatch, to be extended as the schema stabilises.
+    /// with `kind`-discriminated entries. The full schema mirrors the part_graph.py contract of a
+    /// private repository; this is a starting surface for JSON-driven dispatch, to be extended
+    /// as the schema stabilises.
     public static func buildJSON(
         _ data: Data,
         inputBody: Shape? = nil

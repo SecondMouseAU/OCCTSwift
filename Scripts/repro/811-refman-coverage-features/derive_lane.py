@@ -17,8 +17,8 @@ calls, and missed `OCCTBridge_ProjLib_NLPlate.mm`, which backs fifteen. So this 
 
 A symbol that resolves to no definition is reported rather than dropped, and the shipped run
 reports **0**. That zero is the comment stripper's doing and is the reason it exists. Measured
-with the stripper switched off, the run reports **two**: `OCCT` and `OCCTDesignLoop`, both
-prose inside `///` text.
+on 2026-08-22 with the stripper switched off, the run reported **two**: `OCCT` and the name of a
+private repository, both prose inside `///` text.
 
 An earlier draft said three, adding `OCCTFacesAreAdjacent`, and that was wrong for an
 instructive reason. It IS named only in comments, in `FeatureRecognition.swift` and in

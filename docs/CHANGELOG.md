@@ -1745,7 +1745,7 @@ evidence tally; the other fifteen are filed as #2959.
 
 ### Fixed
 
-- Refman coverage audit (Pass 4c, #813): three OCCT-attribution doc fixes — `Shape.toBinaryData()`/
+- Refman coverage audit (Pass 4c, #813): three OCCT-attribution doc fixes: `Shape.toBinaryData()`/
   `fromBinaryData()`/`writeBinary()`/`loadBinary()` corrected to `BinTools_ShapeWriter::Write`/
   `BinTools_ShapeReader::Read`; `Shape.loadIGESRoot` corrected to `IGESControl_Reader::TransferOneRoot`;
   `Shape.loadSTEP(unitInMeters:)` corrected to `STEPControl_Reader::SetSystemLengthUnit`. New census
@@ -14962,7 +14962,7 @@ shape.orientedForward()?.volume       // a number for the reversed solid, still 
   `thin.shape.volume != nil` guards a whole reconstruction tier with no `isValidSolid` beside it.
   `signedVolume` is unaffected by design; `volume` needs a sew on any path that does not already
   have one. A tier that stops firing will not fail a test on its own.
-- **SecondMouseAU/OCCTDesignLoop#67** (P2). `ProfileLift.swift:232` and
+- **A private repository's issue 67** (P2). `ProfileLift.swift:232` and
   `PerpendicularBoolean.swift:134` do `volume ?? abs(signedVolume)`, a fallback that was nearly
   unreachable and now converts "no volume" into the exact fabricated figure this fix removes.
 - **SecondMouseAU/OCCTMCP#168** (P1, already open for #605, noted there). `compute_metrics` now
@@ -14971,8 +14971,8 @@ shape.orientedForward()?.volume       // a number for the reversed solid, still 
 
 **Release-train checklist:**
 
-1. Land OCCTReconstruct#553 and OCCTDesignLoop#67 before bumping either repo's OCCTSwift pin past
-   this release.
+1. Land OCCTReconstruct#553 and the private repository's issue 67 before bumping either repo's
+   OCCTSwift pin past this release.
 2. **Rebuild `OCCTBridge.xcframework` and bump its `Package.swift` URL and checksum in the release
    commit.** Nine C symbol signatures changed in the public `OCCTBridge.h`
    (`OCCTShapeGetVolume`, `OCCTShapeLinearProperties`, `OCCTShapeMomentOfInertia`,
@@ -19096,7 +19096,7 @@ Bridge: `OCCTFaceFromShape(OCCTShapeRef) -> OCCTFaceRef?` and `OCCTEdgeFromShape
 
 ### v0.153.0 (Apr 2026), `SheetMetal.Builder` step-aware bends (issue #86)
 
-The v0.151 `SheetMetal.Builder` implementation extruded each flange at its full profile, fused them, then filleted the seam edge. That works when both flanges have matching extents along the seam direction, but fails on **stepped seams**, flanges that meet along less than their full extent (a narrow tab on a wider base, a U-channel with sides narrower than the spine). OCCT can't cleanly fillet an edge that terminates at a free-face boundary, so the v0.151 builder reported `BuildError.filletFailed` and the downstream `OCCTDesignLoop` pipeline padded the narrower flange to match, both expensive and incorrect.
+The v0.151 `SheetMetal.Builder` implementation extruded each flange at its full profile, fused them, then filleted the seam edge. That works when both flanges have matching extents along the seam direction, but fails on **stepped seams**, flanges that meet along less than their full extent (a narrow tab on a wider base, a U-channel with sides narrower than the spine). OCCT can't cleanly fillet an edge that terminates at a free-face boundary, so the v0.151 builder reported `BuildError.filletFailed` and the downstream pipeline in a private repository padded the narrower flange to match, both expensive and incorrect.
 
 v0.153 lifts that limitation:
 
@@ -19110,7 +19110,7 @@ The three reference fixtures from issue #86 all build cleanly:
 - **Z-bracket** with 50×30 base + full-seam mid + 20×30 stepped top tab.
 - **U-channel** with 100×40 spine + 80×15 stepped side flanges (narrower than the spine in the seam direction).
 
-OCCTDesignLoop's `eval/describer_to_features.py` can drop its seam-padding workaround and emit actual described flange dimensions; the existing typed `SheetMetal.Flange` / `SheetMetal.Bend` API and the JSON envelope are unchanged.
+The `eval/describer_to_features.py` script in a private repository can drop its seam-padding workaround and emit actual described flange dimensions; the existing typed `SheetMetal.Flange` / `SheetMetal.Bend` API and the JSON envelope are unchanged.
 
 The unrelated v0.151 limitation about the bend axis being on the *outside* corner (sharp inner corner, filleted outer corner) still applies, that's a different construction (real inside-radius + outside-radius bend) and is filed separately.
 
@@ -19141,7 +19141,7 @@ This is also the primitive the planned `Skipped` resume-from-last-good-shape beh
 
 ### v0.151.0 (Apr 2026), Sheet-metal composition API (issue #85)
 
-OCCT has no sheet-metal bend primitive and is not expected to grow one. CATIA / SolidWorks / FreeCAD all compose bends from extrude + union + fillet. v0.151 adds the canonical Swift-level composition so downstream consumers (OCCTDesignLoop's VLM reconstructor, scripts, MCP tooling) do not each reinvent it.
+OCCT has no sheet-metal bend primitive and is not expected to grow one. CATIA / SolidWorks / FreeCAD all compose bends from extrude + union + fillet. v0.151 adds the canonical Swift-level composition so downstream consumers (a private repository's VLM reconstructor, scripts, MCP tooling) do not each reinvent it.
 
 - **`SheetMetal.Flange`**: a closed 2D profile positioned in world space by explicit `(origin, uAxis, vAxis, normal)`. All three axes are independent so left-handed world placements (e.g. a flange normal along +Y with the profile reading +X / +Z) are expressible without handedness surprises. `vAxis` defaults to `cross(normal, uAxis)` when omitted.
 - **`SheetMetal.Bend`**: names two flanges + an inside radius. No geometric data; the builder resolves the seam edge from the flange placements.
@@ -19185,7 +19185,7 @@ Downstream `replay(...)` helpers (OCCTSwiftScripts, OCCTSwiftPartsAgent) collaps
 
 ### v0.147.0 (Apr 2026), Drawing + FeatureSpec consumer polish
 
-Closes four small follow-up issues (#79, #80, #81, #82) that downstream consumers (OCCTSwiftScripts, OCCTDesignLoop, MCP tooling) asked for to remove boilerplate and unblock JSON-driven workflows.
+Closes four small follow-up issues (#79, #80, #81, #82) that downstream consumers (OCCTSwiftScripts, a private repository, MCP tooling) asked for to remove boilerplate and unblock JSON-driven workflows.
 
 - **#80 `Edge.curve3D`**: Direct `Edge → Curve3D` bridge. Ensures the 3D curve is built via `BRepLib::BuildCurves3d` for pcurve-only edges. Returns the raw `Geom_Curve` so consumers can call `curve.circleProperties` / `lineProperties` / etc. without DownCast gymnastics.
 - **#79 `Drawing.addAutoCentermarks(from:viewDirection:extent:minRadius:bounds:)`**: symmetric to `addAutoCentrelines`. Walks circular edges, projects each centre into the view plane, adds `.centermark` annotations. Skips edges whose circle plane is parallel to the view (edge-on). `minRadius` filters small holes; `bounds` filters centermarks outside the view.
@@ -19253,7 +19253,7 @@ Second release in the v0.141 → v0.143 arc, ships Phases 2–6 from #72 plus #6
 - **`TopologyRef.containedIn` now resolves** (#72 Phase 2 unblock): new `OCCTBRepGraphChildIndices` bridge + `TopologyGraph.childIndices(rootKind:rootIndex:targetKind:)` Swift wrapper.
 - **`ConstructionContext`** (#72 Phase 3): Document-level collection with typed opaque IDs (`PlaneID` / `AxisID` / `PointID`), named entities, per-entity resolution against a graph, and `allBroken(in:)` diagnostic returning every entity that fails to resolve. `Document.constructionContext` is a lazy per-document property.
 - **`Sketch` + `SketchElement`** (#72 Phase 4): `Sketch` is hosted on a `ConstructionPlane` ID, carries an array of `SketchElement`s with per-element `isConstruction` flag. `buildProfile(in:graph:)` is the **single filter site** (FreeCAD-inspired), construction elements are excluded when assembling the profile wire. Elements: `.line`, `.polyline`, `.arc`, `.circle` (arcs/circles tessellation comes later).
-- **`FeatureReconstructor`** (#62): Declarative `FeatureSpec` tagged union (revolve / extrude / hole / thread / fillet / chamfer / boolean). `FeatureReconstructor.build(from:)` with staged additive → subtractive → finishing → annotation dispatch. `EdgeSelector` enum with `.all`, `.nearPoint`, `.onFeature`, `.onFeature` currently reports `.unsupported` pending full TopologyGraph-integrated dispatcher; `.all` works today for uniform fillet/chamfer. `FeatureReconstructor.buildJSON(_:)` front end parses the OCCTDesignLoop-compatible schema.
+- **`FeatureReconstructor`** (#62): Declarative `FeatureSpec` tagged union (revolve / extrude / hole / thread / fillet / chamfer / boolean). `FeatureReconstructor.build(from:)` with staged additive → subtractive → finishing → annotation dispatch. `EdgeSelector` enum with `.all`, `.nearPoint`, `.onFeature`, `.onFeature` currently reports `.unsupported` pending full TopologyGraph-integrated dispatcher; `.all` works today for uniform fillet/chamfer. `FeatureReconstructor.buildJSON(_:)` front end parses the schema that is compatible with a private repository.
 - **`Placement`** shared value type (origin + orthonormal basis) with ergonomic `init(origin:normal:)` that picks deterministic x/y axes.
 
 Scope of what the v1 implementation deliberately does **not** do (deferred to later iterations as concrete consumers surface):

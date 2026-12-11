@@ -140,7 +140,7 @@ Migration cost, measured rather than assumed: `selfIntersects` has one definitio
 call sites in `Sources/`**, one call site in the tests, and across the local ecosystem checkout
 exactly one downstream caller, `OCCTSwiftViewport/Examples/MetalDemo`'s `SelectionManager.swift`,
 which prints it into an info string. Every other ecosystem hit for the name is a local 2D polygon
-helper of the same name in OCCTReconstruct and OCCTDesignLoop, unrelated to this property.
+helper of the same name in OCCTReconstruct and a private repository, unrelated to this property.
 
 ## What the tests cover, and what they do not
 
