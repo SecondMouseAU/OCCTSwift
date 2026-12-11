@@ -743,7 +743,9 @@ extension FilletBuilder {
     ///
     /// The fillet must be built first.
     /// - Parameter shape: The input shape
-    /// - Returns: true if the shape was deleted
+    /// - Returns: true if the face, edge or vertex is not in the result and
+    ///   ``modified(from:)`` has nothing for it. A filleted edge is deleted even though it
+    ///   generates the fillet face.
     public func isDeleted(_ shape: Shape) -> Bool {
         OCCTFilletBuilderIsDeleted(handle, shape.handle)
     }

@@ -1501,6 +1501,10 @@ extension Shape {
     /// it; see ``ShapeHistoryRecord``'s own doc for how to recover which requested edges those
     /// were from the returned history (#639).
     ///
+    /// `isDeleted` is true for a face, edge or vertex that is not in the result and that nothing
+    /// replaces. A filleted edge is deleted, and lists its fillet face in `generated`; an edge or
+    /// vertex the fillet leaves alone is not.
+    ///
     /// `radius` must be positive, matching ``filleted(edges:radius:)``.
     public func filletedWithFullHistory(radius: Double, edges: [Int])
         -> (result: Shape, history: ShapeHistoryRef)?
@@ -1519,6 +1523,8 @@ extension Shape {
 
     /// Variable-radius fillet on a single edge: radius linearly varies from
     /// `startRadius` (at the edge's first parameter) to `endRadius` (at last).
+    ///
+    /// `isDeleted` means what it does for ``filletedWithFullHistory(radius:edges:)``.
     ///
     /// Both radii must be positive, matching ``filleted(edges:startRadius:endRadius:)``.
     public func filletedWithFullHistory(edge: Int, startRadius: Double, endRadius: Double)
@@ -1542,6 +1548,10 @@ extension Shape {
     /// Edge indices are 0-based positions in ``edges()``. An index naming no edge of this shape
     /// fails the whole call rather than being skipped (#568), matching
     /// ``filletedWithFullHistory(radius:edges:)``.
+    ///
+    /// `isDeleted` is true for a face, edge or vertex that is not in the result and that nothing
+    /// replaces. A chamfered edge is deleted, and lists its chamfer face in `generated`; an edge or
+    /// vertex the chamfer leaves alone is not.
     ///
     /// ```swift
     /// let box = Shape.box(width: 20, height: 20, depth: 20)!

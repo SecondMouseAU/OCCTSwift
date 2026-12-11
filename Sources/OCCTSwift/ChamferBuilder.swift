@@ -468,6 +468,11 @@ extension ChamferBuilder {
     }
 
     /// Check if a shape was deleted by the chamfer operation.
+    ///
+    /// The chamfer must be built first.
+    /// - Parameter shape: The input face, edge or vertex
+    /// - Returns: true if the shape is not in the result and ``modified(from:)`` has nothing for
+    ///   it. A chamfered edge is deleted even though it generates the chamfer face.
     public func isDeleted(_ shape: Shape) -> Bool {
         OCCTChamferBuilderIsDeleted(handle, shape.handle)
     }

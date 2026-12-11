@@ -107,6 +107,7 @@
 #include <BRepCheck_Status.hxx> // #1628: mapBRepCheckStatus, hoisted here from two .mm files
 #include <BRepCheck_Result.hxx>
 #include <BRepCheck_ListOfStatus.hxx>
+#include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
 #include <Bnd_Box.hxx>    // #943: the shared bounding-box helper below
 #include <BRepBndLib.hxx> // #943: same
@@ -2956,6 +2957,46 @@ inline bool occtValidFilletRadii(const double* radii, int32_t count)
   }
   return true;
 }
+
+// === #3575: a blend maker's IsDeleted knows faces only ===
+//
+// BRepFilletAPI_MakeFillet::Build and BRepFilletAPI_MakeChamfer::Build record the result's FACES,
+// and IsDeleted asks that map about every shape type, so an edge or a vertex that is in the result
+// unchanged reads as deleted (OCCT#1036; the kernel fix is OCCT#1836, unmerged). Answered here from
+// the result instead. A kernel with that fix gives the same answer, so this is unconditional.
+//
+// The rule is OCCT#1836's: deleted means not in the result and not replaced there. Generated is
+// deliberately not consulted: a filleted edge is gone AND generates the blend face
+// (BRepTools_History.hxx).
+//
+// Every maker whose history a caller can read is built as one of these. IsDeleted is virtual, so
+// OCCTBooleanHistoryIsDeleted and the BRepTools_History synthesized from the builder both reach it.
+//
+// An unfinished maker keeps OCCT's own answer: asking it for Shape() would build it.
+template <class TheMaker>
+class OCCTBlendMaker : public TheMaker
+{
+public:
+  using TheMaker::TheMaker;
+
+  bool IsDeleted(const TopoDS_Shape& theShape) override
+  {
+    if (!this->IsDone())
+      return TheMaker::IsDeleted(theShape);
+    const TopoDS_Shape& aResult = this->Shape();
+    if (!aResult.IsEqual(myMappedResult))
+    {
+      myResultShapes.Clear();
+      TopExp::MapShapes(aResult, myResultShapes);
+      myMappedResult = aResult;
+    }
+    return !myResultShapes.Contains(theShape) && this->Modified(theShape).IsEmpty();
+  }
+
+private:
+  TopoDS_Shape               myMappedResult;
+  TopTools_IndexedMapOfShape myResultShapes;
+};
 
 // Add the edges named by `edgeIndices` (0-based, indexing `shape`'s own TopExp edge map) to
 // `fillet`, through whichever Add overload the caller's radius law needs. Returns false, having
