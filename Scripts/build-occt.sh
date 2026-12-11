@@ -263,6 +263,9 @@ fi
 # rm -rf'd per platform below.)
 rm -rf occt-install-ios occt-install-sim occt-install-macos \
        occt-install-xros occt-install-xrsim
+# Output an earlier version of this script left for slices it no longer builds. A leftover combined
+# library would otherwise be read by require_no_build_paths below.
+rm -rf occt-build-tv* occt-install-tv* libOCCT-tv*.a
 
 # --------------------
 # Common CMake options (minimal build for modeling + export)
