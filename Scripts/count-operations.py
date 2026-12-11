@@ -200,7 +200,7 @@ def count_entry_points():
                 # Search only the part before a `message:`/`renamed:` label, not the whole
                 # header: past that label is the argument's own string *value*, where the bare
                 # word "unavailable" can appear in ordinary prose (e.g. a deprecation message
-                # that happens to say a feature "is currently unavailable on tvOS") without it
+                # that happens to say a feature "is currently unavailable on wasm") without it
                 # being the attribute's own unavailable/deprecated flag.
                 spec = AVAIL_LABEL_ARG.split(header, 1)[0]
                 if UNAVAILABLE_WORD.search(spec):

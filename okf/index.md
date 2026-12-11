@@ -12,7 +12,7 @@ timestamp: 2026-09-07
 The foundation of the ecosystem: a Swift package wrapping **OpenCASCADE Technology (OCCT)** for
 B-Rep solid modelling on Apple platforms. A Swift 6 API layer (`OCCTSwift`) sits over an
 Objective-C++ bridge (`OCCTBridge`) to a prebuilt OCCT binary (`OCCT.xcframework`), targeting
-iOS 15+, macOS 12+, visionOS 1+, and tvOS 15+.
+iOS 15+, macOS 12+, and visionOS 1+.
 
 ## Role in the ecosystem
 

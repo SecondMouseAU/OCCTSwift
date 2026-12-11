@@ -42,7 +42,7 @@ prebuilt path is strictly opt-in, for consumers who aren't editing the bridge.
 ## Coverage
 
 The prebuilt xcframework covers the same **core slices** as `OCCT.xcframework`: macOS
-(arm64), iOS device (arm64), iOS simulator (arm64). visionOS / tvOS consumers should leave
+(arm64), iOS device (arm64), iOS simulator (arm64). visionOS consumers should leave
 `OCCTSWIFT_BRIDGE_PREBUILT` unset (source build), or rebuild the prebuilt locally with
 `BUILD_ALL_PLATFORMS=1 ./Scripts/build-occtbridge.sh` (requires `OCCT.xcframework` to also have
 been built with `BUILD_ALL_PLATFORMS=1`).

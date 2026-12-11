@@ -9,7 +9,7 @@
 
 A comprehensive Swift wrapper for [OpenCASCADE Technology (OCCT)](https://www.opencascade.com/) 8.0.2, providing B-Rep solid modeling for macOS and iOS. **v4.0.1. SemVer-stable; see [SEMVER.md](docs/SEMVER.md#v400) before upgrading from v3.x.**
 
-**4,408 wrapped operations** | macOS 12+ / iOS 15+ (arm64), visionOS and tvOS untested | OCCT 8.0.2
+**4,408 wrapped operations** | macOS 12+ / iOS 15+ (arm64), visionOS untested | OCCT 8.0.2
 ## Quick Start
 
 ### Installation
@@ -168,22 +168,22 @@ Each OCCT object is managed via opaque handle types with release-on-deinit. See 
 | iOS 15+ device | arm64 | Supported |
 | iOS 15+ Simulator | arm64 (Apple Silicon host) | Supported |
 | visionOS 1+ | arm64 device + simulator | **Untested**, declared and buildable, never exercised (see below) |
-| tvOS 15+ | arm64 device + simulator | **Untested**, declared and buildable, never exercised (see below) |
-| Mac Catalyst | arm64 | Not supported, and unlike the two rows above there is no local-rebuild route, see [Consuming the package](docs/guides/consuming-from-objective-c.md#mac-catalyst) |
+| Mac Catalyst | arm64 | Not supported, and unlike the row above there is no local-rebuild route, see [Consuming the package](docs/guides/consuming-from-objective-c.md#mac-catalyst) |
 | watchOS |, | Out of scope (OCCT static lib too large for watch memory) |
+| tvOS |, | Out of scope: not declared in `Package.swift`, and no build route for a slice |
 | macOS x86_64 (Intel) |, | Out of scope (Apple is winding down Intel macOS support) |
 | Linux / Windows / Android |, | Under review, see [docs/platform-expansion.md](docs/platform-expansion.md) |
 
-**On visionOS and tvOS.** `Package.swift` declares both and `Scripts/build-occt.sh` builds slices for
-both under `BUILD_ALL_PLATFORMS=1`, so they are expected to work. But **nothing has been tested on
-either**, and the released `OCCT.xcframework` carries only the three core slices, `macos-arm64`,
-`ios-arm64`, `ios-arm64-simulator`, because the full seven-slice artifact is roughly twice the size
-and nobody has shipped against the other four.
+**On visionOS.** `Package.swift` declares it and `Scripts/build-occt.sh` builds its slices under
+`BUILD_ALL_PLATFORMS=1`, so it is expected to work. But **nothing has been tested on it**, and the
+released `OCCT.xcframework` carries only the three core slices, `macos-arm64`, `ios-arm64`,
+`ios-arm64-simulator`, because the visionOS slices make the artifact larger and nobody has shipped
+against them.
 
-So a consumer targeting visionOS or tvOS has to rebuild the kernel locally with
-`BUILD_ALL_PLATFORMS=1` (see [docs/guides/building-occt.md](docs/guides/building-occt.md)); resolving
-the released binary will not link. Treat these two rows as "no known reason it would not work" rather
-than as a support claim, and please report what you find (#978).
+So a consumer targeting visionOS has to rebuild the kernel locally with `BUILD_ALL_PLATFORMS=1` (see
+[docs/guides/building-occt.md](docs/guides/building-occt.md)); resolving the released binary will not
+link. Treat that row as "no known reason it would not work" rather than as a support claim, and
+please report what you find (#978).
 
 ## Building OCCT from Source
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "OCCTSwift",
-  "description": "Swift wrapper for OpenCASCADE Technology (OCCT) 8.0.0: B-Rep solid modeling for macOS, iOS, visionOS, tvOS. Shapes, wires, surfaces, curves, booleans, fillets, sweeps, lofts, threads, healing, mesh.",
+  "description": "Swift wrapper for OpenCASCADE Technology (OCCT) 8.0.0: B-Rep solid modeling for macOS, iOS, visionOS. Shapes, wires, surfaces, curves, booleans, fillets, sweeps, lofts, threads, healing, mesh.",
   "folders": [
     "docs",
     "Sources/OCCTSwift"
