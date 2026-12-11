@@ -17,7 +17,7 @@ calls, and missed `OCCTBridge_ProjLib_NLPlate.mm`, which backs fifteen. So this 
 
 A symbol that resolves to no definition is reported rather than dropped, and the shipped run
 reports **0**. That zero is the comment stripper's doing and is the reason it exists. Measured
-on 2026-08-22 with the stripper switched off, the run reported **two**: `OCCT` and the name of a
+on 2026-08-21 with the stripper switched off, the run reported **two**: `OCCT` and the name of a
 private repository, both prose inside `///` text.
 
 An earlier draft said three, adding `OCCTFacesAreAdjacent`, and that was wrong for an
