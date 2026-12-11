@@ -21,6 +21,14 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### The LTS preview v4.0.1-lts.1 pins the vanilla kernel (release/4.0.1-lts.1, #3545)
+
+A pre-release of the LTS flavour, tagged from the `release/4.0.1-lts.1` branch and not merged to `main`. The API is that of `v4.0.1`; the only differences are the two kernel pins, one gate self-test fixture and the docs. `Package.swift` pins the `kernel-8.0.2` pre-release (OCCT `V8_0_2` exactly as Open Cascade tagged it, no carried patch) and `Scripts/wasm-kernel-pin.txt` pins its wasm counterpart (`V8_0_2` plus only the 11 WASI port patches). `Kernel.flavour` is `.vanilla` and the kernel holds 9 of the 60 ledger fixes.
+
+It replaces `v4.0.0-lts.1`, which no longer resolves: its kernel carried the build machine's path and was deleted (#3577). The `kernel-8.0.2` assets are now a rebuild without that path, and the wasm tarball is packaged with a neutral owner.
+
+It makes no ThreadSanitizer-clean claim, is not safe for untrusted BREP, STEP or OCAF input, has no crash-guard promise, does not reinstate the bridge guards retired at earlier repins (#3533, #3503, #1030, #603), and has not had its full test suite run. Consumers pin it exactly (`exact: "4.0.1-lts.1"`). The hardened kernel remains the default and is what `v4.0.1` ships. See [`reference/Kernel.md`](reference/Kernel.md).
+
 ## v4.0.1
 
 ### Earlier release assets are deleted, and the account name is out of the tree and the archives (#3577)

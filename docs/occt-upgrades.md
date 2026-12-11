@@ -141,9 +141,11 @@ expectation moves against both kernels.
 ### Kernel flavours
 
 Decided 2026-11-24. The hardened carry kernel shipped with v4.0.0 (#3535), the vanilla kernel is
-published as `kernel-8.0.2` (#3544), and the fix ledger exists (#3543). What is **not** decided is how
-a consumer selects the vanilla kernel after v4.0.0: the `UpstreamKernel` trait is #3545, open and
-parked. This table is the contract skeleton, written by hand until it is generated from the ledger.
+published as `kernel-8.0.2` (#3544), and the fix ledger exists (#3543). `v4.0.1-lts.1` is a
+pre-release preview of the vanilla flavour (see [`reference/Kernel.md`](reference/Kernel.md)). What
+is **not** decided is how a consumer selects the vanilla kernel after v4.0.0: the `UpstreamKernel`
+trait is #3545, open and parked. This table is the contract skeleton, written by hand until it is
+generated from the ledger.
 
 | Flavour | Kernel | Selected |
 |---|---|---|
