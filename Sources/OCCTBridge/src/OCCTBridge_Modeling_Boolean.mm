@@ -705,7 +705,7 @@ struct OCCTUnifySameDomain
 
 struct OCCTFilletBuilder
 {
-  BRepFilletAPI_MakeFillet fillet;
+  OCCTBlendMaker<BRepFilletAPI_MakeFillet> fillet;
 
   OCCTFilletBuilder(const TopoDS_Shape& s)
       : fillet(s)
@@ -715,7 +715,7 @@ struct OCCTFilletBuilder
 
 struct OCCTChamferBuilder
 {
-  BRepFilletAPI_MakeChamfer chamfer;
+  OCCTBlendMaker<BRepFilletAPI_MakeChamfer> chamfer;
 
   OCCTChamferBuilder(const TopoDS_Shape& s)
       : chamfer(s)
@@ -1175,7 +1175,8 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromFilletEdges(OCCTShapeRef   shape,
     return nullptr;
   try
   {
-    std::unique_ptr<BRepFilletAPI_MakeFillet> op(new BRepFilletAPI_MakeFillet(shape->shape));
+    std::unique_ptr<OCCTBlendMaker<BRepFilletAPI_MakeFillet>> op(
+      new OCCTBlendMaker<BRepFilletAPI_MakeFillet>(shape->shape));
     if (!occtFilletAddEdges(
           *op,
           shape->shape,
@@ -1223,8 +1224,9 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromFilletEdgeVariable(OCCTShapeRef  shape
     int32_t idx = edgeIndex + 1;
     if (idx < 1 || idx > edgeMap.Extent())
       return nullptr;
-    TopoDS_Edge                               edge = TopoDS::Edge(edgeMap(idx));
-    std::unique_ptr<BRepFilletAPI_MakeFillet> op(new BRepFilletAPI_MakeFillet(shape->shape));
+    TopoDS_Edge                                               edge = TopoDS::Edge(edgeMap(idx));
+    std::unique_ptr<OCCTBlendMaker<BRepFilletAPI_MakeFillet>> op(
+      new OCCTBlendMaker<BRepFilletAPI_MakeFillet>(shape->shape));
     // #612: the same one-call overload OCCTShapeFilletEdgesLinear uses, replacing Add(edge)
     // plus a two-point array written to SetRadius(radii, 1, 1). That literal 1 was in fact
     // safe here, a single added edge always lands at index 1 of its contour's spine, measured
@@ -1263,7 +1265,8 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromChamferEdges(OCCTShapeRef   shape,
     return nullptr;
   try
   {
-    std::unique_ptr<BRepFilletAPI_MakeChamfer> op(new BRepFilletAPI_MakeChamfer(shape->shape));
+    std::unique_ptr<OCCTBlendMaker<BRepFilletAPI_MakeChamfer>> op(
+      new OCCTBlendMaker<BRepFilletAPI_MakeChamfer>(shape->shape));
     // #568: the chamfer counterpart of occtFilletAddEdges, which the fillet sibling two
     // functions up already shares. Same builder shape, same contract: an edge index naming no
     // edge of this shape rejects the call rather than chamfering the rest. It cannot use that

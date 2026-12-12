@@ -2519,6 +2519,9 @@ public func filletedWithFullHistory(radius: Double, edges: [Int])
 - **Returns:** Result shape and history, or nil on failure, an empty edge list, or a non-positive
   radius (#489).
 - **OCCT:** `BRepFilletAPI_MakeFillet` (via `OCCTShapeHistoryFromFilletEdges`).
+- **`isDeleted`:** true for a face, edge or vertex that is not in the result and that nothing
+  replaces. A filleted edge is deleted, with its fillet face in `generated`; an edge or vertex the
+  fillet leaves alone is not.
 - **Finding a declined edge (#639):** an edge OCCT declines to fillet is skipped, not rejected. To
   find which requested edges those were, check `!history.record(of: edge).isDeleted &&
   history.record(of: edge).generated.isEmpty` for each one. An edge that WAS filleted is always
@@ -2571,6 +2574,9 @@ public func chamferedWithFullHistory(distance: Double, edges: [Int])
   - `edges`: 0-based edge indices to chamfer.
 - **Returns:** Result shape and history, or nil on failure or empty edge list.
 - **OCCT:** `BRepFilletAPI_MakeChamfer` (via `OCCTShapeHistoryFromChamferEdges`).
+- **`isDeleted`:** true for a face, edge or vertex that is not in the result and that nothing
+  replaces. A chamfered edge is deleted, with its chamfer face in `generated`; an edge or vertex the
+  chamfer leaves alone is not.
 - **Note:** an index naming no edge of this shape fails the whole call rather than being skipped
   (#568), matching `filletedWithFullHistory(radius:edges:)` (#520).
 - **Example:**

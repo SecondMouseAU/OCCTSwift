@@ -55,9 +55,9 @@ struct ChamferBuilderHistoryTests {
     }
 
     // An edge that shares no vertex with the chamfered edge survives in the result untouched, so
-    // it must not read as deleted. It does: `IsDeleted` only knows faces, and answers true for
-    // every surviving edge and vertex (#3347, OCCT#1036).
-    @Test("An untouched edge is not reported deleted (#3347)")
+    // it must not read as deleted. OCCT's own `IsDeleted` only knows faces and says it is
+    // (OCCT#1036); the bridge answers from the result.
+    @Test("An untouched edge is not reported deleted")
     func chamferSurvivingEdgeIsNotDeleted() throws {
         let box = try #require(Shape.box(width: 10, height: 10, depth: 10))
         let edges = box.edges()
@@ -82,9 +82,7 @@ struct ChamferBuilderHistoryTests {
         // It was not touched, so nothing was generated or modified from it either.
         #expect(builder.generated(from: distantShape).isEmpty)
         #expect(builder.modified(from: distantShape).isEmpty)
-        withKnownIssue("#3347: IsDeleted answers true for an edge that survives unchanged") {
-            #expect(!builder.isDeleted(distantShape))
-        }
+        #expect(!builder.isDeleted(distantShape))
     }
 
     // `ChamferMode` selects how the single distance is read. Classic takes it as the leg of the

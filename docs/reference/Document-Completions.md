@@ -1998,8 +1998,11 @@ Check whether an input shape was deleted by the fillet operation (call after `bu
 public func isDeleted(_ shape: Shape) -> Bool
 ```
 
-- **Returns:** `true` if the shape no longer exists in the result.
-- **OCCT:** `BRepFilletAPI_MakeFillet::IsDeleted`.
+- **Returns:** `true` if the face, edge or vertex is not in the result and `modified(from:)` has
+  nothing for it. A filleted edge is deleted even though it generates the fillet face.
+- **OCCT:** `BRepFilletAPI_MakeFillet`. Its own `IsDeleted` knows faces only
+  ([OCCT#1036](https://github.com/Open-Cascade-SAS/OCCT/issues/1036)), so the bridge answers from
+  the result.
 - **Example:**
   ```swift
   if fillet.isDeleted(smallEdge) { print("edge was consumed") }
@@ -2055,8 +2058,11 @@ Check whether an input shape was deleted by the chamfer operation.
 public func isDeleted(_ shape: Shape) -> Bool
 ```
 
-- **Returns:** `true` if deleted.
-- **OCCT:** `BRepFilletAPI_MakeChamfer::IsDeleted`.
+- **Returns:** `true` if the face, edge or vertex is not in the result and `modified(from:)` has
+  nothing for it. A chamfered edge is deleted even though it generates the chamfer face.
+- **OCCT:** `BRepFilletAPI_MakeChamfer`. Its own `IsDeleted` knows faces only
+  ([OCCT#1036](https://github.com/Open-Cascade-SAS/OCCT/issues/1036)), so the bridge answers from
+  the result.
 - **Example:**
   ```swift
   chamfer.isDeleted(myEdge)

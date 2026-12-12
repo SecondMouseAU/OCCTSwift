@@ -487,7 +487,7 @@ struct OCCTUnifySameDomain
 
 struct OCCTFilletBuilder
 {
-  BRepFilletAPI_MakeFillet fillet;
+  OCCTBlendMaker<BRepFilletAPI_MakeFillet> fillet;
 
   OCCTFilletBuilder(const TopoDS_Shape& s)
       : fillet(s)
@@ -497,7 +497,7 @@ struct OCCTFilletBuilder
 
 struct OCCTChamferBuilder
 {
-  BRepFilletAPI_MakeChamfer chamfer;
+  OCCTBlendMaker<BRepFilletAPI_MakeChamfer> chamfer;
 
   OCCTChamferBuilder(const TopoDS_Shape& s)
       : chamfer(s)
