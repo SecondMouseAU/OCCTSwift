@@ -21,6 +21,10 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### Fillet and chamfer history no longer report surviving edges and vertices as deleted (#3575, #3347)
+
+`isDeleted` from `filletedWithFullHistory`, `chamferedWithFullHistory`, `FilletBuilder` and `ChamferBuilder`, and `BRepGraph.historyIsDeleted` after absorbing such a history, is now true only for a sub-shape that is not in the result and that nothing replaces. OCCT's own answer knows faces only ([OCCT#1036](https://github.com/Open-Cascade-SAS/OCCT/issues/1036)), so every edge and vertex used to read as deleted. A chamfered edge that is split into nothing, which used to read as not deleted, now reads as deleted.
+
 ### `Document.referenceArray(tag:)` no longer crashes on a loaded array with an unset slot (#3582)
 
 A loaded reference array can have a slot with no reference in it, because OCCT does not save one: an XML document opens without a warning and leaves its last slots unset, and a binary one opens with a warning. Reading such an array ended the process with a segmentation fault. `referenceArray(tag:)` now answers `nil` for it.
