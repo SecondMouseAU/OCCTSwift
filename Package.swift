@@ -788,7 +788,7 @@ let occtTarget: Target =
 // prebuilt binaryTarget instead: local Libraries/OCCTBridge.xcframework (built via
 // Scripts/build-occtbridge.sh) if present, else the matching release asset. Prebuilt only covers the
 // same core slices as OCCT.xcframework (macOS, iOS device, iOS simulator, see Scripts/build-occt.sh);
-// visionOS/tvOS consumers must leave the env var unset (source build) or rebuild the prebuilt locally
+// visionOS consumers must leave the env var unset (source build) or rebuild the prebuilt locally
 // with BUILD_ALL_PLATFORMS=1.
 // DISABLED FOR THE v2.0.0 LINE. The prebuilt path is switched off here rather than deleted: nearly
 // every issue in the 2.0.0 queue edits Sources/OCCTBridge/src/*.mm, and a prebuilt binary that
@@ -944,12 +944,6 @@ let occtBridgeTarget: Target =
                     .headerSearchPath(
                         "../../Libraries/OCCT.xcframework/xros-arm64-simulator/Headers",
                         .when(platforms: [.visionOS])),
-                    .headerSearchPath(
-                        "../../Libraries/OCCT.xcframework/tvos-arm64/Headers",
-                        .when(platforms: [.tvOS])),
-                    .headerSearchPath(
-                        "../../Libraries/OCCT.xcframework/tvos-arm64-simulator/Headers",
-                        .when(platforms: [.tvOS])),
                     .define("OCCT_AVAILABLE", to: "1"),
                     // OCCT 8.0 deprecates its own legacy spellings (Standard_True/Standard_Real,
                     // TopTools_* map/list typedefs, TColStd_Array1Of*, …) in favour of native C++ types
@@ -1134,7 +1128,6 @@ let package = Package(
         .iOS(.v15),
         .macOS(.v12),
         .visionOS(.v1),
-        .tvOS(.v15),
     ],
     products: [
         .library(

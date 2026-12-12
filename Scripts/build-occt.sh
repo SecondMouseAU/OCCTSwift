@@ -131,9 +131,9 @@ esac
 JOBS=$(sysctl -n hw.ncpu)
 
 # Slice selection. The shipped xcframework defaults to the core slices the ecosystem actually
-# builds against, macOS, iOS device, iOS simulator. visionOS / tvOS slices are NOT built by
-# default (they ~doubled the artifact and nobody ships against them yet). Set BUILD_ALL_PLATFORMS=1
-# to build the full 7-slice set if you need to target those platforms.
+# builds against, macOS, iOS device, iOS simulator. The visionOS slices are NOT built by default
+# (they make the artifact larger and nobody ships against them yet). Set BUILD_ALL_PLATFORMS=1 to
+# add them if you need to target visionOS.
 BUILD_ALL_PLATFORMS="${BUILD_ALL_PLATFORMS:-0}"
 
 # SDK paths
@@ -142,8 +142,6 @@ SIM_SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 MACOS_SDK=$(xcrun --sdk macosx --show-sdk-path)
 XROS_SDK=$(xcrun --sdk xros --show-sdk-path)
 XRSIM_SDK=$(xcrun --sdk xrsimulator --show-sdk-path)
-TVOS_SDK=$(xcrun --sdk appletvos --show-sdk-path)
-TVSIM_SDK=$(xcrun --sdk appletvsimulator --show-sdk-path)
 
 # Compiler
 CC=$(xcrun --find clang)
@@ -160,8 +158,6 @@ echo "Simulator SDK: $SIM_SDK"
 echo "macOS SDK: $MACOS_SDK"
 echo "visionOS SDK: $XROS_SDK"
 echo "visionOS Simulator SDK: $XRSIM_SDK"
-echo "tvOS SDK: $TVOS_SDK"
-echo "tvOS Simulator SDK: $TVSIM_SDK"
 echo ""
 
 # rapidjson is the only third-party product this build enables, and cmake fails configure outright
@@ -266,7 +262,10 @@ fi
 # install prefixes every run so only the current version's headers are staged. (Build dirs are already
 # rm -rf'd per platform below.)
 rm -rf occt-install-ios occt-install-sim occt-install-macos \
-       occt-install-xros occt-install-xrsim occt-install-tvos occt-install-tvsim
+       occt-install-xros occt-install-xrsim
+# Output an earlier version of this script left for slices it no longer builds. A leftover combined
+# library would otherwise be read by require_no_build_paths below.
+rm -rf occt-build-tv* occt-install-tv* libOCCT-tv*.a
 
 # --------------------
 # Common CMake options (minimal build for modeling + export)
@@ -411,7 +410,7 @@ cd ..
 require_toolkits "occt-install-macos" "macOS"
 
 # --------------------
-# visionOS / tvOS slices, only when BUILD_ALL_PLATFORMS=1 (see top of script).
+# visionOS slices, only when BUILD_ALL_PLATFORMS=1 (see top of script).
 # --------------------
 if [ "$BUILD_ALL_PLATFORMS" = "1" ]; then
 
@@ -483,74 +482,6 @@ cmake --build . --parallel "$JOBS" || true
 cmake --install . || true
 cd ..
 
-# --------------------
-# Build for tvOS Device
-# --------------------
-
-echo ""
-echo ">>> Building for tvOS (arm64)..."
-rm -rf occt-build-tvos
-mkdir -p occt-build-tvos
-cd occt-build-tvos
-
-TVOS_FLAGS="-arch arm64 -isysroot $TVOS_SDK $FILE_PREFIX_MAP"
-
-cmake ../occt-src \
-    -G "Unix Makefiles" \
-    "${CMAKE_COMMON_OPTS[@]}" \
-    -DCMAKE_SYSTEM_NAME=tvOS \
-    -DCMAKE_OSX_SYSROOT="$TVOS_SDK" \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-    -DCMAKE_C_COMPILER="$CC" \
-    -DCMAKE_CXX_COMPILER="$CXX" \
-    -DCMAKE_C_FLAGS="$TVOS_FLAGS" \
-    -DCMAKE_CXX_FLAGS="$TVOS_FLAGS" \
-    -DCMAKE_C_COMPILER_WORKS=TRUE \
-    -DCMAKE_CXX_COMPILER_WORKS=TRUE \
-    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-    -DCMAKE_SIZEOF_VOID_P=8 \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=../occt-install-tvos || true
-
-cmake --build . --parallel "$JOBS" || true
-cmake --install . || true
-cd ..
-
-# --------------------
-# Build for tvOS Simulator
-# --------------------
-
-echo ""
-echo ">>> Building for tvOS Simulator (arm64)..."
-rm -rf occt-build-tvsim
-mkdir -p occt-build-tvsim
-cd occt-build-tvsim
-
-TVSIM_FLAGS="-arch arm64 -isysroot $TVSIM_SDK $FILE_PREFIX_MAP"
-
-cmake ../occt-src \
-    -G "Unix Makefiles" \
-    "${CMAKE_COMMON_OPTS[@]}" \
-    -DCMAKE_SYSTEM_NAME=tvOS \
-    -DCMAKE_OSX_SYSROOT="$TVSIM_SDK" \
-    -DCMAKE_OSX_ARCHITECTURES=arm64 \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
-    -DCMAKE_C_COMPILER="$CC" \
-    -DCMAKE_CXX_COMPILER="$CXX" \
-    -DCMAKE_C_FLAGS="$TVSIM_FLAGS" \
-    -DCMAKE_CXX_FLAGS="$TVSIM_FLAGS" \
-    -DCMAKE_C_COMPILER_WORKS=TRUE \
-    -DCMAKE_CXX_COMPILER_WORKS=TRUE \
-    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
-    -DCMAKE_SIZEOF_VOID_P=8 \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=../occt-install-tvsim || true
-
-cmake --build . --parallel "$JOBS" || true
-cmake --install . || true
-cd ..
-
 fi  # BUILD_ALL_PLATFORMS
 
 # --------------------
@@ -576,21 +507,15 @@ libtool -static -o libOCCT-xros.a $(find occt-install-xros -name "*.a" 2>/dev/nu
 
 libtool -static -o libOCCT-xrsim.a occt-install-xrsim/lib/*.a 2>/dev/null || \
 libtool -static -o libOCCT-xrsim.a $(find occt-install-xrsim -name "*.a" 2>/dev/null) || true
-
-libtool -static -o libOCCT-tvos.a occt-install-tvos/lib/*.a 2>/dev/null || \
-libtool -static -o libOCCT-tvos.a $(find occt-install-tvos -name "*.a" 2>/dev/null) || true
-
-libtool -static -o libOCCT-tvsim.a occt-install-tvsim/lib/*.a 2>/dev/null || \
-libtool -static -o libOCCT-tvsim.a $(find occt-install-tvsim -name "*.a" 2>/dev/null) || true
 else
-# Slim build: drop any stale visionOS/tvOS artifacts from a previous full build so the
+# Slim build: drop any stale visionOS artifacts from a previous full build so the
 # create-xcframework `-s` guards don't pick them up.
-rm -f libOCCT-xros.a libOCCT-xrsim.a libOCCT-tvos.a libOCCT-tvsim.a
-rm -rf occt-install-xros occt-install-xrsim occt-install-tvos occt-install-tvsim
-rm -rf occt-build-xros occt-build-xrsim occt-build-tvos occt-build-tvsim
+rm -f libOCCT-xros.a libOCCT-xrsim.a
+rm -rf occt-install-xros occt-install-xrsim
+rm -rf occt-build-xros occt-build-xrsim
 fi
 
-# What ships is checked once more, including the optional visionOS and tvOS slices that have no
+# What ships is checked once more, including the optional visionOS slices that have no
 # toolkit post-condition of their own (#3577).
 require_no_build_paths libOCCT-*.a
 
@@ -631,7 +556,7 @@ echo ">>> Creating XCFramework..."
 
 rm -rf OCCT.xcframework
 
-# Conditionally include each platform slice, visionOS / tvOS may have failed to build
+# Conditionally include each platform slice, visionOS may have failed to build
 # (e.g. missing OCCT patches for new SDKs); xcframework will skip absent / empty libs.
 XCFW_ARGS=(
     -library libOCCT-ios.a -headers occt-headers
@@ -640,8 +565,6 @@ XCFW_ARGS=(
 )
 [ -s libOCCT-xros.a ]  && XCFW_ARGS+=(-library libOCCT-xros.a  -headers occt-headers)
 [ -s libOCCT-xrsim.a ] && XCFW_ARGS+=(-library libOCCT-xrsim.a -headers occt-headers)
-[ -s libOCCT-tvos.a ]  && XCFW_ARGS+=(-library libOCCT-tvos.a  -headers occt-headers)
-[ -s libOCCT-tvsim.a ] && XCFW_ARGS+=(-library libOCCT-tvsim.a -headers occt-headers)
 
 xcodebuild -create-xcframework "${XCFW_ARGS[@]}" -output OCCT.xcframework
 
@@ -652,7 +575,7 @@ xcodebuild -create-xcframework "${XCFW_ARGS[@]}" -output OCCT.xcframework
 echo ""
 echo ">>> Cleaning up temporary files..."
 
-rm -f libOCCT-ios.a libOCCT-sim.a libOCCT-macos.a libOCCT-xros.a libOCCT-xrsim.a libOCCT-tvos.a libOCCT-tvsim.a
+rm -f libOCCT-ios.a libOCCT-sim.a libOCCT-macos.a libOCCT-xros.a libOCCT-xrsim.a
 rm -rf occt-headers
 
 # Optionally remove build directories (uncomment to save space)

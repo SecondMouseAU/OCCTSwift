@@ -36,7 +36,7 @@ fi
 
 # Same slice-selection convention as build-occt.sh: core slices (macOS, iOS
 # device, iOS simulator) by default; BUILD_ALL_PLATFORMS=1 also builds
-# visionOS / tvOS if OCCT.xcframework has those slices' headers.
+# visionOS if OCCT.xcframework has those slices' headers.
 BUILD_ALL_PLATFORMS="${BUILD_ALL_PLATFORMS:-0}"
 
 CC=$(xcrun --find clang)
@@ -47,8 +47,6 @@ IOS_SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 SIM_SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
 XROS_SDK=$(xcrun --sdk xros --show-sdk-path 2>/dev/null || true)
 XRSIM_SDK=$(xcrun --sdk xrsimulator --show-sdk-path 2>/dev/null || true)
-TVOS_SDK=$(xcrun --sdk appletvos --show-sdk-path 2>/dev/null || true)
-TVSIM_SDK=$(xcrun --sdk appletvsimulator --show-sdk-path 2>/dev/null || true)
 
 echo "========================================"
 echo "Building OCCTBridge.xcframework"
@@ -72,8 +70,6 @@ if [ "$BUILD_ALL_PLATFORMS" = "1" ]; then
     SLICES+=(
         "xros-arm64|arm64-apple-xros1.0|$XROS_SDK|libOCCTBridge-xros.a"
         "xros-arm64-simulator|arm64-apple-xros1.0-simulator|$XRSIM_SDK|libOCCTBridge-xrsim.a"
-        "tvos-arm64|arm64-apple-tvos15.0|$TVOS_SDK|libOCCTBridge-tvos.a"
-        "tvos-arm64-simulator|arm64-apple-tvos15.0-simulator|$TVSIM_SDK|libOCCTBridge-tvsim.a"
     )
 fi
 

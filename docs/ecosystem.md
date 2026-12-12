@@ -59,7 +59,7 @@ This page exists so you don't have to guess which dep to add.
 │  │ Swift wrapper for OCCT, shapes, curves, surfaces, OCAF,        │   │
 │  │ BRepGraph, drawing/projection, ML-friendly samplers.            │   │
 │  │ Bundles a pre-built OCCT 8.0.0 GA xcframework (arm64,           │   │
-│  │ macOS / iOS / visionOS / tvOS).                                 │   │
+│  │ macOS / iOS / visionOS).                                        │   │
 │  └─────────────────────────────────────────────────────────────────┘   │
 └────────────────────────────────────────────────────────────────────────┘
 ```

@@ -124,12 +124,12 @@ one `#import` away from, and "you cannot do this from Objective-C" would have be
 ## Mac Catalyst
 
 There is no Mac Catalyst slice in `OCCT.xcframework`, so a Catalyst destination fails at build
-planning with `no library for this platform was found in OCCT.xcframework`. visionOS and tvOS are
-also absent from the shipped xcframework, but they differ in the one way that matters:
-`Scripts/build-occt.sh` can produce slices for them under `BUILD_ALL_PLATFORMS=1`, and it has no
-Catalyst target at all, so Catalyst has no local-rebuild route. Neither was measured here; the
-reproducer's own transcript shows those two destinations failing earlier still, for want of the
-platform being installed on the measuring machine.
+planning with `no library for this platform was found in OCCT.xcframework`. visionOS is also absent
+from the shipped xcframework, but it differs in the one way that matters: `Scripts/build-occt.sh` can
+produce slices for it under `BUILD_ALL_PLATFORMS=1`, and it has no Catalyst target at all, so
+Catalyst has no local-rebuild route. visionOS was not measured here; the reproducer's own transcript
+shows that destination failing earlier still, for want of the platform being installed on the
+measuring machine.
 Plain macOS and iOS are unaffected. See the platform table in
 [README](https://github.com/SecondMouseAU/OCCTSwift#supported-platforms).
 
