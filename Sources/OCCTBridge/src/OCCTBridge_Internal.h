@@ -59,7 +59,11 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstring>
+#include <functional>
+#include <memory>
 #include <mutex>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -129,6 +133,8 @@
 #include <gp_Trsf.hxx>
 #include <TopoDS.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
+#include <NCollection_DataMap.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
 #include <GProp_GProps.hxx>
 #include <Standard_Failure.hxx>
 #include <TopTools_ListOfShape.hxx>
@@ -2996,6 +3002,182 @@ public:
 private:
   TopoDS_Shape               myMappedResult;
   TopTools_IndexedMapOfShape myResultShapes;
+};
+
+// === #3588: a maker that has run is never changed, reset or built again ===
+//
+// Measured on the pinned kernel, Scripts/repro/3588/. A second Build() on a
+// BRepFilletAPI_MakeFillet or MakeChamfer segfaults with 9 or more edges of a box and returns the
+// input shape with fewer, and a radius changed between the two is ignored. A build appends corner
+// stripes with no spine, so a contour added afterwards is invisible and Remove() of an edge in no
+// contour reads a null spine. Reset() segfaults after ResetContour(). So the builders record every
+// call that changes a maker, and make a new maker from the record whenever the one they hold has
+// run a build or a simulation.
+template <class TheMaker>
+class OCCTBlendBuilderState
+{
+public:
+  using Maker = OCCTBlendMaker<TheMaker>;
+
+  // A contour as it was last run: the maker to ask, and its index there.
+  struct Run
+  {
+    Maker& maker;
+    int    contour;
+  };
+
+  explicit OCCTBlendBuilderState(const TopoDS_Shape& theShape)
+      : myShape(theShape),
+        myConfig(newMaker(theShape))
+  {
+  }
+
+  // Holds the contours and settings as they are now.
+  Maker& config() const { return *myConfig; }
+
+  // Reports the result, the faults and the history: the maker that last built, or config() before
+  // any build and after reset().
+  Maker& report() const { return myBuilt ? *myBuilt : *myConfig; }
+
+  // What last ran contour `theContour` of config(), which must be in range, by a build or a
+  // simulation. Contours are matched by their first edge, since Remove() renumbers them. config()
+  // itself, which answers as never run, when nothing has run that contour.
+  Run lastRun(int theContour) const
+  {
+    const TopoDS_Edge anEdge = myConfig->Edge(theContour, 1);
+    if (const std::shared_ptr<Maker>* aMaker = myRuns.Seek(anEdge))
+    {
+      const int aContour = (*aMaker)->Contour(anEdge);
+      if (aContour > 0)
+        return {**aMaker, aContour};
+    }
+    return {*myConfig, theContour};
+  }
+
+  // Makes a call that changes a maker, and records it. A call that throws leaves no trace.
+  void change(std::function<void(Maker&)> theCall)
+  {
+    renew();
+    try
+    {
+      theCall(*myConfig);
+    }
+    catch (...)
+    {
+      myConfig = replay();
+      throw;
+    }
+    myCalls.push_back(std::move(theCall));
+  }
+
+  // Remove(), which forgets what ran the contour: one that is added again is a new contour.
+  void remove(const TopoDS_Edge& theEdge)
+  {
+    const int aContour = myConfig->Contour(theEdge);
+    if (aContour > 0)
+      myRuns.UnBind(myConfig->Edge(aContour, 1));
+    change([theEdge](Maker& aMaker) { aMaker.Remove(theEdge); });
+  }
+
+  // A maker that has never run, holding the recorded contours and settings, for the caller to
+  // Build.
+  Maker& build()
+  {
+    renew();
+    myRuns.Clear();
+    for (int i = 1; i <= myConfig->NbContours(); ++i)
+      myRuns.Bind(myConfig->Edge(i, 1), myConfig);
+    myBuilt     = myConfig;
+    myConfigRan = true;
+    return *myConfig;
+  }
+
+  // config(), for the caller to Simulate contour `theContour`, which must be in range. It keeps
+  // what it has already run.
+  Maker& simulate(int theContour)
+  {
+    myRuns.Bind(myConfig->Edge(theContour, 1), myConfig);
+    myConfigRan = true;
+    return *myConfig;
+  }
+
+  // Forgets every build and simulation. The contours and settings stay.
+  void reset()
+  {
+    renew();
+    myBuilt.reset();
+    myRuns.Clear();
+  }
+
+private:
+  static std::shared_ptr<Maker> newMaker(const TopoDS_Shape& theShape)
+  {
+    // #3137: ChFi3d_Builder's constructor leaves `hasresult` unset and only Compute() assigns it,
+    // so HasResult() on a maker never built reads whatever the storage held. Zero it first.
+    void* aStorage = ::operator new(sizeof(Maker));
+    memset(aStorage, 0, sizeof(Maker));
+    Maker* aMaker = nullptr;
+    try
+    {
+      aMaker = ::new (aStorage) Maker(theShape);
+    }
+    catch (...)
+    {
+      ::operator delete(aStorage);
+      throw;
+    }
+    return std::shared_ptr<Maker>(aMaker, [](Maker* theMaker) {
+      theMaker->~Maker();
+      ::operator delete(theMaker);
+    });
+  }
+
+  std::shared_ptr<Maker> replay() const
+  {
+    std::shared_ptr<Maker> aMaker = newMaker(myShape);
+    for (const auto& aCall : myCalls)
+      aCall(*aMaker);
+    return aMaker;
+  }
+
+  void renew()
+  {
+    if (!myConfigRan)
+      return;
+    myConfig    = replay();
+    myConfigRan = false;
+  }
+
+  TopoDS_Shape                             myShape;
+  std::vector<std::function<void(Maker&)>> myCalls;
+  std::shared_ptr<Maker>                   myConfig;
+  bool                                     myConfigRan = false; // myConfig has built or simulated
+  std::shared_ptr<Maker>                   myBuilt;             // ran the last Build()
+
+  // The maker that last built or simulated each contour, keyed by the contour's first edge.
+  NCollection_DataMap<TopoDS_Shape, std::shared_ptr<Maker>, TopTools_ShapeMapHasher> myRuns;
+};
+
+// The handles behind OCCTFilletBuilderRef and OCCTChamferBuilderRef. Here, in the one header every
+// bridge file includes, so that there is one definition of each.
+struct OCCTFilletBuilder
+{
+  OCCTBlendBuilderState<BRepFilletAPI_MakeFillet> state;
+
+  OCCTFilletBuilder(const TopoDS_Shape& s)
+      : state(s)
+  {
+  }
+};
+
+struct OCCTChamferBuilder
+{
+  OCCTBlendBuilderState<BRepFilletAPI_MakeChamfer> state;
+
+  OCCTChamferBuilder(const TopoDS_Shape& s)
+      : state(s)
+  {
+  }
 };
 
 // Add the edges named by `edgeIndices` (0-based, indexing `shape`'s own TopExp edge map) to

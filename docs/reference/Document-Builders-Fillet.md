@@ -897,6 +897,30 @@ print(builder.edgeCount(contour: 0))        // 0, not contour 1
 print(builder.edgeCount(contour: 2))        // 0
 ```
 
+**Building again.** Every `build()` runs on a new `BRepFilletAPI_MakeFillet`, made from the calls
+that have changed the builder, so building twice, building after `reset()`, and changing contours or
+radii between builds give what a new builder given the same calls would. OCCT's maker cannot be used
+twice: a second `Build()` returned the unfilleted input, or segfaulted when 9 to 12 edges of a box
+were filleted, and a radius changed after a build was ignored (#3588, `Scripts/repro/3588/`).
+
+The contour queries (`contourCount`, `radius(contour:)`, `contour(for:)` and the rest) describe the
+builder as it is now. `hasResult`, `badShape`, the faulty contours and vertices, `surfaceCount`,
+`generated(from:)`, `modified(from:)` and `isDeleted(_:)` describe the last `build()`, and
+`stripeStatus(contour:)`, `computedSurfaceCount(contour:)` and `simulatedSurfaceCount(contour:)` the
+contour's last `build()` or `simulate(contour:)`, until the next one or `reset()`.
+`getBounds`, `getLaw` and `setLaw` need a `build()` or `simulate(contour:)` since the last change.
+
+```swift
+let box = Shape.box(width: 20, height: 20, depth: 20)!
+let edge = box.edges()[0]
+let builder = FilletBuilder(shape: box)!
+builder.addEdge(edge, radius: 2)
+let first = builder.build()                    // the filleted box
+let again = builder.build()                    // the same solid
+builder.setRadius(3, contour: 1, edge: edge)
+let wider = builder.build()                    // the box filleted at radius 3
+```
+
 **Changing radii after a build.** A contour that holds a `build()` or a `simulate(contour:)` result
 refuses a radius change that OCCT would have to replay on the finished contour:
 `setRadius(_:contour:vertex:)`, `setTwoRadii(_:_:contour:edgeInContour:)`, and `addEdge(_:radius:)`
@@ -905,14 +929,13 @@ and `addEdge(_:radius1:radius2:)` for an edge that already belongs to such a con
 header names for changing a built fillet. A contour whose build was declined holds no result, and a
 radius can still be changed on it.
 
-`ChFiDS_FilSpine::SetRadius(UandR, IinC)` inserts the radius and then, when the spine is already
-split, replays the radius law on the spine's elementary spines: it reads the first of them through
-an iterator with no emptiness test. For an analytic blend (plane and plane, plane and cylinder, and
-so on) there are none once the contour is built or simulated, so the read was a null dereference and
-an uncatchable SIGSEGV with a valid contour and edge index (#3524, `Scripts/repro/3524/`). Neither
-`IsDone()` nor `build()` succeeding is the predicate: `simulate(contour:)` leaves `IsDone()` false
-and faults the same way, and so does contour 1 of a build that completed it and declined contour 2.
-`setRadius(_:contour:edge:)` clears the split first and is not affected.
+On a maker that has run, `ChFiDS_FilSpine::SetRadius(UandR, IinC)` replays the radius law on the
+spine's elementary spines and reads the first of them with no emptiness test. An analytic blend
+(plane and plane, plane and cylinder, and so on) has none, so the read was an uncatchable SIGSEGV
+with a valid contour and edge index (#3524, `Scripts/repro/3524/`). No call reaches a maker that has
+run since #3588, and the refusal stays as the builder's contract. A contour counts as holding a
+result after `simulate(contour:)` as well as after `build()`. `setRadius(_:contour:edge:)` is not
+refused: it applies to the next build.
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -990,6 +1013,8 @@ public func build() -> Shape?
 
 - **Returns:** The filleted solid, or `nil` if no edges have been added or all contours failed.
 - **Note:** Check `hasResult` first when a partial result is acceptable.
+- **Calling it again:** each call builds on a new maker (see above), so a second call returns the
+  same solid.
 - **OCCT:** `BRepFilletAPI_MakeFillet::Shape` (via `OCCTFilletBuilderBuild`).
 
 ---
@@ -1139,13 +1164,15 @@ public func removeEdge(_ edge: Edge) -> Bool
 
 ### `FilletBuilder.reset()`
 
-Reset all contours, clearing all registered edges.
+Forget every build and simulation. The edges, their radii and the settings stay.
 
 ```swift
 public func reset()
 ```
 
-- **OCCT:** `BRepFilletAPI_MakeFillet::Reset` (via `OCCTFilletBuilderReset`).
+- **OCCT:** none (via `OCCTFilletBuilderReset`). The next call runs on a new
+  `BRepFilletAPI_MakeFillet`; OCCT's `Reset()` is not used, since it segfaults after
+  `ResetContour` (#3588).
 
 ---
 
@@ -1246,6 +1273,13 @@ public func build() -> Shape?
 ```
 
 - **Returns:** The chamfered solid, or `nil` on failure.
+- **Calling it again:** each call builds on a new `BRepFilletAPI_MakeChamfer`, made from the calls
+  that have changed the builder, so building twice, building after `reset()`, and changing contours
+  or distances between builds give what a new builder would. OCCT's maker cannot be used twice: a
+  second `Build()` returned the input or segfaulted (#3588, `Scripts/repro/3588/`).
+  `generated(from:)`, `modified(from:)` and `isDeleted(_:)` describe the last `build()`, and
+  `simulatedSurfaceCount(contour:)` the contour's last `build()` or `simulate(contour:)`, until the
+  next one or `reset()`.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Shape` (via `OCCTChamferBuilderBuild`).
 
 ---
@@ -1433,13 +1467,14 @@ public func removeEdge(_ edge: Edge) -> Bool
 
 ### `ChamferBuilder.reset()`
 
-Reset all contours, canceling the effects of a previous build.
+Forget every build and simulation. The edges, their distances and the settings stay.
 
 ```swift
 public func reset()
 ```
 
-- **OCCT:** `BRepFilletAPI_MakeChamfer::Reset` (via `OCCTChamferBuilderReset`).
+- **OCCT:** none (via `OCCTChamferBuilderReset`). The next call runs on a new
+  `BRepFilletAPI_MakeChamfer`.
 
 ---
 
@@ -1793,8 +1828,8 @@ Number of computed fillet surfaces for a contour (1-based, `1...contourCount`).
 public func computedSurfaceCount(contour: Int) -> Int
 ```
 
-Answers `0` for a contour that does not exist. OCCT already refused the index here; only the
-conversion to a C integer is new (#3518).
+Answers `0` for a contour that does not exist (#3518). It reads the contour's last `build()` or
+`simulate(contour:)`, and answers `0` if there has been none since `reset()`.
 
 - **OCCT:** `BRepFilletAPI_MakeFillet::NbComputedSurfaces` (via `OCCTFilletBuilderNbComputedSurfaces`).
 
@@ -1811,6 +1846,8 @@ public func stripeStatus(contour: Int) -> Int
 
 - **Returns:** `0` = no error; other values correspond to `ChFiDS_ErrorStatus` enumerators; `-1`
   for a contour that does not exist.
+- **Which run:** the contour's last `build()` or `simulate(contour:)`, until the next one or
+  `reset()`.
 
 OCCT walks its stripe list for the index and dereferences the stripe whether or not it found one,
 so any index outside the range faulted the process before #3518.
@@ -2192,7 +2229,8 @@ Answers `0` while the contour holds no surface data: the builder was never built
 counts them, so read `stripeStatus(contour:)` first (see `simulate(contour:)`). OCCT
 reads this count from a sequence that only `build()` or `simulate(contour:)` creates for a contour,
 and reading it before either had run, or after a reset, used to fault the process uncatchably
-(#3519). A contour that `build()` has run on keeps the surface count that build left.
+(#3519). A contour keeps the count of its last `build()` or `simulate(contour:)` until the next one
+or `reset()`.
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!

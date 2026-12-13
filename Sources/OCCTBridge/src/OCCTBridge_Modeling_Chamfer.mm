@@ -483,26 +483,6 @@ struct OCCTUnifySameDomain
   BRepBuilderAPI_Copy copier;
 };
 
-struct OCCTFilletBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeFillet> fillet;
-
-  OCCTFilletBuilder(const TopoDS_Shape& s)
-      : fillet(s)
-  {
-  }
-};
-
-struct OCCTChamferBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeChamfer> chamfer;
-
-  OCCTChamferBuilder(const TopoDS_Shape& s)
-      : chamfer(s)
-  {
-  }
-};
-
 // #794: shared helper for ChamferBuilder history queries (Generated/Modified)
 static int32_t occtChamferBuilderHistoryQuery(
   OCCTChamferBuilderRef builder,
@@ -515,7 +495,7 @@ static int32_t occtChamferBuilderHistoryQuery(
   *outShapes = nullptr;
   try
   {
-    const TopTools_ListOfShape& list  = (builder->chamfer.*query)(shape->shape);
+    const TopTools_ListOfShape& list  = (builder->state.report().*query)(shape->shape);
     int32_t                     count = static_cast<int32_t>(list.Size());
     if (count == 0)
       return 0;
@@ -952,7 +932,7 @@ bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef builder, OCCTEdgeRef edge, 
     return false;
   try
   {
-    builder->chamfer.Add(dist, edge->edge);
+    builder->state.change([anEdge = edge->edge, dist](auto& aMaker) { aMaker.Add(dist, anEdge); });
     return true;
   }
   catch (...)
@@ -972,7 +952,9 @@ bool OCCTChamferBuilderAddEdgeTwoDists(OCCTChamferBuilderRef builder,
     return false;
   try
   {
-    builder->chamfer.Add(d1, d2, edge->edge, face->face);
+    builder->state.change([anEdge = edge->edge, aFace = face->face, d1, d2](auto& aMaker) {
+      aMaker.Add(d1, d2, anEdge, aFace);
+    });
     return true;
   }
   catch (...)
@@ -992,7 +974,9 @@ bool OCCTChamferBuilderAddEdgeDistAngle(OCCTChamferBuilderRef builder,
     return false;
   try
   {
-    builder->chamfer.AddDA(dist, angle, edge->edge, face->face);
+    builder->state.change([anEdge = edge->edge, aFace = face->face, dist, angle](auto& aMaker) {
+      aMaker.AddDA(dist, angle, anEdge, aFace);
+    });
     return true;
   }
   catch (...)
@@ -1008,12 +992,14 @@ OCCTShapeRef OCCTChamferBuilderBuild(OCCTChamferBuilderRef builder)
     return nullptr;
   try
   {
-    builder->chamfer.Build();
-    if (!builder->chamfer.IsDone())
+    // #3588: a maker that has never run, so a second build answers what a first one would.
+    auto& aMaker = builder->state.build();
+    aMaker.Build();
+    if (!aMaker.IsDone())
       return nullptr;
-    if (!occtBlendResultIsValid(builder->chamfer.Shape())) // #3200
+    if (!occtBlendResultIsValid(aMaker.Shape())) // #3200
       return nullptr;
-    return new OCCTShape(builder->chamfer.Shape());
+    return new OCCTShape(aMaker.Shape());
   }
   catch (...)
   {
@@ -1028,7 +1014,7 @@ int32_t OCCTChamferBuilderNbContours(OCCTChamferBuilderRef builder)
     return 0;
   try
   {
-    return builder->chamfer.NbContours();
+    return builder->state.config().NbContours();
   }
   catch (...)
   {
@@ -1045,9 +1031,9 @@ bool OCCTChamferBuilderIsDistAngle(OCCTChamferBuilderRef builder, int32_t contou
   {
     // #3523: IsDistanceAngle(IC) reads Value(IC) with no test of either end (see
     // occtBlendContourInRange). false is this function's refusal.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->chamfer.IsDistanceAngle(contourIndex);
+    return builder->state.config().IsDistanceAngle(contourIndex);
   }
   catch (...)
   {
@@ -1064,9 +1050,9 @@ int32_t OCCTChamferBuilderNbEdges(OCCTChamferBuilderRef builder, int32_t contour
   {
     // #3523: NbEdges(I) walks the stripe list with no range test; the header documents 0 for an
     // index outside the table of contours, and that is the refusal.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return 0;
-    return builder->chamfer.NbEdges(contourIndex);
+    return builder->state.config().NbEdges(contourIndex);
   }
   catch (...)
   {
@@ -1083,12 +1069,12 @@ void OCCTChamferBuilderGetDist(OCCTChamferBuilderRef builder, int32_t contourInd
   {
     // #3523: GetDist(IC) reads Value(IC) unchecked. -1 is the sentinel the catch below, and the
     // header for Dists, give for an index outside the table of contours.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
     {
       *dist = -1.0;
       return;
     }
-    builder->chamfer.GetDist(contourIndex, *dist);
+    builder->state.config().GetDist(contourIndex, *dist);
   }
   catch (...)
   {
@@ -1107,13 +1093,13 @@ void OCCTChamferBuilderGetDists(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as GetDist.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
     {
       *d1 = -1.0;
       *d2 = -1.0;
       return;
     }
-    builder->chamfer.Dists(contourIndex, *d1, *d2);
+    builder->state.config().Dists(contourIndex, *d1, *d2);
   }
   catch (...)
   {
@@ -1133,13 +1119,13 @@ void OCCTChamferBuilderGetDistAngle(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as GetDist.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
     {
       *dist  = -1.0;
       *angle = -1.0;
       return;
     }
-    builder->chamfer.GetDistAngle(contourIndex, *dist, *angle);
+    builder->state.config().GetDistAngle(contourIndex, *dist, *angle);
   }
   catch (...)
   {
@@ -1160,9 +1146,11 @@ bool OCCTChamferBuilderSetDist(OCCTChamferBuilderRef builder,
   {
     // #3523: SetDist tests only IC <= NbElements(), so 0 and the negatives rewrote contour 1 (or
     // faulted with none), and an IC past the end reported success for a write that never happened.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    builder->chamfer.SetDist(dist, contourIndex, face->face);
+    builder->state.change([aFace = face->face, dist, contourIndex](auto& aMaker) {
+      aMaker.SetDist(dist, contourIndex, aFace);
+    });
     return true;
   }
   catch (...)
@@ -1183,9 +1171,11 @@ bool OCCTChamferBuilderSetDists(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as SetDist.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    builder->chamfer.SetDists(d1, d2, contourIndex, face->face);
+    builder->state.change([aFace = face->face, d1, d2, contourIndex](auto& aMaker) {
+      aMaker.SetDists(d1, d2, contourIndex, aFace);
+    });
     return true;
   }
   catch (...)
@@ -1206,9 +1196,11 @@ bool OCCTChamferBuilderSetDistAngle(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as SetDist.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    builder->chamfer.SetDistAngle(dist, angle, contourIndex, face->face);
+    builder->state.change([aFace = face->face, dist, angle, contourIndex](auto& aMaker) {
+      aMaker.SetDistAngle(dist, angle, contourIndex, aFace);
+    });
     return true;
   }
   catch (...)
@@ -1226,9 +1218,9 @@ double OCCTChamferBuilderLength(OCCTChamferBuilderRef builder, int32_t contourIn
   {
     // #3523: -1 is the value the header documents for an index outside the table of contours; 0
     // and the negatives used to answer contour 1's length, and any index faulted with no contour.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->chamfer.Length(contourIndex);
+    return builder->state.config().Length(contourIndex);
   }
   catch (...)
   {
@@ -1243,7 +1235,7 @@ bool OCCTChamferBuilderRemoveEdge(OCCTChamferBuilderRef builder, OCCTEdgeRef edg
     return false;
   try
   {
-    builder->chamfer.Remove(edge->edge);
+    builder->state.remove(edge->edge);
     return true;
   }
   catch (...)
@@ -1259,7 +1251,7 @@ void OCCTChamferBuilderReset(OCCTChamferBuilderRef builder)
     return;
   try
   {
-    builder->chamfer.Reset();
+    builder->state.reset();
   }
   catch (...)
   {
@@ -1274,9 +1266,9 @@ bool OCCTChamferBuilderClosed(OCCTChamferBuilderRef builder, int32_t contourInde
   try
   {
     // #3523: false, as the header documents for an index outside the table of contours.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->chamfer.Closed(contourIndex);
+    return builder->state.config().Closed(contourIndex);
   }
   catch (...)
   {
@@ -1292,9 +1284,9 @@ bool OCCTChamferBuilderClosedAndTangent(OCCTChamferBuilderRef builder, int32_t c
   try
   {
     // #3523: as Closed.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->chamfer.ClosedAndTangent(contourIndex);
+    return builder->state.config().ClosedAndTangent(contourIndex);
   }
   catch (...)
   {
@@ -1310,9 +1302,9 @@ bool OCCTChamferBuilderIsSymmetric(OCCTChamferBuilderRef builder, int32_t contou
   try
   {
     // #3523: as IsDistanceAngle.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->chamfer.IsSymetric(contourIndex);
+    return builder->state.config().IsSymetric(contourIndex);
   }
   catch (...)
   {
@@ -1328,9 +1320,9 @@ bool OCCTChamferBuilderIsTwoDists(OCCTChamferBuilderRef builder, int32_t contour
   try
   {
     // #3523: as IsDistanceAngle.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->chamfer.IsTwoDistances(contourIndex);
+    return builder->state.config().IsTwoDistances(contourIndex);
   }
   catch (...)
   {
@@ -1350,9 +1342,9 @@ OCCTShapeRef OCCTChamferBuilderEdge(OCCTChamferBuilderRef builder,
     // #3523: Edge(I, J) checks neither index. I walks the stripe list unchecked, and J indexes the
     // spine's edge sequence unchecked: 0 faults, and past the end it answers a stale node. The
     // header documents a null shape for either index outside its table.
-    if (!occtBlendEdgeInContourInRange(builder->chamfer, contourIndex, edgeIndex))
+    if (!occtBlendEdgeInContourInRange(builder->state.config(), contourIndex, edgeIndex))
       return nullptr;
-    const TopoDS_Edge& e = builder->chamfer.Edge(contourIndex, edgeIndex);
+    const TopoDS_Edge& e = builder->state.config().Edge(contourIndex, edgeIndex);
     if (e.IsNull())
       return nullptr;
     return new OCCTShape(e);
@@ -1371,9 +1363,9 @@ OCCTShapeRef OCCTChamferBuilderFirstVertex(OCCTChamferBuilderRef builder, int32_
   try
   {
     // #3523: nullptr, as the header documents for an index outside the table of contours.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return nullptr;
-    TopoDS_Vertex v = builder->chamfer.FirstVertex(contourIndex);
+    TopoDS_Vertex v = builder->state.config().FirstVertex(contourIndex);
     if (v.IsNull())
       return nullptr;
     return new OCCTShape(v);
@@ -1392,9 +1384,9 @@ OCCTShapeRef OCCTChamferBuilderLastVertex(OCCTChamferBuilderRef builder, int32_t
   try
   {
     // #3523: as FirstVertex.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return nullptr;
-    TopoDS_Vertex v = builder->chamfer.LastVertex(contourIndex);
+    TopoDS_Vertex v = builder->state.config().LastVertex(contourIndex);
     if (v.IsNull())
       return nullptr;
     return new OCCTShape(v);
@@ -1412,7 +1404,7 @@ int32_t OCCTChamferBuilderContour(OCCTChamferBuilderRef builder, OCCTEdgeRef edg
     return 0;
   try
   {
-    return builder->chamfer.Contour(edge->edge);
+    return builder->state.config().Contour(edge->edge);
   }
   catch (...)
   {
@@ -1430,9 +1422,9 @@ double OCCTChamferBuilderAbscissa(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: -1, as the header documents for an index outside the table of contours.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->chamfer.Abscissa(contourIndex, TopoDS::Vertex(vertex->shape));
+    return builder->state.config().Abscissa(contourIndex, TopoDS::Vertex(vertex->shape));
   }
   catch (...)
   {
@@ -1450,9 +1442,9 @@ double OCCTChamferBuilderRelativeAbscissa(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as Abscissa.
-    if (!occtBlendContourInRange(builder->chamfer, contourIndex))
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->chamfer.RelativeAbscissa(contourIndex, TopoDS::Vertex(vertex->shape));
+    return builder->state.config().RelativeAbscissa(contourIndex, TopoDS::Vertex(vertex->shape));
   }
   catch (...)
   {
@@ -1487,7 +1479,7 @@ bool OCCTChamferBuilderIsDeleted(OCCTChamferBuilderRef builder, OCCTShapeRef sha
     return false;
   try
   {
-    return builder->chamfer.IsDeleted(shape->shape);
+    return builder->state.report().IsDeleted(shape->shape);
   }
   catch (...)
   {
@@ -1515,7 +1507,7 @@ void OCCTChamferBuilderSetMode(OCCTChamferBuilderRef builder, int32_t mode)
         chamfMode = ChFiDS_ClassicChamfer;
         break;
     }
-    builder->chamfer.SetMode(chamfMode);
+    builder->state.change([chamfMode](auto& aMaker) { aMaker.SetMode(chamfMode); });
   }
   catch (...)
   {
@@ -1529,7 +1521,11 @@ bool OCCTChamferBuilderSimulate(OCCTChamferBuilderRef builder, int32_t contourIn
     return false;
   try
   {
-    builder->chamfer.Simulate(contourIndex);
+    // An index outside the table of contours runs nothing, so it does not count as a run.
+    auto& aMaker = occtBlendContourInRange(builder->state.config(), contourIndex)
+                     ? builder->state.simulate(contourIndex)
+                     : builder->state.config();
+    aMaker.Simulate(contourIndex);
     return true;
   }
   catch (...)
@@ -1596,9 +1592,12 @@ int32_t OCCTChamferBuilderNbSurf(OCCTChamferBuilderRef builder, int32_t contourI
     // that holds surface data, so a completed build keeps the count it always answered. The
     // predicate is also 0 for an index with no stripe and for a corner stripe, which has no spine
     // and sits past NbContours() where NbSurf(IC) would read it as a contour.
-    if (occtChamferComputedSurfaces(builder->chamfer, contourIndex) <= 0)
+    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
       return 0;
-    return builder->chamfer.NbSurf(contourIndex);
+    const auto aRun = builder->state.lastRun(contourIndex);
+    if (occtChamferComputedSurfaces(aRun.maker, aRun.contour) <= 0)
+      return 0;
+    return aRun.maker.NbSurf(aRun.contour);
   }
   catch (...)
   {

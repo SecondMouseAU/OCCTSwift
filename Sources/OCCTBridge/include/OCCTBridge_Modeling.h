@@ -3915,6 +3915,12 @@ bool OCCTSewingIsMultipleEdge(OCCTSewingRef _Nonnull sewing,
                               int32_t index,
                               OCCTShapeRef _Nullable* _Nonnull outEdge);
 
+// FilletBuilder and ChamferBuilder never change, reset or build again an OCCT maker that has run a
+// build or a simulation (#3588). They record every change and make a new maker from the record, so
+// Build answers what a new builder given the same calls would. Questions about contours read the
+// record as it is now. The result, the faults and the history are the last Build's, and a
+// contour's status and surfaces are those of its last Build or Simulate, until Reset.
+
 /// Create a fillet builder on a shape.
 OCCTFilletBuilderRef _Nullable OCCTFilletBuilderCreate(OCCTShapeRef _Nonnull shape);
 
@@ -3983,7 +3989,7 @@ bool OCCTFilletBuilderIsConstant(OCCTFilletBuilderRef _Nonnull builder, int32_t 
 /// Remove an edge from its contour.
 bool OCCTFilletBuilderRemoveEdge(OCCTFilletBuilderRef _Nonnull builder, OCCTEdgeRef _Nonnull edge);
 
-/// Reset all contours.
+/// Forget every build and simulation. The contours and settings stay.
 void OCCTFilletBuilderReset(OCCTFilletBuilderRef _Nonnull builder);
 
 /// Create a chamfer builder on a shape.
@@ -4076,7 +4082,7 @@ double OCCTChamferBuilderLength(OCCTChamferBuilderRef _Nonnull builder, int32_t 
 bool OCCTChamferBuilderRemoveEdge(OCCTChamferBuilderRef _Nonnull builder,
                                   OCCTEdgeRef _Nonnull edge);
 
-/// Reset all contours, canceling effects of Build.
+/// Forget every build and simulation. The contours and settings stay.
 void OCCTChamferBuilderReset(OCCTChamferBuilderRef _Nonnull builder);
 
 /// Whether contour IC (1-based) is closed. False outside 1..NbContours().

@@ -486,26 +486,6 @@ struct OCCTUnifySameDomain
   BRepBuilderAPI_Copy copier;
 };
 
-struct OCCTFilletBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeFillet> fillet;
-
-  OCCTFilletBuilder(const TopoDS_Shape& s)
-      : fillet(s)
-  {
-  }
-};
-
-struct OCCTChamferBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeChamfer> chamfer;
-
-  OCCTChamferBuilder(const TopoDS_Shape& s)
-      : chamfer(s)
-  {
-  }
-};
-
 // #794: shared helper for FilletBuilder history queries (Generated/Modified)
 static int32_t occtFilletBuilderHistoryQuery(
   OCCTFilletBuilderRef builder,
@@ -518,7 +498,7 @@ static int32_t occtFilletBuilderHistoryQuery(
   *outShapes = nullptr;
   try
   {
-    const TopTools_ListOfShape& list  = (builder->fillet.*query)(shape->shape);
+    const TopTools_ListOfShape& list  = (builder->state.report().*query)(shape->shape);
     int                         count = static_cast<int>(list.Size());
     if (count == 0)
       return 0;
@@ -1068,22 +1048,7 @@ OCCTFilletBuilderRef OCCTFilletBuilderCreate(OCCTShapeRef shape)
     return nullptr;
   try
   {
-    // ChFi3d_Builder's constructor (ChFi3d_Builder_1.cxx:341) initialises `done` but not
-    // `hasresult`; only Compute() assigns it (ChFi3d_Builder.cxx:234). HasResult() on a builder
-    // that was never built therefore reads whatever the heap held (#3137): zero on a fresh Apple
-    // heap, nonzero on wasm after earlier tests dirtied it. Zero the storage first, so the member
-    // starts false as the header's contract says it does.
-    void* mem = ::operator new(sizeof(OCCTFilletBuilder));
-    memset(mem, 0, sizeof(OCCTFilletBuilder));
-    try
-    {
-      return new (mem) OCCTFilletBuilder(shape->shape);
-    }
-    catch (...)
-    {
-      ::operator delete(mem);
-      throw;
-    }
+    return new OCCTFilletBuilder(shape->shape);
   }
   catch (...)
   {
@@ -1099,43 +1064,23 @@ void OCCTFilletBuilderRelease(OCCTFilletBuilderRef builder)
 
 // === #3524: a contour that holds a build or a simulation refuses a radius at a vertex ===
 //
-// ChFiDS_FilSpine::SetRadius(UandR, IinC) inserts the (abscissa, radius) pair and then, when the
-// spine is already split (`splitdone`), replays the radius law: it reads the first element of the
-// spine's elementary-spine list through an iterator with no emptiness test
-// (ChFiDS_FilSpine.cxx:193-215). `splitdone` is set at the end of
-// ChFi3d_Builder::PerformSetOfKPart, which Build() runs on every stripe and Simulate(IC) runs on
-// one, and cleared by ChFiDS_Spine::Reset, which ChFi3d_Builder::Reset (and so
-// BRepFilletAPI_MakeFillet::Reset) runs on every stripe. The list is empty when an analytic blend
-// (plane and plane, plane and cylinder, ...) covered the whole spine, so the read is a null
-// dereference: an uncatchable SIGSEGV.
+// On a contour that has run, ChFiDS_FilSpine::SetRadius(UandR, IinC) replays the radius law and
+// reads the first of the spine's elementary spines, which an analytic blend leaves empty
+// (Scripts/repro/3524/). Since #3588 no call reaches a maker that has run, so that read cannot
+// happen from here. The refusal stays because it is the contract FilletBuilder documents: after a
+// build or a simulation, reset() before changing a radius at a vertex, two radii, or the radius of
+// an edge that is already in a contour. Four public setters are those: SetRadius(R, IC, vertex),
+// SetRadius(R1, R2, IC, IinC), and Add(R, E) and Add(R1, R2, E) for an edge already in a contour.
+// SetRadius(R, IC, edge) is not refused.
 //
-// Four public setters end in that function, which makes them the same defect: SetRadius(R, IC,
-// vertex) and SetRadius(R1, R2, IC, IinC) directly, and Add(R, E) and Add(R1, R2, E) for an edge
-// that already belongs to a contour, because they resolve the contour with Contains(E, IinC) and
-// then call SetRadius(R, IC, IinC). SetRadius(R, IC, edge) clears `splitdone` first and never
-// reaches the replay.
-//
-// IsDone() alone is not the predicate. A Simulate(IC) leaves IsDone() false and faults the same
-// way, and so does contour 1 of a Build() that completed contour 1 and declined contour 2, which is
-// IsDone() false as well. NbComputedSurfaces(IC) reads the stripe's own surface data behind a null
-// test, and it is above 0 for every contour that a Build or a Simulate completed; it is the same
-// predicate #3519 uses for NbSurf. A declined build or simulation assigns an empty sequence and
-// reads 0, and the setters still work there, as they always did. IsDone() stays in the test
-// because it is the stated rule, "refuse once the build is over"; no builder state measured needs
-// it beyond the surface count, and its one extra effect is that a contour added after a completed
-// build is refused too until Reset().
-//
-// OCCT's own callers never meet this: BRepTest_FilletCommands (:176-198), DNaming_FilletDriver
-// (:129-158), QABugs_17 (:515-580) and ViewerTest_FilletCommands (:103-125) add the edges with
-// their radii and Build() once, and none sets a radius afterwards. BRepFilletAPI_MakeFillet.hxx
-// says how to change a built fillet: Reset() "allows modifications to be made to the contours and
-// fillet parameters in order to rebuild the shape". So the refusal is the contract, not a
-// restriction on top of it. Scripts/repro/3524/ measured every setter in ten builder states on
-// three fixtures.
-static bool occtFilletContourHoldsResult(const BRepFilletAPI_MakeFillet& fillet,
-                                         int32_t                         contourIndex)
+// IsDone() alone is not the predicate: Simulate(IC) leaves it false, and so does a build that
+// completed contour 1 and declined contour 2, so the contour's own computed surfaces are read too.
+static bool occtFilletContourHoldsResult(const OCCTFilletBuilder& builder, int32_t contourIndex)
 {
-  return fillet.IsDone() || fillet.NbComputedSurfaces(contourIndex) > 0;
+  if (builder.state.report().IsDone())
+    return true;
+  const auto aRun = builder.state.lastRun(contourIndex);
+  return aRun.maker.NbComputedSurfaces(aRun.contour) > 0;
 }
 
 bool OCCTFilletBuilderAddEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge, double radius)
@@ -1144,12 +1089,13 @@ bool OCCTFilletBuilderAddEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge, do
     return false;
   try
   {
-    // #3524: an edge that already belongs to a contour that holds a result reaches the replay.
-    // An edge in no contour (Contour answers 0) opens a new one, whose spine is not split.
-    const int32_t existing = builder->fillet.Contour(edge->edge);
-    if (existing > 0 && occtFilletContourHoldsResult(builder->fillet, existing))
+    // #3524: an edge that already belongs to a contour that holds a result is refused. An edge in
+    // no contour (Contour answers 0) opens a new one.
+    const int32_t existing = builder->state.config().Contour(edge->edge);
+    if (existing > 0 && occtFilletContourHoldsResult(*builder, existing))
       return false;
-    builder->fillet.Add(radius, edge->edge);
+    builder->state.change(
+      [anEdge = edge->edge, radius](auto& aMaker) { aMaker.Add(radius, anEdge); });
     return true;
   }
   catch (...)
@@ -1169,10 +1115,11 @@ bool OCCTFilletBuilderAddEdgeEvolving(OCCTFilletBuilderRef builder,
   try
   {
     // #3524: as AddEdge.
-    const int32_t existing = builder->fillet.Contour(edge->edge);
-    if (existing > 0 && occtFilletContourHoldsResult(builder->fillet, existing))
+    const int32_t existing = builder->state.config().Contour(edge->edge);
+    if (existing > 0 && occtFilletContourHoldsResult(*builder, existing))
       return false;
-    builder->fillet.Add(r1, r2, edge->edge);
+    builder->state.change(
+      [anEdge = edge->edge, r1, r2](auto& aMaker) { aMaker.Add(r1, r2, anEdge); });
     return true;
   }
   catch (...)
@@ -1192,19 +1139,20 @@ OCCTShapeRef OCCTFilletBuilderBuild(OCCTFilletBuilderRef builder)
     // ResetContour clears exactly that list. ChFiDS_FilSpine::Radius(edge) answers 0.0 without
     // throwing when the list is empty and throws "Edge is not constant" for a variable-radius
     // edge, which is the one case that must be let through.
-    const int contourCount = builder->fillet.NbContours();
+    auto&     aConfig      = builder->state.config();
+    const int contourCount = aConfig.NbContours();
     for (int c = 1; c <= contourCount; ++c)
     {
-      const int edgeCount = builder->fillet.NbEdges(c);
+      const int edgeCount = aConfig.NbEdges(c);
       for (int e = 1; e <= edgeCount; ++e)
       {
-        const TopoDS_Edge& edge = builder->fillet.Edge(c, e);
+        const TopoDS_Edge& edge = aConfig.Edge(c, e);
         if (edge.IsNull())
           return nullptr;
         double radius = 0.0;
         try
         {
-          radius = builder->fillet.Radius(c, edge);
+          radius = aConfig.Radius(c, edge);
         }
         catch (const Standard_DomainError&)
         {
@@ -1215,12 +1163,14 @@ OCCTShapeRef OCCTFilletBuilderBuild(OCCTFilletBuilderRef builder)
           return nullptr; // a refusal is control flow, not a diagnostic
       }
     }
-    builder->fillet.Build();
-    if (!builder->fillet.IsDone())
+    // #3588: a maker that has never run, so a second build answers what a first one would.
+    auto& aMaker = builder->state.build();
+    aMaker.Build();
+    if (!aMaker.IsDone())
       return nullptr;
-    if (!occtBlendResultIsValid(builder->fillet.Shape())) // #3200
+    if (!occtBlendResultIsValid(aMaker.Shape())) // #3200
       return nullptr;
-    return new OCCTShape(builder->fillet.Shape());
+    return new OCCTShape(aMaker.Shape());
   }
   catch (...)
   {
@@ -1235,7 +1185,7 @@ int32_t OCCTFilletBuilderNbContours(OCCTFilletBuilderRef builder)
     return 0;
   try
   {
-    return builder->fillet.NbContours();
+    return builder->state.config().NbContours();
   }
   catch (...)
   {
@@ -1252,9 +1202,9 @@ int32_t OCCTFilletBuilderNbEdges(OCCTFilletBuilderRef builder, int32_t contourIn
   {
     // #3518: NbEdges(I) walks the stripe list with no range test; a contour that does not exist
     // is 0 edges. See occtFilletContourInRange for what OCCT does with it.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return 0;
-    return builder->fillet.NbEdges(contourIndex);
+    return builder->state.config().NbEdges(contourIndex);
   }
   catch (...)
   {
@@ -1269,7 +1219,7 @@ bool OCCTFilletBuilderHasResult(OCCTFilletBuilderRef builder)
     return false;
   try
   {
-    return builder->fillet.HasResult();
+    return builder->state.report().HasResult();
   }
   catch (...)
   {
@@ -1284,7 +1234,7 @@ OCCTShapeRef OCCTFilletBuilderBadShape(OCCTFilletBuilderRef builder)
     return nullptr;
   try
   {
-    const TopoDS_Shape& bad = builder->fillet.BadShape();
+    const TopoDS_Shape& bad = builder->state.report().BadShape();
     if (bad.IsNull())
       return nullptr;
     return new OCCTShape(bad);
@@ -1302,7 +1252,7 @@ int32_t OCCTFilletBuilderNbFaultyContours(OCCTFilletBuilderRef builder)
     return 0;
   try
   {
-    return builder->fillet.NbFaultyContours();
+    return builder->state.report().NbFaultyContours();
   }
   catch (...)
   {
@@ -1317,7 +1267,7 @@ int32_t OCCTFilletBuilderNbFaultyVertices(OCCTFilletBuilderRef builder)
     return 0;
   try
   {
-    return builder->fillet.NbFaultyVertices();
+    return builder->state.report().NbFaultyVertices();
   }
   catch (...)
   {
@@ -1334,9 +1284,9 @@ double OCCTFilletBuilderGetRadius(OCCTFilletBuilderRef builder, int32_t contourI
   {
     // #3518: -1 is the sentinel OCCT documents for an IC past the table; 0 and the negatives used
     // to answer contour 1's radius, and any IC faulted on a builder with no contour.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->fillet.Radius(contourIndex);
+    return builder->state.config().Radius(contourIndex);
   }
   catch (...)
   {
@@ -1352,9 +1302,9 @@ double OCCTFilletBuilderGetLength(OCCTFilletBuilderRef builder, int32_t contourI
   try
   {
     // #3518: -1, as OCCT documents for an IC outside the table (see GetRadius above).
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->fillet.Length(contourIndex);
+    return builder->state.config().Length(contourIndex);
   }
   catch (...)
   {
@@ -1370,9 +1320,9 @@ bool OCCTFilletBuilderIsConstant(OCCTFilletBuilderRef builder, int32_t contourIn
   try
   {
     // #3518: false, as OCCT documents for an IC outside the table.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->fillet.IsConstant(contourIndex);
+    return builder->state.config().IsConstant(contourIndex);
   }
   catch (...)
   {
@@ -1387,7 +1337,7 @@ bool OCCTFilletBuilderRemoveEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge)
     return false;
   try
   {
-    builder->fillet.Remove(edge->edge);
+    builder->state.remove(edge->edge);
     return true;
   }
   catch (...)
@@ -1403,7 +1353,8 @@ void OCCTFilletBuilderReset(OCCTFilletBuilderRef builder)
     return;
   try
   {
-    builder->fillet.Reset();
+    // #3588: not BRepFilletAPI_MakeFillet::Reset(), which segfaults after ResetContour().
+    builder->state.reset();
   }
   catch (...)
   {
@@ -1422,9 +1373,11 @@ bool OCCTFilletBuilderSetRadiusOnEdge(OCCTFilletBuilderRef builder,
   {
     // #3518: SetRadius tests only IC <= NbElements(), so 0 and the negatives re-radiused contour
     // 1, and an IC past the end reported success for a write that never happened.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return false;
-    builder->fillet.SetRadius(radius, contourIndex, edge->edge);
+    builder->state.change([anEdge = edge->edge, radius, contourIndex](auto& aMaker) {
+      aMaker.SetRadius(radius, contourIndex, anEdge);
+    });
     return true;
   }
   catch (...)
@@ -1444,13 +1397,16 @@ bool OCCTFilletBuilderSetRadiusAtVertex(OCCTFilletBuilderRef builder,
   try
   {
     // #3518: as SetRadiusOnEdge.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return false;
     // #3524: false, and the radius is not changed, while the contour holds a build or a
     // simulation. reset() lifts it.
-    if (occtFilletContourHoldsResult(builder->fillet, contourIndex))
+    if (occtFilletContourHoldsResult(*builder, contourIndex))
       return false;
-    builder->fillet.SetRadius(radius, contourIndex, TopoDS::Vertex(vertex->shape));
+    const TopoDS_Vertex aVertex = TopoDS::Vertex(vertex->shape);
+    builder->state.change([aVertex, radius, contourIndex](auto& aMaker) {
+      aMaker.SetRadius(radius, contourIndex, aVertex);
+    });
     return true;
   }
   catch (...)
@@ -1473,12 +1429,14 @@ bool OCCTFilletBuilderSetTwoRadii(OCCTFilletBuilderRef builder,
     // #3518: both indices. IC is as SetRadiusOnEdge; edgeInContour then indexes the spine's
     // abscissa table unchecked (0 is OCCT's absolute-abscissa spelling, not an edge, and a bus
     // error for the extremes).
-    if (!occtFilletEdgeInContourInRange(builder->fillet, contourIndex, edgeInContour))
+    if (!occtFilletEdgeInContourInRange(builder->state.config(), contourIndex, edgeInContour))
       return false;
     // #3524: as SetRadiusAtVertex.
-    if (occtFilletContourHoldsResult(builder->fillet, contourIndex))
+    if (occtFilletContourHoldsResult(*builder, contourIndex))
       return false;
-    builder->fillet.SetRadius(r1, r2, contourIndex, edgeInContour);
+    builder->state.change([r1, r2, contourIndex, edgeInContour](auto& aMaker) {
+      aMaker.SetRadius(r1, r2, contourIndex, edgeInContour);
+    });
     return true;
   }
   catch (...)
@@ -1494,7 +1452,7 @@ int32_t OCCTFilletBuilderContour(OCCTFilletBuilderRef builder, OCCTEdgeRef edge)
     return 0;
   try
   {
-    return builder->fillet.Contour(edge->edge);
+    return builder->state.config().Contour(edge->edge);
   }
   catch (...)
   {
@@ -1514,9 +1472,9 @@ OCCTShapeRef OCCTFilletBuilderEdge(OCCTFilletBuilderRef builder,
     // #3518: Edge(I, J) checks neither index. I walks the stripe list unchecked, and J indexes the
     // spine's edge sequence unchecked: 0 faults, and past the end it answers a stale node or
     // memory that is not an edge, which new OCCTShape(e) below would copy.
-    if (!occtFilletEdgeInContourInRange(builder->fillet, contourIndex, edgeIndex))
+    if (!occtFilletEdgeInContourInRange(builder->state.config(), contourIndex, edgeIndex))
       return nullptr;
-    const TopoDS_Edge& e = builder->fillet.Edge(contourIndex, edgeIndex);
+    const TopoDS_Edge& e = builder->state.config().Edge(contourIndex, edgeIndex);
     if (e.IsNull())
       return nullptr;
     return new OCCTShape(e);
@@ -1535,9 +1493,9 @@ OCCTShapeRef OCCTFilletBuilderFirstVertex(OCCTFilletBuilderRef builder, int32_t 
   try
   {
     // #3518: nullptr, as OCCT documents for an IC outside the table.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return nullptr;
-    TopoDS_Vertex v = builder->fillet.FirstVertex(contourIndex);
+    TopoDS_Vertex v = builder->state.config().FirstVertex(contourIndex);
     if (v.IsNull())
       return nullptr;
     return new OCCTShape(v);
@@ -1556,9 +1514,9 @@ OCCTShapeRef OCCTFilletBuilderLastVertex(OCCTFilletBuilderRef builder, int32_t c
   try
   {
     // #3518: as FirstVertex.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return nullptr;
-    TopoDS_Vertex v = builder->fillet.LastVertex(contourIndex);
+    TopoDS_Vertex v = builder->state.config().LastVertex(contourIndex);
     if (v.IsNull())
       return nullptr;
     return new OCCTShape(v);
@@ -1579,9 +1537,9 @@ double OCCTFilletBuilderAbscissa(OCCTFilletBuilderRef builder,
   try
   {
     // #3518: -1, as OCCT documents for an IC outside the table.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->fillet.Abscissa(contourIndex, TopoDS::Vertex(vertex->shape));
+    return builder->state.config().Abscissa(contourIndex, TopoDS::Vertex(vertex->shape));
   }
   catch (...)
   {
@@ -1599,9 +1557,9 @@ double OCCTFilletBuilderRelativeAbscissa(OCCTFilletBuilderRef builder,
   try
   {
     // #3518: as Abscissa.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1.0;
-    return builder->fillet.RelativeAbscissa(contourIndex, TopoDS::Vertex(vertex->shape));
+    return builder->state.config().RelativeAbscissa(contourIndex, TopoDS::Vertex(vertex->shape));
   }
   catch (...)
   {
@@ -1617,9 +1575,9 @@ bool OCCTFilletBuilderClosedAndTangent(OCCTFilletBuilderRef builder, int32_t con
   try
   {
     // #3518: false, as OCCT documents for an IC outside the table.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->fillet.ClosedAndTangent(contourIndex);
+    return builder->state.config().ClosedAndTangent(contourIndex);
   }
   catch (...)
   {
@@ -1635,9 +1593,9 @@ bool OCCTFilletBuilderClosed(OCCTFilletBuilderRef builder, int32_t contourIndex)
   try
   {
     // #3518: as ClosedAndTangent.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return false;
-    return builder->fillet.Closed(contourIndex);
+    return builder->state.config().Closed(contourIndex);
   }
   catch (...)
   {
@@ -1660,9 +1618,9 @@ int32_t OCCTFilletBuilderNbSurfaces(OCCTFilletBuilderRef builder)
     // `if (IsDone())`, and nothing else in the OCCT tree calls NbSurfaces(). The refusal is 0,
     // as for every other accessor on this builder; OCCTBiTgteBlendInfo_ gates its own
     // BiTgte_Blend::NbSurfaces() on IsDone() the same way.
-    if (!builder->fillet.IsDone())
+    if (!builder->state.report().IsDone())
       return 0;
-    return builder->fillet.NbSurfaces();
+    return builder->state.report().NbSurfaces();
   }
   catch (...)
   {
@@ -1677,7 +1635,11 @@ int32_t OCCTFilletBuilderNbComputedSurfaces(OCCTFilletBuilderRef builder, int32_
     return 0;
   try
   {
-    return builder->fillet.NbComputedSurfaces(contourIndex);
+    // #3588: a corner stripe sits past NbContours() and is not a contour.
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
+      return 0;
+    const auto aRun = builder->state.lastRun(contourIndex);
+    return aRun.maker.NbComputedSurfaces(aRun.contour);
   }
   catch (...)
   {
@@ -1694,9 +1656,10 @@ int32_t OCCTFilletBuilderStripeStatus(OCCTFilletBuilderRef builder, int32_t cont
   {
     // #3518: StripeStatus(IC) walks the stripe list and dereferences the stripe whether or not it
     // found one, so any IC outside the table faulted. -1 is this function's own refusal.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1;
-    return static_cast<int32_t>(builder->fillet.StripeStatus(contourIndex));
+    const auto aRun = builder->state.lastRun(contourIndex);
+    return static_cast<int32_t>(aRun.maker.StripeStatus(aRun.contour));
   }
   catch (...)
   {
@@ -1711,7 +1674,7 @@ int32_t OCCTFilletBuilderFaultyContour(OCCTFilletBuilderRef builder, int32_t fau
     return 0;
   try
   {
-    return builder->fillet.FaultyContour(faultIndex);
+    return builder->state.report().FaultyContour(faultIndex);
   }
   catch (...)
   {
@@ -1726,7 +1689,7 @@ OCCTShapeRef OCCTFilletBuilderFaultyVertex(OCCTFilletBuilderRef builder, int32_t
     return nullptr;
   try
   {
-    TopoDS_Vertex v = builder->fillet.FaultyVertex(faultIndex);
+    TopoDS_Vertex v = builder->state.report().FaultyVertex(faultIndex);
     if (v.IsNull())
       return nullptr;
     return new OCCTShape(v);
@@ -1761,7 +1724,8 @@ void OCCTFilletBuilderSetParams(OCCTFilletBuilderRef builder,
   }
   try
   {
-    builder->fillet.SetParams(tang, tesp, t2d, tApp3d, tApp2d, fleche);
+    builder->state.change(
+      [=](auto& aMaker) { aMaker.SetParams(tang, tesp, t2d, tApp3d, tApp2d, fleche); });
   }
   catch (...)
   {
@@ -1782,8 +1746,10 @@ void OCCTFilletBuilderSetContinuity(OCCTFilletBuilderRef builder,
     return;
   try
   {
-    builder->fillet.SetContinuity(occtGeomAbsFromParametricContinuity(internalContinuity),
-                                  angularTolerance);
+    const GeomAbs_Shape aContinuity = occtGeomAbsFromParametricContinuity(internalContinuity);
+    builder->state.change([aContinuity, angularTolerance](auto& aMaker) {
+      aMaker.SetContinuity(aContinuity, angularTolerance);
+    });
   }
   catch (...)
   {
@@ -1797,7 +1763,8 @@ void OCCTFilletBuilderSetFilletShape(OCCTFilletBuilderRef builder, int32_t fille
     return;
   try
   {
-    builder->fillet.SetFilletShape((ChFi3d_FilletShape)filletShape);
+    builder->state.change(
+      [filletShape](auto& aMaker) { aMaker.SetFilletShape((ChFi3d_FilletShape)filletShape); });
   }
   catch (...)
   {
@@ -1811,7 +1778,7 @@ int32_t OCCTFilletBuilderGetFilletShape(OCCTFilletBuilderRef builder)
     return 0;
   try
   {
-    return (int32_t)builder->fillet.GetFilletShape();
+    return (int32_t)builder->state.config().GetFilletShape();
   }
   catch (...)
   {
@@ -1827,9 +1794,9 @@ void OCCTFilletBuilderResetContour(OCCTFilletBuilderRef builder, int32_t contour
   try
   {
     // #3518: ResetContour tests only IC <= NbElements(), so 0 and the negatives reset contour 1.
-    if (!occtFilletContourInRange(builder->fillet, contourIndex))
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return;
-    builder->fillet.ResetContour(contourIndex);
+    builder->state.change([contourIndex](auto& aMaker) { aMaker.ResetContour(contourIndex); });
   }
   catch (...)
   {
@@ -1843,7 +1810,11 @@ void OCCTFilletBuilderSimulate(OCCTFilletBuilderRef builder, int32_t contourInde
     return;
   try
   {
-    builder->fillet.Simulate(contourIndex);
+    // An index outside the table of contours runs nothing, so it does not count as a run.
+    auto& aMaker = occtFilletContourInRange(builder->state.config(), contourIndex)
+                     ? builder->state.simulate(contourIndex)
+                     : builder->state.config();
+    aMaker.Simulate(contourIndex);
   }
   catch (...)
   {
@@ -1869,9 +1840,12 @@ int32_t OCCTFilletBuilderNbSimulatedSurf(OCCTFilletBuilderRef builder, int32_t c
     // Simulate() completed (FilletSurf_Builder.cxx:326-352), and 0 is this builder's refusal.
     // Measured, Scripts/repro/3519: NbComputedSurfaces equals NbSurf in every state where NbSurf
     // answers, and is 0 in every state where it faults.
-    if (builder->fillet.NbComputedSurfaces(contourIndex) <= 0)
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return 0;
-    return (int32_t)builder->fillet.NbSurf(contourIndex);
+    const auto aRun = builder->state.lastRun(contourIndex);
+    if (aRun.maker.NbComputedSurfaces(aRun.contour) <= 0)
+      return 0;
+    return (int32_t)aRun.maker.NbSurf(aRun.contour);
   }
   catch (...)
   {
@@ -1890,9 +1864,9 @@ bool OCCTFilletBuilderGetBounds(OCCTFilletBuilderRef builder,
     return false;
   try
   {
-    if (!occtFilletContourHoldsEdge(builder->fillet, contourIndex, edge->edge))
+    if (!occtFilletContourHoldsEdge(builder->state.config(), contourIndex, edge->edge))
       return false;
-    return builder->fillet.GetBounds(contourIndex, edge->edge, *outFirst, *outLast);
+    return builder->state.config().GetBounds(contourIndex, edge->edge, *outFirst, *outLast);
   }
   catch (...)
   {
@@ -1909,9 +1883,9 @@ OCCTLawFunctionRef OCCTFilletBuilderGetLaw(OCCTFilletBuilderRef builder,
     return nullptr;
   try
   {
-    if (!occtFilletContourHoldsEdge(builder->fillet, contourIndex, edge->edge))
+    if (!occtFilletContourHoldsEdge(builder->state.config(), contourIndex, edge->edge))
       return nullptr;
-    Handle(Law_Function) law = builder->fillet.GetLaw(contourIndex, edge->edge);
+    Handle(Law_Function) law = builder->state.config().GetLaw(contourIndex, edge->edge);
     if (law.IsNull())
       return nullptr;
     return new OCCTLawFunction(law);
@@ -1932,9 +1906,9 @@ bool OCCTFilletBuilderSetLaw(OCCTFilletBuilderRef builder,
     return false;
   try
   {
-    if (!occtFilletContourHoldsEdge(builder->fillet, contourIndex, edge->edge))
+    if (!occtFilletContourHoldsEdge(builder->state.config(), contourIndex, edge->edge))
       return false;
-    builder->fillet.SetLaw(contourIndex, edge->edge, law->law);
+    builder->state.config().SetLaw(contourIndex, edge->edge, law->law);
     return true;
   }
   catch (...)
@@ -1970,7 +1944,7 @@ bool OCCTFilletBuilderIsDeleted(OCCTFilletBuilderRef builder, OCCTShapeRef shape
     return false;
   try
   {
-    return builder->fillet.IsDeleted(shape->shape);
+    return builder->state.report().IsDeleted(shape->shape);
   }
   catch (...)
   {

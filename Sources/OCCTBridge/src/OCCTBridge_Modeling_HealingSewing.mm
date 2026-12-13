@@ -593,26 +593,6 @@ struct OCCTUnifySameDomain
   BRepBuilderAPI_Copy copier;
 };
 
-struct OCCTFilletBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeFillet> fillet;
-
-  OCCTFilletBuilder(const TopoDS_Shape& s)
-      : fillet(s)
-  {
-  }
-};
-
-struct OCCTChamferBuilder
-{
-  OCCTBlendMaker<BRepFilletAPI_MakeChamfer> chamfer;
-
-  OCCTChamferBuilder(const TopoDS_Shape& s)
-      : chamfer(s)
-  {
-  }
-};
-
 struct OCCTSectionBuilder
 {
   BRepAlgoAPI_Section section;

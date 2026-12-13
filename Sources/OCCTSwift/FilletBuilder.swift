@@ -42,19 +42,42 @@ import OCCTPlatform
 /// print(builder.edgeCount(contour: 2))        // 0
 /// ```
 ///
+/// ## Building again (#3588)
+///
+/// Every ``build()`` runs on a new `BRepFilletAPI_MakeFillet`, made from the calls that have changed
+/// the builder, so building twice, building after ``reset()``, and changing contours or radii
+/// between builds give what a new builder given the same calls would. OCCT's maker cannot be used
+/// twice: a second `Build()` returned the unfilleted input, or faulted the process when 9 to 12
+/// edges of a box were filleted, and a radius changed after a build was ignored.
+///
+/// ```swift
+/// let box = Shape.box(width: 20, height: 20, depth: 20)!
+/// let edge = box.edges()[0]
+/// let builder = FilletBuilder(shape: box)!
+/// builder.addEdge(edge, radius: 2)
+/// let first = builder.build()                    // the filleted box
+/// let again = builder.build()                    // the same solid
+/// builder.setRadius(3, contour: 1, edge: edge)
+/// let wider = builder.build()                    // the box filleted at radius 3
+/// ```
+///
+/// The contour queries (``contourCount``, ``radius(contour:)``, ``contour(for:)`` and the rest)
+/// describe the builder as it is now. ``hasResult``, ``badShape``, the faulty contours and
+/// vertices, ``surfaceCount``, ``generated(from:)``, ``modified(from:)`` and ``isDeleted(_:)``
+/// describe the last ``build()``, and ``stripeStatus(contour:)``,
+/// ``computedSurfaceCount(contour:)`` and ``simulatedSurfaceCount(contour:)`` the contour's last
+/// ``build()`` or ``simulate(contour:)``, until the next one or ``reset()``.
+///
 /// ## Changing radii after a build (#3524)
 ///
-/// A contour that holds a ``build()`` or a ``simulate(contour:)`` result refuses a radius change
-/// that OCCT would have to replay on the finished contour: ``setRadius(_:contour:vertex:)``,
-/// ``setTwoRadii(_:_:contour:edgeInContour:)`` and ``addEdge(_:radius:)`` and
-/// ``addEdge(_:radius1:radius2:)`` for an edge that already belongs to such a contour all answer
-/// `false` and change nothing. OCCT replays the radius law on the contour's elementary spines and
-/// reads the first of them with no emptiness test; for every analytic blend (plane and plane, plane
-/// and cylinder, and so on) there are none once the contour is built or simulated, so the replay
-/// faulted the process uncatchably. This is a refusal and not a restriction on top of OCCT: its own
-/// callers set the radii, build once and never change one afterwards, and
-/// `BRepFilletAPI_MakeFillet` says that ``reset()`` is what "allows modifications to be made to the
-/// contours and fillet parameters in order to rebuild the shape".
+/// A contour that holds a ``build()`` or a ``simulate(contour:)`` result refuses three kinds of
+/// radius change until ``reset()``: ``setRadius(_:contour:vertex:)``,
+/// ``setTwoRadii(_:_:contour:edgeInContour:)``, and ``addEdge(_:radius:)`` or
+/// ``addEdge(_:radius1:radius2:)`` for an edge that already belongs to such a contour. They answer
+/// `false` and change nothing. On an OCCT maker that had run, these calls faulted the process
+/// uncatchably for every analytic blend (plane and plane, plane and cylinder, and so on); the
+/// builder no longer gives any call to such a maker, and the refusal stays as its contract.
+/// ``setRadius(_:contour:edge:)`` is not refused.
 ///
 /// ```swift
 /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -99,6 +122,8 @@ public final class FilletBuilder: @unchecked Sendable {
     }
 
     /// Build the filleted result.
+    ///
+    /// Each call builds on a new OCCT maker, so calling it again returns the same solid (#3588).
     ///
     /// Answers nil when the builder is not done, and also when it is done but the result is
     /// `BRepCheck`-invalid (#3200), has a different solid count than the input, or is the input
@@ -203,7 +228,9 @@ public final class FilletBuilder: @unchecked Sendable {
         OCCTFilletBuilderRemoveEdge(handle, edge.handle)
     }
 
-    /// Reset all contours.
+    /// Forget every build and simulation.
+    ///
+    /// The edges, their radii and the settings stay.
     public func reset() {
         OCCTFilletBuilderReset(handle)
     }
@@ -677,10 +704,9 @@ extension FilletBuilder {
     /// hold, no spine split yet, or a constant-radius contour.
     ///
     /// The law is what ``FilletBuilder/getLaw(contour:edge:)`` reads back afterwards. It does not
-    /// reach the geometry: measured against the pinned kernel, a `build()` after this call reports
-    /// success and hands back the *unfilleted* input shape
-    /// (`Scripts/repro/505-filletbuilder-edge-type/`), so treat this as editing the builder's
-    /// recorded law rather than as a way to reshape an already-built fillet.
+    /// reach the geometry: OCCT's `Build()` computes its laws again from the radii, so a
+    /// ``build()`` after this call gives the shape the radii give. The next change to the builder
+    /// drops the law.
     ///
     /// - Parameters:
     ///   - contour: Contour index (1-based)

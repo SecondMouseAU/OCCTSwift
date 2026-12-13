@@ -1,0 +1,70 @@
+fillet 1 edges: build, build (no reset)
+    first                                        faces  7 volume 7982.8319 valid 1
+    second                                       faces  6 volume 8000.0000 valid 1
+fillet 1 edges: build, reset, build
+    first                                        faces  7 volume 7982.8319 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+fillet 2 edges: build, build (no reset)
+    first                                        faces  8 volume 7966.4307 valid 1
+    second                                       faces  6 volume 8000.0000 valid 1
+fillet 2 edges: build, reset, build
+    first                                        faces  8 volume 7966.4307 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+fillet 3 edges: build, build (no reset)
+    first                                        faces  9 volume 7950.0295 valid 1
+    second                                       faces  6 volume 8000.0000 valid 1
+fillet 3 edges: build, reset, build
+    first                                        faces  9 volume 7950.0295 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+fillet 8 edges: build, build (no reset)
+    first                                        faces 14 volume 7868.7905 valid 1
+    second                                       faces  6 volume 8000.0000 valid 1
+fillet 8 edges: build, reset, build
+    first                                        faces 14 volume 7868.7905 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+fillet 9 edges: build, build (no reset)
+    CHILD ENDED BY SIGNAL 11
+fillet 9 edges: build, reset, build
+    first                                        faces 17 volume 7852.7669 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+fillet 12 edges: build, build (no reset)
+    CHILD ENDED BY SIGNAL 11
+fillet 12 edges: build, reset, build
+    first                                        faces 26 volume 7804.6961 valid 1
+    after reset                                  faces  6 volume 8000.0000 valid 1
+radius changed after a build and a reset
+    r 2                                          faces  7 volume 7982.8319 valid 1
+    IsConstant 0
+    r 3                                          faces  6 volume 8000.0000 valid 1
+    new maker r 3                                faces  7 volume 7961.3717 valid 1
+declined r 30, reset, r 3, build, build
+    r 30                                         not done
+    r 3                                          faces  7 volume 7961.3717 valid 1
+    r 3 again                                    faces  6 volume 8000.0000 valid 1
+three edges at a corner, built: NbContours, then add a fourth
+    build                                        faces 10 volume 7949.8348 valid 1
+    NbContours 3
+    after Add: NbContours 3, Contour(new edge) 0
+three edges at a corner, built: Remove an edge in no contour
+    CHILD ENDED BY SIGNAL 11
+three edges at a corner, built: Simulate(contour 4)
+    build                                        faces 10 volume 7949.8348 valid 1
+    NbComputedSurfaces(4) 0
+    threw SolidIndex : Spine incomplete
+build, then Simulate(1): history and surface counts
+    build                                        faces  7 volume 7982.8319 valid 1
+    built      generated 1 modified 4 deleted edges 8 surfaces 2 computed 1 nbsurf 1
+    simulated  generated 1 modified 4 deleted edges 8 surfaces 2 computed 1 nbsurf 1
+build, then SetRadius at a vertex (no reset)
+    CHILD ENDED BY SIGNAL 11
+build, then SetRadius on the edge (no reset): contour queries
+    build                                        faces  7 volume 7982.8319 valid 1
+    IsConstant 0 radius on edge queries follow
+    threw Spine is not constant
+ResetContour(1), Reset()
+    CHILD ENDED BY SIGNAL 11
+chamfer 12 edges: build, build
+    CHILD ENDED BY SIGNAL 11
+chamfer 1 edge: build, build
+    first                                        faces  7 volume 7960.0000 valid 1
+    second                                       faces  6 volume 8000.0000 valid 1

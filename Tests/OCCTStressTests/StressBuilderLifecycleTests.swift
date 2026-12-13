@@ -84,9 +84,8 @@ struct StressFilletBuilderLifecycleTests {
         #expect(result == nil)
     }
 
-    // A second Build() on the same BRepFilletAPI_MakeFillet is done but hands back the box
-    // unrounded (volume 1000, not 997.854); the probe shows the kernel doing the same. The bridge
-    // now refuses that answer (#3297).
+    // A second Build() on the same BRepFilletAPI_MakeFillet hands back the box unrounded, so the
+    // bridge builds on a new maker each time (#3588).
     @Test func doubleBuild() throws {
         let box = try standardBox()
         let edges = box.edges()
@@ -94,11 +93,10 @@ struct StressFilletBuilderLifecycleTests {
         let builder = try #require(FilletBuilder(shape: box))
         builder.addEdge(edges[0], radius: 1.0)
         let r1 = try #require(builder.build())
-        // The kernel's second Build() is done and valid but hands back the unrounded box. That is
-        // a blend that answered its input unchanged, which the builder now refuses (#3297).
-        #expect(builder.build() == nil)
-        #expect(r1.isValid)
+        let r2 = try #require(builder.build())
+        #expect(r1.isValid && r2.isValid)
         #expect(abs((r1.volume ?? 0) - 997.8539816) < 1e-6)
+        #expect(abs((r2.volume ?? 0) - 997.8539816) < 1e-6)
     }
 
     @Test func queryContourDetails() throws {
@@ -176,8 +174,7 @@ struct StressChamferBuilderLifecycleTests {
         #expect(result == nil)
     }
 
-    // Same kernel behaviour as FilletBuilder.doubleBuild: the second Build() returns the box
-    // unchanged (1000, not 995), in OCCT as well as through the bridge.
+    // As for FilletBuilder.doubleBuild.
     @Test func doubleBuild() throws {
         let box = try standardBox()
         let edges = box.edges()
@@ -185,10 +182,10 @@ struct StressChamferBuilderLifecycleTests {
         let builder = try #require(ChamferBuilder(shape: box))
         builder.addEdge(edges[0], distance: 1.0)
         let r1 = try #require(builder.build())
-        // Refused as the unchanged input (#3297), as FilletBuilder.doubleBuild.
-        #expect(builder.build() == nil)
-        #expect(r1.isValid)
+        let r2 = try #require(builder.build())
+        #expect(r1.isValid && r2.isValid)
         #expect(abs((r1.volume ?? 0) - 995) < 1e-6)
+        #expect(abs((r2.volume ?? 0) - 995) < 1e-6)
     }
 
     // One symmetric contour (all three flags were read into `_` before).
@@ -306,8 +303,8 @@ struct StressPipeShellBuilderLifecycleTests {
         #expect(builder.build())
         #expect(builder.build())  // Second build, should not crash, and still succeeds
         // Epic #766: `shape != nil` cannot tell the second build's torus from any other shape.
-        // Unlike FilletBuilder and ChamferBuilder above, a second Build() here rebuilds the same
-        // pipe, so the area is the one normalCycle() pins.
+        // A second Build() here rebuilds the same pipe on the same builder, so the area is the one
+        // normalCycle() pins.
         let shape = try #require(builder.shape)
         #expect(abs((shape.surfaceArea ?? 0) - 789.5683521) < 1e-6)
     }
