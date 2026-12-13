@@ -21,6 +21,10 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### `FilletBuilder` and `ChamferBuilder` can build again, after `reset()` and after changes (#3588)
+
+A second `build()` segfaulted when 9 to 12 edges of a box were filleted or chamfered and otherwise answered `nil`, as did a build after `reset()`, and a radius changed after a build was ignored. Every `build()` now runs on a new OCCT maker made from the calls that have changed the builder, so it gives what a new builder given the same calls would. `removeEdge` after a corner blend, `addEdge` after a corner blend and `reset()` after `resetContour` no longer crash or lose the edge. The radius changes that are refused after a build or a simulation (#3524) are still refused until `reset()`.
+
 ### Fillet and chamfer history no longer report surviving edges and vertices as deleted (#3575, #3347)
 
 `isDeleted` from `filletedWithFullHistory`, `chamferedWithFullHistory`, `FilletBuilder` and `ChamferBuilder`, and `BRepGraph.historyIsDeleted` after absorbing such a history, is now true only for a sub-shape that is not in the result and that nothing replaces. OCCT's own answer knows faces only ([OCCT#1036](https://github.com/Open-Cascade-SAS/OCCT/issues/1036)), so every edge and vertex used to read as deleted. A chamfered edge that is split into nothing, which used to read as not deleted, now reads as deleted.
