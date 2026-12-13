@@ -3,6 +3,24 @@ import OCCTPlatform
 
 /// Builder for creating chamfers on edges of a shape, wrapping BRepFilletAPI_MakeChamfer.
 ///
+/// ## Building again (#3588)
+///
+/// Every ``build()`` runs on a new `BRepFilletAPI_MakeChamfer`, made from the calls that have
+/// changed the builder, so building twice, building after ``reset()``, and changing contours or
+/// distances between builds give what a new builder given the same calls would. OCCT's maker cannot
+/// be used twice: a second `Build()` returned the input or faulted the process.
+/// ``generated(from:)``, ``modified(from:)`` and ``isDeleted(_:)`` describe the last ``build()``,
+/// and ``simulatedSurfaceCount(contour:)`` the contour's last ``build()`` or
+/// ``simulate(contour:)``, until the next one or ``reset()``.
+///
+/// ```swift
+/// let box = Shape.box(width: 20, height: 20, depth: 20)!
+/// let builder = ChamferBuilder(shape: box)!
+/// builder.addEdge(box.edges()[0], distance: 2)
+/// let first = builder.build()                    // the chamfered box
+/// let again = builder.build()                    // the same solid
+/// ```
+///
 /// ## Contour and edge indices (#3523)
 ///
 /// Every method that takes a contour index takes it 1-based, in `1...contourCount`; the edge index
@@ -53,6 +71,8 @@ public final class ChamferBuilder: @unchecked Sendable {
     }
 
     /// Build the chamfered result.
+    ///
+    /// Each call builds on a new OCCT maker, so calling it again returns the same solid (#3588).
     ///
     /// Answers nil when the builder is not done, and also when it is done but the result is
     /// `BRepCheck`-invalid (#3200), has a different solid count than the input, or is the input
@@ -260,7 +280,9 @@ extension ChamferBuilder {
         OCCTChamferBuilderRemoveEdge(handle, edge.handle)
     }
 
-    /// Reset all contours, canceling effects of build.
+    /// Forget every build and simulation.
+    ///
+    /// The edges, their distances and the settings stay.
     public func reset() {
         OCCTChamferBuilderReset(handle)
     }

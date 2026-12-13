@@ -1863,7 +1863,10 @@ public func colorToolGetAllColors() -> [Int64]
 
 Extensions on `FilletBuilder` added in v0.127.0.
 
-All three are keyed by an `(contour index, edge)` pair, take the `Edge` type the rest of
+The history queries below (`generated(from:)`, `modified(from:)`, `isDeleted(_:)`), here and on
+`ChamferBuilder`, describe the last `build()`, until the next `build()` or `reset()` (#3588).
+
+All three law queries are keyed by an `(contour index, edge)` pair, take the `Edge` type the rest of
 `FilletBuilder` speaks, and answer "there is no law" the same way (`nil`, or `false` for `setLaw`)
 in the same four cases (#505):
 
@@ -1871,7 +1874,7 @@ in the same four cases (#505):
 |---|---|
 | no such contour | `contour` outside `1...contourCount`. OCCT checks only the upper end. |
 | the contour does not hold `edge` | including an edge in no contour at all, and an edge from a *different* contour. |
-| the spine is not split yet | before `build()`, or before `simulate(contour:)`. |
+| the spine is not split yet | no `build()` or `simulate(contour:)` since the builder last changed (#3588). |
 | the radius is constant | OCCT stores a constant radius as no law rather than as a flat one; ask `isConstant(contour:)`. |
 
 ### `FilletBuilder.getBounds(contour:edge:)`
@@ -1946,11 +1949,10 @@ public func setLaw(contour: Int, edge: Edge, law: LawFunction) -> Bool
   builder.getLaw(contour: 1, edge: edge)?.value(at: bounds.first)   // 4.0
   ```
 
-`getLaw` reads the new law back, but it does not reach the geometry: measured against the pinned
-kernel, a `build()` after this call reports success and hands back the *unfilleted* input shape, and
-setting the law before the first build (via `simulate(contour:)`) then building produces the volume
-the original `addEdge` radii give, not the one this law asks for
-(`Scripts/repro/505-filletbuilder-edge-type/`). Treat it as editing the builder's recorded law.
+`getLaw` reads the new law back, but it does not reach the geometry: OCCT's `Build()` computes its
+laws again from the radii, so a `build()` after this call gives the shape the `addEdge` radii give,
+not the one this law asks for (`Scripts/repro/505-filletbuilder-edge-type/`). The law is dropped by
+the next change to the builder.
 
 ---
 
