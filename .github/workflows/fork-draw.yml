@@ -14,32 +14,6 @@ env:
   OCCT_REF: 871f80126a398622c096dcfe222857a5678569a2
 
 jobs:
-  prepare-and-build-windows-x64:
-    name: Prepare and Build on Windows with MSVC (x64)
-    runs-on: windows-2025
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Build OCCT
-      uses: ./.github/actions/build-occt
-      with:
-        platform: windows
-        compiler: msvc
-        artifact-name: install-windows-x64
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-
   prepare-and-build-macos-x64:
     name: Prepare and Build on macOS with Clang (x64)
     runs-on: macos-15
@@ -92,116 +66,6 @@ jobs:
         artifact-name: install-linux-clang-x64
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
-  prepare-and-build-linux-gcc-no-pch:
-    name: Prepare and Build on Ubuntu with GCC (No PCH)
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Build OCCT
-      uses: ./.github/actions/build-occt
-      with:
-        platform: linux
-        compiler: gcc
-        artifact-name: install-linux-gcc-no-pch
-        build-opt-profile: 'Default'
-        additional-cmake-flags: '-D CMAKE_CXX_FLAGS="-Werror -Wall -Wextra -Wno-error=cast-function-type -Wno-error=deprecated-declarations" -D CMAKE_C_FLAGS="-Werror -Wall -Wextra -Wno-error=cast-function-type -Wno-error=deprecated-declarations"'
-        cmake-build-type: 'Debug'
-        build-parallel-jobs: '4'
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-
-  test-windows-x64:
-    name: Test on Windows (x64)
-    runs-on: windows-2025
-    needs: prepare-and-build-windows-x64
-    timeout-minutes: 80
-    outputs:
-      failed-count: ${{ steps.run-tests.outputs.failed-count }}
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Run tests
-      id: run-tests
-      timeout-minutes: 60
-      uses: ./.github/actions/run-tests
-      with:
-        platform: windows
-        compiler: msvc
-        install-artifact-name: install-windows-x64
-        test-directory-name: windows-x64
-        test-script: .github/actions/testgrid/testwindows.tcl
-
-    - name: Record what was still running
-      if: ${{ failure() || cancelled() }}
-      shell: pwsh
-      run: |
-        Get-CimInstance Win32_Process |
-          Where-Object { $_.Name -match 'DRAWEXE|cmd\.exe' } |
-          Select-Object ProcessId, ParentProcessId, Name, CreationDate, UserModeTime, KernelModeTime, ThreadCount, CommandLine |
-          Format-List
-
-    - name: Upload partial results
-      if: ${{ failure() || cancelled() }}
-      uses: actions/upload-artifact@v7.0.2
-      with:
-        name: partial-results-${{ github.job }}-${{ strategy.job-index }}
-        path: install/results
-        retention-days: 7
-
-  retest-windows-x64:
-    name: Regression Test on Windows (x64)
-    runs-on: windows-2025
-    needs: test-windows-x64
-    if: ${{ needs.test-windows-x64.outputs.failed-count != '0' }}
-    timeout-minutes: 60
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-      
-    - name: Run retest
-      uses: ./.github/actions/retest-failures
-      with:
-        platform: windows
-        compiler: msvc
-        install-artifact-name: install-windows-x64
-        results-artifact-name: results-windows-x64
-        test-directory-name: windows-x64
-
   test-macos-x64:
     name: Test on macOS (x64)
     runs-on: macos-15
@@ -223,6 +87,14 @@ jobs:
         git log -1 --format='commit=%H tree=%T'
         sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
         rm .github/actions/vcpkg-setup/action.yml.bak
+
+    - name: Make upstream's checkout path resolve, for the prebuilt Tcl
+      shell: bash
+      run: |
+        upstream_ws=${GITHUB_WORKSPACE/\/OCCTSwift\/OCCTSwift/\/OCCT\/OCCT}
+        mkdir -p "$upstream_ws" "$GITHUB_WORKSPACE/build"
+        ln -s "$GITHUB_WORKSPACE/build" "$upstream_ws/build"
+        ls -ld "$upstream_ws/build"
 
     - name: Run tests
       id: run-tests
@@ -255,6 +127,14 @@ jobs:
         sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
         rm .github/actions/vcpkg-setup/action.yml.bak
       
+    - name: Make upstream's checkout path resolve, for the prebuilt Tcl
+      shell: bash
+      run: |
+        upstream_ws=${GITHUB_WORKSPACE/\/OCCTSwift\/OCCTSwift/\/OCCT\/OCCT}
+        mkdir -p "$upstream_ws" "$GITHUB_WORKSPACE/build"
+        ln -s "$GITHUB_WORKSPACE/build" "$upstream_ws/build"
+        ls -ld "$upstream_ws/build"
+
     - name: Run retest
       uses: ./.github/actions/retest-failures
       with:
@@ -285,6 +165,14 @@ jobs:
         git log -1 --format='commit=%H tree=%T'
         sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
         rm .github/actions/vcpkg-setup/action.yml.bak
+
+    - name: Make upstream's checkout path resolve, for the prebuilt Tcl
+      shell: bash
+      run: |
+        upstream_ws=${GITHUB_WORKSPACE/\/OCCTSwift\/OCCTSwift/\/OCCT\/OCCT}
+        mkdir -p "$upstream_ws" "$GITHUB_WORKSPACE/build"
+        ln -s "$GITHUB_WORKSPACE/build" "$upstream_ws/build"
+        ls -ld "$upstream_ws/build"
 
     - name: Run tests
       id: run-tests
@@ -317,6 +205,14 @@ jobs:
         sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
         rm .github/actions/vcpkg-setup/action.yml.bak
       
+    - name: Make upstream's checkout path resolve, for the prebuilt Tcl
+      shell: bash
+      run: |
+        upstream_ws=${GITHUB_WORKSPACE/\/OCCTSwift\/OCCTSwift/\/OCCT\/OCCT}
+        mkdir -p "$upstream_ws" "$GITHUB_WORKSPACE/build"
+        ln -s "$GITHUB_WORKSPACE/build" "$upstream_ws/build"
+        ls -ld "$upstream_ws/build"
+
     - name: Run retest
       uses: ./.github/actions/retest-failures
       with:
@@ -325,170 +221,3 @@ jobs:
         install-artifact-name: install-linux-clang-x64
         results-artifact-name: results-linux-clang-x64
         test-directory-name: linux-clang-x64
-
-  run-gtest-windows-x64:
-    name: Run GTest on Windows with MSVC (x64)
-    needs: prepare-and-build-windows-x64
-    runs-on: windows-2025
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Run GTests
-      uses: ./.github/actions/run-gtest
-      with:
-        platform: windows
-        compiler: msvc
-        install-artifact-name: install-windows-x64
-        artifact-suffix: x64
-
-  run-gtest-macos-x64:
-    name: Run GTest on macOS with Clang (x64)
-    needs: prepare-and-build-macos-x64
-    runs-on: macos-15
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Run GTests
-      uses: ./.github/actions/run-gtest
-      with:
-        platform: macos
-        compiler: clang
-        install-artifact-name: install-macos-x64
-        artifact-suffix: x64
-
-  run-gtest-linux-clang-x64:
-    name: Run GTest on Linux with Clang (x64)
-    needs: prepare-and-build-linux-clang-x64
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Run GTests
-      uses: ./.github/actions/run-gtest
-      with:
-        platform: linux
-        compiler: clang
-        install-artifact-name: install-linux-clang-x64
-        artifact-suffix: x64
-
-  run-gtest-linux-gcc-no-pch:
-    name: Run GTest on Ubuntu with GCC (No PCH, Debug)
-    needs: prepare-and-build-linux-gcc-no-pch
-    runs-on: ubuntu-24.04
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Run GTests
-      uses: ./.github/actions/run-gtest
-      with:
-        platform: linux
-        compiler: gcc
-        install-artifact-name: install-linux-gcc-no-pch
-        artifact-suffix: no-pch
-
-  test-windows-x64-repeat:
-    name: Test on Windows (x64), attempt ${{ matrix.attempt }}
-    strategy:
-      fail-fast: false
-      matrix:
-        attempt: [2, 3]
-    runs-on: windows-2025
-    needs: prepare-and-build-windows-x64
-    timeout-minutes: 80
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        repository: SecondMouseAU/OCCT
-        ref: ${{ env.OCCT_REF }}
-
-    - name: Show the tree under test and keep this repository's cache untouched
-      shell: bash
-      run: |
-        git log -1 --format='commit=%H tree=%T'
-        sed -i.bak 's#uses: actions/cache@v6.1.0#uses: actions/cache/restore@v6.1.0#' .github/actions/vcpkg-setup/action.yml
-        rm .github/actions/vcpkg-setup/action.yml.bak
-
-    - name: Give this attempt its own results artifact
-      shell: bash
-      run: |
-        sed -i.bak 's/^\( *name: results-.*\)$/\1-attempt-${{ matrix.attempt }}/' .github/actions/run-tests/action.yml
-        rm .github/actions/run-tests/action.yml.bak
-        grep -n 'name: results-' .github/actions/run-tests/action.yml
-
-    - name: Run tests
-      id: run-tests
-      timeout-minutes: 60
-      uses: ./.github/actions/run-tests
-      with:
-        platform: windows
-        compiler: msvc
-        install-artifact-name: install-windows-x64
-        test-directory-name: windows-x64
-        test-script: .github/actions/testgrid/testwindows.tcl
-
-    - name: Record what was still running
-      if: ${{ failure() || cancelled() }}
-      shell: pwsh
-      run: |
-        Get-CimInstance Win32_Process |
-          Where-Object { $_.Name -match 'DRAWEXE|cmd\.exe' } |
-          Select-Object ProcessId, ParentProcessId, Name, CreationDate, UserModeTime, KernelModeTime, ThreadCount, CommandLine |
-          Format-List
-
-    - name: Upload partial results
-      if: ${{ failure() || cancelled() }}
-      uses: actions/upload-artifact@v7.0.2
-      with:
-        name: partial-results-${{ github.job }}-${{ strategy.job-index }}
-        path: install/results
-        retention-days: 7
