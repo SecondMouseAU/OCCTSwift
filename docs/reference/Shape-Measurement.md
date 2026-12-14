@@ -2262,9 +2262,14 @@ let rounded = lower.filleted(edges: seam, radius: 1)
 `LocOpe_FindEdges` reports one entry per matched *pair*, so one edge of this shape can appear more
 than once. Dedupe on `Edge.index` if you need one entry per distinct edge.
 
+An edge with no 3D curve, the apex of a cone or the pole of a sphere, is never reported.
+
 - **Parameters:** `other`, Shape to compare with.
 - **Returns:** Array of common edges (up to 100), each with a valid index into `edges()`.
 - **OCCT:** `LocOpe_FindEdges` (via `OCCTLocOpeFindEdges`).
+- **Changed in #3594:** an edge with no 3D curve ended the process; it is now left out.
+  `LocOpe_FindEdges` dereferences the curve of every edge untested, so it is not handed one
+  without.
 - **Changed in #613:** `Edge.index` was the position in the result array, not an index into
   `edges()`, so it addressed a different edge, or none.
 
@@ -2288,9 +2293,15 @@ let e = onTop[0]
 block.edge(at: e.index)   // the very same edge
 ```
 
+Only a planar or a cylindrical face is examined; any other answers with an empty array, its own
+boundary edges included. An edge with no 3D curve is reported only when it bounds the face.
+
 - **Parameters:** `faceIndex`, 0-based index of the face to check, in the `faces()` enumeration.
 - **Returns:** Array of edges found in the face (up to 100), each with a valid index into `edges()`.
 - **OCCT:** `LocOpe_FindEdgesInFace` (via `OCCTLocOpeFindEdgesInFace`).
+- **Changed in #3594:** a shape holding an edge with no 3D curve away from the face, any pointed
+  cone or sphere pole, ended the process, and so did a face with no surface. The first is now
+  skipped and the second answers empty.
 - **Changed in #613:** as for `commonEdges(with:)`. Measured on a 10 mm box, `edgesInFace(at: 3)`
   handed back 0, 1, 2, 3 for edges whose real indices are 2, 6, 10 and 11, all four naming a
   different edge, 10.00, 12.25, 7.07 and 12.25 mm away.

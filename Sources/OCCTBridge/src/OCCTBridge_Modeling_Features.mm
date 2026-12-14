@@ -1267,6 +1267,34 @@ OCCTShapeRef OCCTLocOpeSplitShapeByVertex(OCCTShapeRef shape, int32_t edgeIndex,
   }
 }
 
+// #3594: both LocOpe finders read BRep_Tool::Curve of an edge and dereference the handle untested
+// (LocOpe_FindEdgesInFace.cxx:101-102, LocOpe_FindEdges.cxx:53-59 and :74-80). A degenerated edge,
+// the apex of a cone or the pole of a sphere, has no 3D curve, and the fault is a signal no catch
+// sees. So each finder is handed only what it can take: the edges with a curve, and the edges of
+// `takenUnread`, which FindEdgesInFace appends without reading one. They are the explorer's own
+// edges in its own order, so nothing else about the answer changes. Reproduced on OCCT alone in
+// Scripts/repro/3594-finder-null-geometry/.
+static TopoDS_Compound occtEdgesReadableByLocOpe(const TopoDS_Shape& shape,
+                                                 const TopoDS_Shape& takenUnread)
+{
+  TopTools_IndexedMapOfShape unread;
+  if (!takenUnread.IsNull())
+    occtMapSubShapes(takenUnread, TopAbs_EDGE, unread);
+
+  BRep_Builder    builder;
+  TopoDS_Compound readable;
+  builder.MakeCompound(readable);
+  for (TopExp_Explorer ex(shape, TopAbs_EDGE); ex.More(); ex.Next())
+  {
+    TopLoc_Location location;
+    double          first = 0.0, last = 0.0;
+    if (unread.Contains(ex.Current())
+        || !BRep_Tool::Curve(TopoDS::Edge(ex.Current()), location, first, last).IsNull())
+      builder.Add(readable, ex.Current());
+  }
+  return readable;
+}
+
 // #613: a finder returns a SELECTION, so the position of an entry in outEdges is a result slot, not
 // an index into anything. Swift wrote that slot number into Edge.index all the same. Measured on a
 // 10mm box (identically for the origin-centred and origin-at-zero spellings), edgesInFace(at: 3)
@@ -1289,7 +1317,8 @@ int32_t OCCTLocOpeFindEdges(OCCTShapeRef  shape1,
   try
   {
     LocOpe_FindEdges finder;
-    finder.Set(shape1->shape, shape2->shape);
+    finder.Set(occtEdgesReadableByLocOpe(shape1->shape, TopoDS_Shape()),
+               occtEdgesReadableByLocOpe(shape2->shape, TopoDS_Shape()));
 
     // One map for the whole batch rather than one per lookup.
     TopTools_IndexedMapOfShape edgeMap;
@@ -1328,8 +1357,12 @@ int32_t OCCTLocOpeFindEdgesInFace(OCCTShapeRef  shape,
     if (face.IsNull())
       return 0;
 
+    // The finder reads the face's surface the same untested way (#3594).
+    if (BRep_Tool::Surface(face).IsNull())
+      return 0;
+
     LocOpe_FindEdgesInFace finder;
-    finder.Set(shape->shape, face);
+    finder.Set(occtEdgesReadableByLocOpe(shape->shape, face), face);
 
     TopTools_IndexedMapOfShape edgeMap;
     occtMapSubShapes(shape->shape, TopAbs_EDGE, edgeMap);
