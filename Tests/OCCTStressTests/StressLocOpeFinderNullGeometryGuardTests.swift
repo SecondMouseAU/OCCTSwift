@@ -25,7 +25,9 @@ struct StressLocOpeFinderNullGeometryGuardTests {
         try #require(Shape.cone(bottomRadius: 5, topRadius: 0, height: 10))
     }
 
-    /// Indices, into `edges()`, of the edges that have length. The apex and pole edges do not.
+    /// Indices, into `edges()`, of the edges that have length.
+    ///
+    /// The apex and pole edges do not.
     static func solidEdgeIndices(of shape: Shape) -> Set<Int> {
         Set(shape.edges().filter { $0.length > 1e-9 }.map(\.index))
     }
