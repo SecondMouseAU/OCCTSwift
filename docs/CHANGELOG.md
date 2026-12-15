@@ -7,19 +7,20 @@ nav_order: 13
 
 All notable changes to OCCTSwift.
 
-## Current: v4.0.1
+## Current: v4.0.2
 
 **macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the fifty-one carried patches `0010` to
 `0080`, retired numbers absent) | kernel `kernel-8.0.2-c2`**
 
-**Update to 4.0.1: earlier versions no longer resolve.** The published kernel assets carried the
-absolute path of the machine that built them, so every earlier asset has been deleted (#3577). The
-kernel in this release is the same OCCT, the same patches and the same defined symbols as `v4.0.0`'s,
-built without that path. No public API changes.
+A patch release: fixes to the fillet and chamfer builders and their history, and calls that ended
+the process now return. No public API changes, and the kernel is the one 4.0.1 pins. Versions before
+4.0.1 no longer resolve (#3577).
 
 ---
 
 ## Unreleased
+
+## v4.0.2
 
 ### `edgesInFace(at:)` and `commonEdges(with:)` no longer crash on a pointed cone or a sphere pole (#3594)
 
