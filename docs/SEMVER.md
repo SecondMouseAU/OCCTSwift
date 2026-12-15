@@ -113,8 +113,9 @@ adds to the picture" below.
 kernel as the default and a vanilla kernel as an LTS opt-in (#3544, #3545). The vanilla kernel is the
 `kernel-8.0.2` pre-release (OCCT `V8_0_2` with no carried patch; on wasm only the eleven WASI
 patches), published 2026-11-25, and a preview of that flavour is released as the pre-release
-`v4.0.0-lts.1`, which a consumer pins with `exact: "4.0.0-lts.1"` because a range such as
-`from: "4.0.0"` never resolves a pre-release. The preview is not v4.0.0: this tree's `Package.swift`
+`v4.0.0-lts.1`. That tag no longer resolves (#3577); its replacement is `v4.0.1-lts.1`, which a
+consumer pins with `exact: "4.0.1-lts.1"` because a range such as `from: "4.0.1"` never resolves a
+pre-release. The preview is not v4.0.0: this tree's `Package.swift`
 pins the carry kernel and carries no trait that selects a flavour, so a build of it links the carry
 kernel. `Kernel.flavour` is how a program asks which kernel it has. How the LTS flavour is carried
 after v4.0.0 is not decided and waits until the hardened release is out (`docs/v4.0.0-plan.md`,
@@ -2178,6 +2179,22 @@ defined symbols, built so that it does not carry the path of the machine that bu
 kernel and bridge asset was deleted because of that path, so a version that downloads its kernel from
 one of them, in any major line, no longer resolves unless SwiftPM already has the file cached. Update
 to 4.0.1; from v1.x, v2.x or v3.x that means reading the break sets above first.
+
+#### v4.0.2
+
+A patch: no public API change, and `Package.swift` pins the same kernel as v4.0.1,
+`kernel-8.0.2-c2`. The fixes are in the bridge. Calls that crashed now return, and some answers
+change because the old ones were wrong:
+
+- `edgesInFace(at:)`, `commonEdges(with:)` (#3594) and `Document.referenceArray(tag:)` (#3582) no
+  longer end the process on input they could not handle.
+- `FilletBuilder` and `ChamferBuilder` can build again after `reset()` and after changes (#3588).
+  Code that relied on a second `build()` returning `nil` gets the solid instead.
+- `isDeleted` in fillet and chamfer history (#3575, #3347) changes from `true` to `false` for edges
+  and vertices the operation leaves in the result, and from `false` to `true` for an edge a chamfer
+  removes without replacement.
+
+The LTS preview `v4.0.1-lts.1` is cut on v4.0.1 and does not carry these fixes.
 
 ## Cohort coordination
 
