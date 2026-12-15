@@ -21,6 +21,10 @@ built without that path. No public API changes.
 
 ## Unreleased
 
+### `edgesInFace(at:)` and `commonEdges(with:)` no longer crash on a pointed cone or a sphere pole (#3594)
+
+Both ended the process with a segfault on a shape holding an edge with no 3D curve, such as the apex of a cone or the pole of a sphere, because OCCT's edge finders dereference every edge's curve without checking. Such edges are now left out, and other answers are unchanged. `edgesInFace(at:)` on a face with no surface, which crashed the same way, answers empty.
+
 ### `FilletBuilder` and `ChamferBuilder` can build again, after `reset()` and after changes (#3588)
 
 A second `build()` segfaulted when 9 to 12 edges of a box were filleted or chamfered and otherwise answered `nil`, as did a build after `reset()`, and a radius changed after a build was ignored. Every `build()` now runs on a new OCCT maker made from the calls that have changed the builder, so it gives what a new builder given the same calls would. `removeEdge` after a corner blend, `addEdge` after a corner blend and `reset()` after `resetContour` no longer crash or lose the edge. The radius changes that are refused after a build or a simulation (#3524) are still refused until `reset()`.
