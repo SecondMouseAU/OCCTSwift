@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fast-forward the staging fork's IR to upstream and confirm they match.
-# master is not synced: a push to it runs the fork's two heavy workflows.
+# master is not synced: a push to it runs the fork's Build and Test workflow.
 # Run at the start of every upstream case. Refuses if the fork has commits of its own.
 set -euo pipefail
 

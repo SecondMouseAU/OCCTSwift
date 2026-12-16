@@ -3,7 +3,7 @@ type: policy
 title: Upstream PR volume, and the three-step process
 description: Our upstream OCCT PRs must earn a maintainer's time. Measured 2026-10-20: 9 merged (April to 10 August, small single-defect PRs, about nine days each), 40 open, 31 of them opened since 10 August with none merged then (four were merged on 2026-11-08, see below). Work goes through occt-intake, occt-fix-pr and occt-review; open PRs without a maintainer response are capped.
 tags: [policy, occt, upstream, process, volume, agents]
-timestamp: 2026-11-09
+timestamp: 2026-12-17
 ---
 
 # Upstream PR volume, and the three-step process
@@ -58,18 +58,65 @@ PRs on the fork: that rule rested on local override-link tests being enough, whi
 Linux, Windows or Debug, and a PR inside the fork notifies nobody upstream.
 
 - `IR` on the fork is a pure mirror of upstream and is never committed to.
-  `Scripts/occt-staging/sync-fork.sh` fast-forwards it and fails if it differs. `master` is left alone:
-  a push to it triggers the fork's two heavy workflows (`Build and Test`, `Master Validation`). Run it at the start of each
-  case. No scheduled workflow, because the scoped token has no `workflow` scope.
+  `Scripts/occt-staging/sync-fork.sh` fast-forwards it and fails if it differs. Run it at the start of each
+  case. `master` is left alone: a push to it runs `Build and Test`. No scheduled workflow syncs `IR`,
+  because the scoped token has no `workflow` scope, and the same limit stops a sync that brings upstream
+  changes to `.github/workflows` ([patch process, section 9](upstream-occt-patch-process.md)).
 - A change lives on `fix/<topic>`, cut from the mirrored `IR`, with a draft PR on the fork whose title and
-  body are exactly what upstream will get. The fork's CI matrix and Kilo run there.
+  body are exactly what upstream will get. The fork's CI matrix runs there. No automated review does
+  (see "Review on the fork").
 - The upstream PR reuses the same branch (`--head SecondMouseAU:fix/<topic>`), so its commits and CI results
   are the ones we reviewed. The staging PR is then closed with a link, and the branch deleted on merge.
 - Opening anything on `Open-Cascade-SAS/OCCT` still needs the user's go.
 - Never name a branch `ir/...`. The Windows runners have a case-insensitive file system, so a branch under `ir/` collides with `IR`, the checkout fetch fails, and the format and non-ASCII jobs go red (measured 2026-10-20). Use `fix/<topic>`.
-- The fork's workflows are enabled. `Build and Test` runs on a pull request to any branch and on a push
-  to `master` only, so the staging PR is what triggers CI, and each new push to it cancels the run before
-  it (`cancel-in-progress` in the workflow's `concurrency` block). Never push to `master` on the fork. Open one staging PR per revision that is ready, not in bulk.
+- `Build and Test` runs on a pull request to any branch and on a push to `master` only, so the staging PR
+  is what triggers CI, and each new push to it cancels the run before it (`cancel-in-progress` in the
+  workflow's `concurrency` block). Never push to `master` on the fork. Open one staging PR per revision
+  that is ready, not in bulk.
+
+### CI on the fork
+
+Measured on 2026-12-17 with a scratch PR inside the fork
+([#25](https://github.com/SecondMouseAU/OCCT/pull/25)):
+
+| Action | Result |
+|---|---|
+| Push a branch other than `master`, no PR | no run |
+| Open a draft PR with base `IR` | `Build and Test` queued within seconds |
+| Mark that draft ready | no new run |
+| Push to the PR | the run in progress cancelled, a new one queued |
+
+- **The full matrix result on the fork is not in.** When this was written the format and non-ASCII checks
+  had passed and no build or test job had finished. The last complete run before the stop described next,
+  on 2026-11-14, took 71 minutes.
+- **A missing run is a fault, not a pass.** No run was dispatched on the fork between 2026-11-14 and
+  2026-12-17, although the API reported Actions enabled and the workflows active
+  ([#3592](https://github.com/SecondMouseAU/OCCTSwift/issues/3592)). Dispatch works again since the
+  workflows were re-enabled by hand; why it stopped is not known. If a staging PR shows no run
+  within a few minutes, stop and ask the user to check the fork's workflows.
+- **`Summarize Test Results` does not compare DRAW results with the base branch's on the fork.** It passes
+  with the notice "Test comparison skipped: target branch results are missing or expired" (seen on runs
+  43369732936, 43529259385 and 43540208365). Read the `Test on ...` and `Regression Test on ...` jobs.
+- Every job in `Master Validation` and `Daily IR Branch Cache Warm` is guarded with
+  `github.repository == 'Open-Cascade-SAS/OCCT'`, so neither does anything on the fork (read from the
+  workflow files, not run). A staging PR therefore does not cover `Master Validation`'s MinGW, Windows
+  Clang, Windows ARM64, vcpkg and analysis builds.
+
+### Review on the fork
+
+**A staging PR gets no automated review.** `occt-review` is the only review it has, and the absence of a
+Kilo comment is not a pass.
+
+- No fork PR, 1 to 25, has a Kilo comment or review.
+- The scratch PR had none, and no Kilo check run, in about five minutes as a draft, nor in the five
+  minutes after it was marked ready, which included a further push. For comparison, on this repository
+  Kilo's check run started 3 seconds after #3586 and #3596 were opened.
+- [Kilo's documentation](https://kilo.ai/docs/automate/code-reviews/github) says a draft PR is skipped,
+  and that the repositories it reviews are chosen in Kilo's own settings, apart from the access of its
+  GitHub App. The app's installation covers the fork.
+- Inference, not checked: the fork is not enabled in Kilo's settings. The GitHub API does not show those
+  settings, and changing them is the user's decision. If the fork is enabled, a staging PR also has to be
+  marked ready before Kilo reviews it.
 
 ## The process
 
