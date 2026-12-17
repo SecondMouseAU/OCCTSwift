@@ -729,7 +729,7 @@ JSON field names use snake_case: `profile_points_2d`, `axis_origin`, `axis_direc
   - `data`: UTF-8 JSON data conforming to the `{"features": [...]}` envelope.
   - `inputBody`: optional starting body (same semantics as `build(from:inputBody:)`).
 - **Returns:** `BuildResult` with augmented skipped list for unknown kinds.
-- **Throws:** `DecodingError` if the JSON envelope is malformed or a recognised kind is missing required fields.
+- **Throws:** `DecodingError` if the JSON envelope is malformed, a recognised kind is missing required fields, or a coordinate array is too short. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three numbers, and each point of `profile_points_2d` needs two. A shorter array is `DecodingError.dataCorrupted`, whose coding path ends at that key; numbers past those are ignored. One refused entry refuses the whole list.
 - **Example:**
   ```swift
   let json = """
