@@ -1238,28 +1238,49 @@ public func addEdge(_ edge: Edge, distance: Double) -> Bool
 
 ### `ChamferBuilder.addEdge(_:face:distance1:distance2:)`
 
-Add an edge with two distances (requires a face for orientation).
+Add an edge with two distances. `distance1` is measured on the side of the contour `face` is on.
 
 ```swift
 @discardableResult
 public func addEdge(_ edge: Edge, face: Face, distance1: Double, distance2: Double) -> Bool
 ```
 
-- **Parameters:** `face`, adjacent face that determines which side gets `distance1`.
+- **Parameters:** `face`, a face on the side that gets `distance1`: one of the edge's two faces, or
+  a face beside another edge of the chain of tangent edges the contour is built from.
+- **Returns:** `false`, and adds nothing, when `face` is on neither side of the contour, or on both
+  (#3608). OCCT's `Add` uses `face` only when it is one of the edge's two and otherwise silently
+  measures from the edge's first face, which could put `distance1` on the opposite side; the bridge
+  refuses such a face, and for a face of the chain gives OCCT the face of the edge on the same
+  side. An edge already in a contour is not added again: the answer is `true` only when the contour
+  already has these distances on these sides.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` with two distances (via `OCCTChamferBuilderAddEdgeTwoDists`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let edge = box.edges()[0]                                          // between faces()[0] and faces()[2]
+let builder = ChamferBuilder(shape: box)!
+let opposite = box.faces()[1]                                      // does not touch the edge
+print(builder.addEdge(edge, face: opposite, distance1: 1, distance2: 2))   // false
+print(builder.addEdge(edge, face: box.faces()[2], distance1: 1, distance2: 2))   // true
+```
 
 ---
 
 ### `ChamferBuilder.addEdge(_:face:distance:angle:)`
 
-Add an edge with a distance and angle (requires a face for orientation).
+Add an edge with a distance and angle. The distance is measured on the side of the contour `face` is
+on, and the angle from that face.
 
 ```swift
 @discardableResult
 public func addEdge(_ edge: Edge, face: Face, distance: Double, angle: Double) -> Bool
 ```
 
-- **Parameters:** `angle`, chamfer angle in radians.
+- **Parameters:** `face`, as for `addEdge(_:face:distance1:distance2:)`; `angle`, chamfer angle in
+  radians.
+- **Returns:** `false`, and adds nothing, when `face` is on neither side of the contour, or on both
+  (#3608). An edge already in a contour is not added again: the answer is `true` only when the
+  contour already has this distance and angle, measured on `face`'s side.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::AddDA` (via `OCCTChamferBuilderAddEdgeDistAngle`).
 
 ---
@@ -1396,6 +1417,8 @@ to rewrite contour 1, and an index past the end answered `true` for a write that
 (#3523). `setDistances(_:_:contour:face:)` and `setDistAngle(distance:angle:contour:face:)` refuse
 the same way.
 
+Also `false` when `face` is on no edge of the contour.
+
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
 let edge = box.edges()[0]
@@ -1413,27 +1436,49 @@ print(builder.getDistance(contour: 1))                   // 3.0
 
 ### `ChamferBuilder.setDistances(_:_:contour:face:)`
 
-Set two distances on a contour (1-based, requires face for orientation).
+Set two distances on a contour (1-based). `d1` is measured on the side of the contour `face` is on,
+`d2` on the other.
 
 ```swift
 @discardableResult
 public func setDistances(_ d1: Double, _ d2: Double, contour: Int, face: Face) -> Bool
 ```
 
+- **Returns:** `false`, and changes nothing, for a contour that does not exist, or a `face` on
+  neither side of it, or on both (#3608).
+- **Note:** OCCT's `SetDists` exchanged the two distances after an add that named the edge's other
+  face, and on an open chain of tangent edges even after an add that named none. The bridge does not
+  pass that on. `getDistances(contour:)` answers the pair in the contour's own order, the side it
+  was built from first, so it can read `(d2, d1)`.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::SetDists` (via `OCCTChamferBuilderSetDists`).
 
 ---
 
 ### `ChamferBuilder.setDistAngle(distance:angle:contour:face:)`
 
-Set distance and angle on a contour (1-based, requires face for orientation).
+Set distance and angle on a contour (1-based). `face` must be on the side the contour already
+measures on: the side the face given to `addEdge` was on, or the first face of the edge for an add
+that named none.
 
 ```swift
 @discardableResult
 public func setDistAngle(distance: Double, angle: Double, contour: Int, face: Face) -> Bool
 ```
 
+- **Returns:** `false`, and changes nothing, for a contour that does not exist, a `face` on no edge
+  of it, or a `face` on the other side (#3608). OCCT's `SetDistAngle` checks that the face is on the
+  contour and then applies neither it nor its side, so the distance cannot be moved to the other
+  side. To change sides, remove the contour with `removeEdge(_:)` and add it again naming the face.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::SetDistAngle` (via `OCCTChamferBuilderSetDistAngle`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let edge = box.edges()[0]                                              // between faces()[0] and faces()[2]
+let builder = ChamferBuilder(shape: box)!
+builder.addEdge(edge, face: box.faces()[0], distance1: 1, distance2: 1)
+print(builder.setDistAngle(distance: 2, angle: 0.5, contour: 1, face: box.faces()[2]))   // false
+print(builder.setDistAngle(distance: 2, angle: 0.5, contour: 1, face: box.faces()[0]))   // true
+```
 
 ---
 

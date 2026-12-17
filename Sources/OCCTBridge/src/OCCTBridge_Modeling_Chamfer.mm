@@ -906,6 +906,201 @@ OCCTFillet2DResult OCCTChFi2dFilletEdges(OCCTShapeRef _Nonnull edge1,
   }
 }
 
+// MARK: - ChamferBuilder: the faces a chamfer measures from
+
+// BRepFilletAPI_MakeChamfer keeps its ChFi3d_ChBuilder in a private field, and ChFi3d_Builder keeps
+// the two maps this file reads in protected ones. C++ allows exactly one spelling of such a
+// member's name outside its class, the argument of an explicit instantiation ([temp.spec], access
+// checking does not apply to it), and the instantiations below use it to take pointers to the
+// members. That is standard C++, not a macro over `private`, it reads each object through its own
+// member function, and it changes no layout. A rename of a field upstream is a compile error here,
+// not a silent miss.
+namespace
+{
+struct OCCTChamferInnerBuilderTag
+{
+  typedef ChFi3d_ChBuilder BRepFilletAPI_MakeChamfer::* Type;
+  friend Type occtChamferMemberOf(OCCTChamferInnerBuilderTag);
+};
+
+// The face of each edge of a contour that ChFi3d takes as first, the side it measures Dis1 on.
+struct OCCTChamferFirstFaceTag
+{
+  typedef NCollection_DataMap<TopoDS_Shape, TopoDS_Shape, TopTools_ShapeMapHasher> ChFi3d_Builder::*
+                                                                                   Type;
+  friend Type occtChamferMemberOf(OCCTChamferFirstFaceTag);
+};
+
+// The edge-face map the builder pairs faces from.
+struct OCCTChamferEdgeFaceTag
+{
+  typedef ChFiDS_Map ChFi3d_Builder::* Type;
+  friend Type                          occtChamferMemberOf(OCCTChamferEdgeFaceTag);
+};
+
+template <class Tag, typename Tag::Type Member>
+struct OCCTChamferMemberOpener
+{
+  friend typename Tag::Type occtChamferMemberOf(Tag) { return Member; }
+};
+
+template struct OCCTChamferMemberOpener<OCCTChamferInnerBuilderTag,
+                                        &BRepFilletAPI_MakeChamfer::myBuilder>;
+template struct OCCTChamferMemberOpener<OCCTChamferFirstFaceTag, &ChFi3d_Builder::myEdgeFirstFace>;
+template struct OCCTChamferMemberOpener<OCCTChamferEdgeFaceTag, &ChFi3d_Builder::myEFMap>;
+
+// The side of a contour a face is on. First is the side OCCT measures Dis1, or the distance, on.
+enum class OCCTChamferSide
+{
+  Neither,
+  First,
+  Second
+};
+} // namespace
+
+static const ChFi3d_ChBuilder& occtChamferInner(const BRepFilletAPI_MakeChamfer& chamfer)
+{
+  return chamfer.*occtChamferMemberOf(OCCTChamferInnerBuilderTag());
+}
+
+static const ChFiDS_Map& occtChamferEdgeFaces(const BRepFilletAPI_MakeChamfer& chamfer)
+{
+  const ChFi3d_Builder& anInner = occtChamferInner(chamfer);
+  return anInner.*occtChamferMemberOf(OCCTChamferEdgeFaceTag());
+}
+
+static const TopoDS_Shape* occtChamferFirstFace(const BRepFilletAPI_MakeChamfer& chamfer,
+                                                const TopoDS_Edge&               edge)
+{
+  const ChFi3d_Builder& anInner = occtChamferInner(chamfer);
+  return (anInner.*occtChamferMemberOf(OCCTChamferFirstFaceTag())).Seek(edge);
+}
+
+// The side of contour `contour`, which must be in range, that `face` is on. Neither also for a face
+// found on both sides.
+static OCCTChamferSide occtChamferSideOf(const BRepFilletAPI_MakeChamfer& chamfer,
+                                         int                              contour,
+                                         const TopoDS_Face&               face)
+{
+  const ChFiDS_Map& anEdgeFaces = occtChamferEdgeFaces(chamfer);
+  bool              onFirst     = false;
+  bool              onSecond    = false;
+  for (int i = 1; i <= chamfer.NbEdges(contour); ++i)
+  {
+    const TopoDS_Edge&  anEdge = chamfer.Edge(contour, i);
+    const TopoDS_Shape* aFirst = occtChamferFirstFace(chamfer, anEdge);
+    if (!aFirst)
+      continue;
+    for (const TopoDS_Shape& aFace : anEdgeFaces(anEdge))
+    {
+      if (aFace.IsSame(face))
+        (aFace.IsSame(*aFirst) ? onFirst : onSecond) = true;
+    }
+  }
+  if (onFirst == onSecond)
+    return OCCTChamferSide::Neither;
+  return onFirst ? OCCTChamferSide::First : OCCTChamferSide::Second;
+}
+
+// The face of `edge` to give Add or AddDA so that Dis1 lands on the side of `face`, for an edge
+// that is in no contour of `chamfer`. Null when there is none.
+static TopoDS_Face occtChamferFaceToAdd(const BRepFilletAPI_MakeChamfer& chamfer,
+                                        const TopoDS_Shape&              shape,
+                                        const TopoDS_Edge&               edge,
+                                        const TopoDS_Face&               face)
+{
+  const ChFiDS_Map& anEdgeFaces = occtChamferEdgeFaces(chamfer);
+  if (!anEdgeFaces.Contains(edge))
+    return TopoDS_Face();
+  for (const TopoDS_Shape& aFace : anEdgeFaces(edge))
+  {
+    if (aFace.IsSame(face))
+      return face;
+  }
+
+  // A face beside another edge of the contour. A second maker, never built, walks the contour OCCT
+  // would make of this edge and says which side that face is on.
+  BRepFilletAPI_MakeChamfer aWalk(shape);
+  aWalk.Add(1.0, edge);
+  const int aContour = aWalk.Contour(edge);
+  if (aContour == 0)
+    return TopoDS_Face();
+  const OCCTChamferSide aSide  = occtChamferSideOf(aWalk, aContour, face);
+  const TopoDS_Shape*   aFirst = occtChamferFirstFace(aWalk, edge);
+  if (aSide == OCCTChamferSide::Neither || !aFirst)
+    return TopoDS_Face();
+  for (const TopoDS_Shape& aFace : anEdgeFaces(edge))
+  {
+    if (aFace.IsSame(*aFirst) == (aSide == OCCTChamferSide::First))
+      return TopoDS::Face(aFace);
+  }
+  return TopoDS_Face();
+}
+
+OCCTChamferAdd occtChamferPlanTwoDists(const BRepFilletAPI_MakeChamfer& chamfer,
+                                       const TopoDS_Shape&              shape,
+                                       const TopoDS_Edge&               edge,
+                                       const TopoDS_Face&               face,
+                                       double                           dist1,
+                                       double                           dist2,
+                                       TopoDS_Face&                     addFace)
+{
+  const int aContour = chamfer.Contour(edge);
+  if (aContour == 0)
+  {
+    addFace = occtChamferFaceToAdd(chamfer, shape, edge, face);
+    return addFace.IsNull() ? OCCTChamferAdd::Refuse : OCCTChamferAdd::Add;
+  }
+  // OCCT's Add does nothing for an edge that is already in a contour, so the call stands only when
+  // that contour already measures what it asks.
+  double aFirst  = 0.0;
+  double aSecond = 0.0;
+  if (chamfer.IsTwoDistances(aContour))
+  {
+    chamfer.Dists(aContour, aFirst, aSecond);
+  }
+  else if (chamfer.IsSymetric(aContour))
+  {
+    chamfer.GetDist(aContour, aFirst);
+    aSecond = aFirst;
+  }
+  else
+  {
+    return OCCTChamferAdd::Refuse;
+  }
+  const OCCTChamferSide aSide = occtChamferSideOf(chamfer, aContour, face);
+  if (aSide == OCCTChamferSide::Neither)
+    return OCCTChamferAdd::Refuse;
+  const bool onFirst = aSide == OCCTChamferSide::First;
+  return aFirst == (onFirst ? dist1 : dist2) && aSecond == (onFirst ? dist2 : dist1)
+           ? OCCTChamferAdd::Present
+           : OCCTChamferAdd::Refuse;
+}
+
+OCCTChamferAdd occtChamferPlanDistAngle(const BRepFilletAPI_MakeChamfer& chamfer,
+                                        const TopoDS_Shape&              shape,
+                                        const TopoDS_Edge&               edge,
+                                        const TopoDS_Face&               face,
+                                        double                           dist,
+                                        double                           angle,
+                                        TopoDS_Face&                     addFace)
+{
+  const int aContour = chamfer.Contour(edge);
+  if (aContour == 0)
+  {
+    addFace = occtChamferFaceToAdd(chamfer, shape, edge, face);
+    return addFace.IsNull() ? OCCTChamferAdd::Refuse : OCCTChamferAdd::Add;
+  }
+  // As occtChamferPlanTwoDists.
+  if (!chamfer.IsDistanceAngle(aContour)
+      || occtChamferSideOf(chamfer, aContour, face) != OCCTChamferSide::First)
+    return OCCTChamferAdd::Refuse;
+  double aDist   = 0.0;
+  double anAngle = 0.0;
+  chamfer.GetDistAngle(aContour, aDist, anAngle);
+  return aDist == dist && anAngle == angle ? OCCTChamferAdd::Present : OCCTChamferAdd::Refuse;
+}
+
 OCCTChamferBuilderRef OCCTChamferBuilderCreate(OCCTShapeRef shape)
 {
   if (!shape)
@@ -952,8 +1147,20 @@ bool OCCTChamferBuilderAddEdgeTwoDists(OCCTChamferBuilderRef builder,
     return false;
   try
   {
-    builder->state.change([anEdge = edge->edge, aFace = face->face, d1, d2](auto& aMaker) {
-      aMaker.Add(d1, d2, anEdge, aFace);
+    // #3608: OCCT's Add measures d1 from the face it is given only when that face is one of the
+    // edge's two, and says nothing otherwise.
+    TopoDS_Face          anAddFace;
+    const OCCTChamferAdd aPlan = occtChamferPlanTwoDists(builder->state.config(),
+                                                         builder->state.shape(),
+                                                         edge->edge,
+                                                         face->face,
+                                                         d1,
+                                                         d2,
+                                                         anAddFace);
+    if (aPlan != OCCTChamferAdd::Add)
+      return aPlan == OCCTChamferAdd::Present;
+    builder->state.change([anEdge = edge->edge, anAddFace, d1, d2](auto& aMaker) {
+      aMaker.Add(d1, d2, anEdge, anAddFace);
     });
     return true;
   }
@@ -974,8 +1181,19 @@ bool OCCTChamferBuilderAddEdgeDistAngle(OCCTChamferBuilderRef builder,
     return false;
   try
   {
-    builder->state.change([anEdge = edge->edge, aFace = face->face, dist, angle](auto& aMaker) {
-      aMaker.AddDA(dist, angle, anEdge, aFace);
+    // #3608: as OCCTChamferBuilderAddEdgeTwoDists.
+    TopoDS_Face          anAddFace;
+    const OCCTChamferAdd aPlan = occtChamferPlanDistAngle(builder->state.config(),
+                                                          builder->state.shape(),
+                                                          edge->edge,
+                                                          face->face,
+                                                          dist,
+                                                          angle,
+                                                          anAddFace);
+    if (aPlan != OCCTChamferAdd::Add)
+      return aPlan == OCCTChamferAdd::Present;
+    builder->state.change([anEdge = edge->edge, anAddFace, dist, angle](auto& aMaker) {
+      aMaker.AddDA(dist, angle, anEdge, anAddFace);
     });
     return true;
   }
@@ -1171,10 +1389,22 @@ bool OCCTChamferBuilderSetDists(OCCTChamferBuilderRef builder,
   try
   {
     // #3523: as SetDist.
-    if (!occtBlendContourInRange(builder->state.config(), contourIndex))
+    const BRepFilletAPI_MakeChamfer& aConfig = builder->state.config();
+    if (!occtBlendContourInRange(aConfig, contourIndex))
       return false;
-    builder->state.change([aFace = face->face, d1, d2, contourIndex](auto& aMaker) {
-      aMaker.SetDists(d1, d2, contourIndex, aFace);
+    // #3608: SetDists takes its bearings from the first face of the contour's first edge in the
+    // edge-face map, not from the side the contour holds as first (ChFi3d_ChBuilder.cxx), so after
+    // an add that named the other face it exchanged the distances. Given that first face it
+    // exchanges nothing, so it is given the distances in the contour's own order.
+    const OCCTChamferSide aSide = occtChamferSideOf(aConfig, contourIndex, face->face);
+    if (aSide == OCCTChamferSide::Neither)
+      return false;
+    const TopoDS_Face anAnchor =
+      TopoDS::Face(occtChamferEdgeFaces(aConfig)(aConfig.Edge(contourIndex, 1)).First());
+    const double aFirst  = aSide == OCCTChamferSide::First ? d1 : d2;
+    const double aSecond = aSide == OCCTChamferSide::First ? d2 : d1;
+    builder->state.change([anAnchor, aFirst, aSecond, contourIndex](auto& aMaker) {
+      aMaker.SetDists(aFirst, aSecond, contourIndex, anAnchor);
     });
     return true;
   }
@@ -1197,6 +1427,12 @@ bool OCCTChamferBuilderSetDistAngle(OCCTChamferBuilderRef builder,
   {
     // #3523: as SetDist.
     if (!occtBlendContourInRange(builder->state.config(), contourIndex))
+      return false;
+    // #3608: OCCT's SetDistAngle checks that the face is on the contour and then applies neither it
+    // nor its side (ChFi3d_ChBuilder.cxx): the distance stays on the side the contour holds as
+    // first. So a face on the other side is refused rather than measured from the wrong one.
+    if (occtChamferSideOf(builder->state.config(), contourIndex, face->face)
+        != OCCTChamferSide::First)
       return false;
     builder->state.change([aFace = face->face, dist, angle, contourIndex](auto& aMaker) {
       aMaker.SetDistAngle(dist, angle, contourIndex, aFace);
@@ -1544,32 +1780,12 @@ bool OCCTChamferBuilderSimulate(OCCTChamferBuilderRef builder, int32_t contourIn
 // Scripts/repro/3519/). ChFi3d_Builder::NbComputedSurfaces(IC) reads the same length behind
 // `if (hd.IsNull()) return 0;` (ChFi3d_Builder_1.cxx:460-465), which is the null test OCCT ships,
 // and BRepFilletAPI_MakeFillet exposes it, which is how the fillet side was guarded (#3519).
-// BRepFilletAPI_MakeChamfer has no such member and keeps its ChFi3d_ChBuilder in a private field.
+// BRepFilletAPI_MakeChamfer has no such member and keeps its ChFi3d_ChBuilder in a private field,
+// which occtChamferInner reaches (see the accessors above OCCTChamferBuilderCreate).
 //
 // The state cannot be tracked from outside instead: whether a stripe holds a sequence depends on
 // Build, Simulate, Reset, Add and Remove together, and Remove renumbers contours. So the bridge
-// asks OCCT. C++ allows exactly one spelling of a private member's name outside its class, the
-// argument of an explicit instantiation ([temp.spec], access checking does not apply to it), and
-// the instantiation below uses it to take a pointer to the member. That is standard C++, not a
-// macro over `private`, it reads the object through its own member function, and it changes no
-// layout. A rename of the field upstream is a compile error here, not a silent miss.
-namespace
-{
-struct OCCTChamferInnerBuilderTag
-{
-  typedef ChFi3d_ChBuilder BRepFilletAPI_MakeChamfer::* Type;
-  friend Type occtChamferInnerBuilderOf(OCCTChamferInnerBuilderTag);
-};
-
-template <class Tag, typename Tag::Type Member>
-struct OCCTChamferInnerBuilderOpener
-{
-  friend typename Tag::Type occtChamferInnerBuilderOf(Tag) { return Member; }
-};
-
-template struct OCCTChamferInnerBuilderOpener<OCCTChamferInnerBuilderTag,
-                                              &BRepFilletAPI_MakeChamfer::myBuilder>;
-} // namespace
+// asks OCCT.
 
 // Equals NbSurf(IC) in every state where NbSurf answers for a contour (1..NbContours()), and 0
 // where it would fault. Also 0 for an IC with no stripe and for a corner stripe (one with no spine,
@@ -1577,8 +1793,7 @@ template struct OCCTChamferInnerBuilderOpener<OCCTChamferInnerBuilderTag,
 static int32_t occtChamferComputedSurfaces(const BRepFilletAPI_MakeChamfer& chamfer,
                                            int32_t                          contourIndex)
 {
-  const ChFi3d_ChBuilder& inner = chamfer.*occtChamferInnerBuilderOf(OCCTChamferInnerBuilderTag());
-  return inner.NbComputedSurfaces(contourIndex);
+  return occtChamferInner(chamfer).NbComputedSurfaces(contourIndex);
 }
 
 int32_t OCCTChamferBuilderNbSurf(OCCTChamferBuilderRef builder, int32_t contourIndex)
