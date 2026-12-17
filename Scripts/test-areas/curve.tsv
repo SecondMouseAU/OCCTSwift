@@ -128,3 +128,4 @@ Tests/OCCTCurveTests/SurfToAnaSurfTests.swift	Tests/OCCTSurfaceTests/Conversion/
 Tests/OCCTCurveTests/TopTransCurveTransitionTests.swift	Tests/OCCTCurveTests/Curve3DCore/TopTransCurveTransitionTests.swift	Curve3DCore	-	TopTrans_CurveTransition via Shape.curveTransition (weak fit)
 Tests/OCCTCurveTests/UniformAbscissaTests.swift	Tests/OCCTCurveTests/Sampling/UniformAbscissaTests.swift	Sampling	-	GCPnts_UniformAbscissa
 Tests/OCCTCurveTests/WireEdgePolylineTests.swift	Tests/OCCTCurveTests/Sampling/WireEdgePolylineTests.swift	Sampling	-	Wire.edgePolyline returns the points of each edge (weak fit)
+Tests/OCCTCurveTests/Conics/ArcClockwiseTests.swift	Tests/OCCTCurveTests/Conics/ArcClockwiseTests.swift	Conics	-	the clockwise option on Wire.arc, Curve2D.arcOfCircle and arcOfEllipse: same ends, other way round

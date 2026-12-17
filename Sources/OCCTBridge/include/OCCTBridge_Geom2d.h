@@ -38,7 +38,8 @@ OCCTCurve2DRef OCCTCurve2DCreateArcOfCircle(double cx,
                                             double cy,
                                             double radius,
                                             double startAngle,
-                                            double endAngle);
+                                            double endAngle,
+                                            bool   clockwise);
 OCCTCurve2DRef OCCTCurve2DCreateArcThrough(double p1x,
                                            double p1y,
                                            double p2x,
@@ -56,7 +57,8 @@ OCCTCurve2DRef OCCTCurve2DCreateArcOfEllipse(double cx,
                                              double minorR,
                                              double rotation,
                                              double startAngle,
-                                             double endAngle);
+                                             double endAngle,
+                                             bool   clockwise);
 OCCTCurve2DRef OCCTCurve2DCreateParabola(double fx, double fy, double dx, double dy, double focal);
 OCCTCurve2DRef OCCTCurve2DCreateHyperbola(double cx,
                                           double cy,
