@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
+
+`swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
+
 ## v4.0.2
 
 ### `edgesInFace(at:)` and `commonEdges(with:)` no longer crash on a pointed cone or a sphere pole (#3594)

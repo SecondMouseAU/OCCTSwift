@@ -160,10 +160,10 @@ jobs:
     name: swift test against patched kernel (macOS)
     needs: build-kernel
     runs-on: macos-latest
-    # The equivalent suite takes 7-13 min in ci.yml, which downloads a prebuilt kernel rather than
-    # restoring this job's cache; 30 min covers that plus checkout/restore overhead with margin,
-    # without reintroducing the ~11-minute budget #727 measured.
-    timeout-minutes: 30
+    # #3597. Successful runs took 12 to 27 minutes, and one was cancelled at the old 30-minute limit
+    # (2026-11-25). Same limit as ci.yml's macOS build and test job, which compiles and runs the same
+    # suite; far from the ~11-minute budget #727 measured.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
