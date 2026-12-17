@@ -559,7 +559,12 @@ jobs:
     runs-on: macos-latest
     needs: changes
     if: needs.changes.outputs.build == 'true'
-    timeout-minutes: 30
+    # #3597. Measured from 2026-11-25 to 2026-12-15: 74 successful runs took 11 to 30 minutes
+    # (median 24), and 6 were cancelled at the old 30-minute limit, 3 of them after their tests had
+    # passed. Every phase varies by more than 2x between runs. The slowest of each (setup to doc
+    # snippets 8, test compile 15, test run 14, cache save 1) adds up to 38, so 45 covers a slow
+    # runner and still frees the runner from a hung test. Same limit as release-mode-tests.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 

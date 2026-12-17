@@ -72,12 +72,14 @@ The fork `SecondMouseAU/OCCT` is the staging area, not upstream (`okf/policies/u
 Pushing there and opening a PR there need no asking, and notify no maintainer.
 
 1. `Scripts/occt-staging/sync-fork.sh` first, so the fork's `IR` is exactly upstream's.
-2. Push the branch once per revision (every push runs the fork's CI matrix, which is slow):
-   `git push smau fix/<topic>`.
+2. Push the branch: `git push smau fix/<topic>`. A push with no open PR starts no CI. Once the PR is open,
+   every push cancels the run in progress and starts the slow matrix again, so push once per revision.
 3. Open a draft PR **on the fork**, base `IR`, with the exact title and body the upstream PR will have:
    `gh pr create -R SecondMouseAU/OCCT --base IR --head fix/<topic> --draft`.
-4. Wait for the fork's CI (Linux, Windows, macOS, format and non-ASCII checks). Record every result, red
-   or green, in CASE.md. A platform that did not run is "not verified", not a pass.
+4. Check that a `Build and Test` run appears within a few minutes; if none does, stop and tell the user.
+   Then wait for the fork's CI (Linux, Windows, macOS, format and non-ASCII checks). Record every result,
+   red or green, in CASE.md. A platform that did not run is "not verified", not a pass. Do not wait for a
+   Kilo review: the fork gets none (`okf/policies/upstream-pr-volume.md`, "Review on the fork").
 5. Do not open anything on `Open-Cascade-SAS/OCCT`. That is the user's decision after `occt-review`.
 
 ## 8. Hand off
