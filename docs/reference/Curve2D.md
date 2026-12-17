@@ -263,8 +263,10 @@ public static func arcOfCircle(center: SIMD2<Double>, radius: Double,
                                startAngle: Double, endAngle: Double) -> Curve2D?
 ```
 
+Angle 0 is on +X and the arc always runs counter-clockwise from `startAngle` to `endAngle`. An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the rest of the circle, so 90 degrees to 0 is 270 degrees long. For a clockwise arc use `arcThrough(_:_:_:)`. An arc shorter than 1e-9 rad is a valid curve, but OCCT cannot make an edge of it, so `Wire.fromCurve2D` returns `nil` for one.
+
 - **Parameters:** `center`, circle centre; `radius`, radius (> 0); `startAngle`, start angle in radians; `endAngle`, end angle in radians.
-- **Returns:** Circular arc, or `nil` on failure.
+- **Returns:** Circular arc, or `nil` if `radius ≤ 0` or the two angles are equal.
 - **OCCT:** `Geom2d_Circle` + `Geom2d_TrimmedCurve` (direct construction, no `GC_`/`GCE2d_` `Make`
   helper is used; corrected from a stale `GCE2d_MakeArcOfCircle` attribution by #809).
 - **Example:**
@@ -328,6 +330,8 @@ public static func arcOfEllipse(center: SIMD2<Double>, majorRadius: Double,
                                 minorRadius: Double, rotation: Double = 0,
                                 startAngle: Double, endAngle: Double) -> Curve2D?
 ```
+
+The arc always runs counter-clockwise from `startAngle` to `endAngle`, so an `endAngle` below `startAngle` is the rest of the ellipse, not a clockwise arc.
 
 - **Parameters:** `center`, centre; `majorRadius`, semi-major axis; `minorRadius`, semi-minor axis; `rotation`, major-axis rotation in radians (default 0); `startAngle`/`endAngle`, arc bounds in radians.
 - **Returns:** Elliptical arc, or `nil` on failure.
