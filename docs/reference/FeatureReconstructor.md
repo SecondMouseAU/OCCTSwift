@@ -759,9 +759,3 @@ JSON field names use snake_case: `profile_points_2d`, `axis_origin`, `axis_direc
   }
   ```
 - **Note:** The JSON `fillet` and `chamfer` entries decoded by this front end always use `EdgeSelector.all`, there is no JSON syntax for `.nearPoint` or `.onFeature` in the current schema.
-
----
-
-#### Private JSON-decoding implementation types
-
-Not part of the public API; documented for completeness since they carry `buildJSON`'s field-by-field decode of each `"features"` array entry.
