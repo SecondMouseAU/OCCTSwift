@@ -86,9 +86,11 @@ Measured on 2026-12-17 with a scratch PR inside the fork
 | Mark that draft ready | no new run |
 | Push to the PR | the run in progress cancelled, a new one queued |
 
-- **The full matrix result on the fork is not in.** When this was written the format and non-ASCII checks
-  had passed and no build or test job had finished. The last complete run before the stop described next,
-  on 2026-11-14, took 71 minutes.
+- **The full matrix runs on the fork and took 1 hour 57 minutes** (scratch PR on 2026-12-16 and 17: format,
+  non-ASCII, all four build jobs, and the test and GTest jobs on Linux, macOS and Windows passed). The last
+  complete run before the stop described next, on 2026-11-14, took 71 minutes, so expect between one and
+  two hours. The three `Regression Test on ...` jobs run only when the matching test job reports failures
+  (`failed-count != '0'` in `build-and-test-multiplatform.yml`), so they were skipped, which is a pass.
 - **A missing run is a fault, not a pass.** No run was dispatched on the fork between 2026-11-14 and
   2026-12-17, although the API reported Actions enabled and the workflows active
   ([#3592](https://github.com/SecondMouseAU/OCCTSwift/issues/3592)). Dispatch works again since the
