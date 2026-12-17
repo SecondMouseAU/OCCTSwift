@@ -310,7 +310,7 @@ struct SketchExactProfileTests {
             ("zero radius", .circle(center: SIMD2(5, 5), radius: 0)),
             ("negative radius", .circle(center: SIMD2(5, 5), radius: -2)),
             ("no sweep", arc(5, 5, 2, 1, 1)),
-            // Let through, this is the whole circle, and a hole in the square.
+            // If it were let through, it would be the whole circle: a hole in the square.
             ("over a full turn", arc(5, 5, 2, 0, 7)),
             ("NaN", line(.nan, 0, 1, 1)),
             ("infinite radius", .circle(center: SIMD2(5, 5), radius: .infinity)),
