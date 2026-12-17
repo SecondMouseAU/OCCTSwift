@@ -129,6 +129,7 @@ Tests/OCCTTopologyTests/TopoDSBuilderTests.swift	Tests/OCCTTopologyTests/TopoDS/
 Tests/OCCTTopologyTests/TopologyTestFixtures.swift	Tests/OCCTTopologyTests/TopologyTestFixtures.swift	(stays)	-	shared fixture (SIMD3.normalized helper); no suites
 Tests/OCCTTopologyTests/UniqueSubShapeCountTests.swift	Tests/OCCTTopologyTests/SubShapes/UniqueSubShapeCountTests.swift	SubShapes	-	unique sub-shape counts
 Tests/OCCTTopologyTests/ValidateEdgeTests.swift	Tests/OCCTTopologyTests/Validity/ValidateEdgeTests.swift	Validity	-	BRepLib ValidateEdge and tolerance check
+Tests/OCCTTopologyTests/Validity/ZeroAreaFaceValidityTests.swift	Tests/OCCTTopologyTests/Validity/ZeroAreaFaceValidityTests.swift	Validity	-	isValid on faces bounded by coincident edges, pinned as the kernel answers it
 Tests/OCCTTopologyTests/WireAllEdgePolylinesTests.swift	Tests/OCCTTopologyTests/Wires/WireAllEdgePolylinesTests.swift	Wires	-	Wire.allEdgePolylines
 Tests/OCCTTopologyTests/WireAnalysisTests.swift	Tests/OCCTTopologyTests/Wires/WireAnalysisTests.swift	Wires	-	wire topology analysis: rectangle, open, circle, bowtie
 Tests/OCCTTopologyTests/WireAnalyzerV124Tests.swift	Tests/OCCTTopologyTests/Wires/WireAnalyzerChecksTests.swift	Wires	-	ShapeAnalysis_Wire checks
