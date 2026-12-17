@@ -313,7 +313,8 @@ OCCTWireRef OCCTWireCreateArc(double centerX,
                               double endAngle,
                               double normalX,
                               double normalY,
-                              double normalZ);
+                              double normalZ,
+                              bool   clockwise);
 /// Build an arc-wire from three points (start, midpoint on the arc, end).
 /// Avoids the gp_Ax2 X-direction ambiguity that the angle-based arc API has.
 /// Returns NULL if the three points are collinear or the arc cannot be built.

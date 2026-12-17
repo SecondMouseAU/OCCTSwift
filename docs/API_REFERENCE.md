@@ -570,7 +570,7 @@ into one `nil` ([#1067](https://github.com/SecondMouseAU/OCCTSwift/issues/1067))
 | `Wire.circle()` | `BRepBuilderAPI_MakeEdge` + `gp_Circ` |
 | `Wire.polygon(_:closed:)` | `BRepBuilderAPI_MakeWire` + edges |
 | `Wire.line(from:to:)` | `BRepBuilderAPI_MakeEdge` + `GC_MakeSegment` |
-| `Wire.arc(center:radius:...)` | `BRepBuilderAPI_MakeEdge` + `GC_MakeArcOfCircle` |
+| `Wire.arc(center:radius:...)` | `BRepBuilderAPI_MakeEdge` + `Geom_Circle` + `Geom_TrimmedCurve` |
 | `Wire.bspline(_:)` | `BRepBuilderAPI_MakeEdge` + `Geom_BSplineCurve` |
 | `Wire.join(_:)` | `BRepBuilderAPI_MakeWire` |
 
