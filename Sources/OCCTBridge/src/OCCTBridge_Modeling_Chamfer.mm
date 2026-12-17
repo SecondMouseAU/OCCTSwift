@@ -1037,6 +1037,45 @@ static TopoDS_Face occtChamferFaceToAdd(const BRepFilletAPI_MakeChamfer& chamfer
   return TopoDS_Face();
 }
 
+// The two distances contour `contour` of `chamfer` measures, first and second as OCCT holds them
+// (a symmetric one measures the same on both). False for a contour that measures a distance and an
+// angle.
+static bool occtChamferContourDistances(const BRepFilletAPI_MakeChamfer& chamfer,
+                                        int                              contour,
+                                        double&                          first,
+                                        double&                          second)
+{
+  if (chamfer.IsTwoDistances(contour))
+  {
+    chamfer.Dists(contour, first, second);
+    return true;
+  }
+  if (chamfer.IsSymetric(contour))
+  {
+    chamfer.GetDist(contour, first);
+    second = first;
+    return true;
+  }
+  return false;
+}
+
+// A symmetric add. OCCT's Add does nothing for an edge that is already in a contour, whatever the
+// call asks (#3615), so the call stands only when that contour already measures `dist` on both
+// sides.
+static OCCTChamferAdd occtChamferPlanSymmetric(const BRepFilletAPI_MakeChamfer& chamfer,
+                                               const TopoDS_Edge&               edge,
+                                               double                           dist)
+{
+  const int aContour = chamfer.Contour(edge);
+  if (aContour == 0)
+    return OCCTChamferAdd::Add;
+  double aFirst  = 0.0;
+  double aSecond = 0.0;
+  if (!occtChamferContourDistances(chamfer, aContour, aFirst, aSecond))
+    return OCCTChamferAdd::Refuse;
+  return aFirst == dist && aSecond == dist ? OCCTChamferAdd::Present : OCCTChamferAdd::Refuse;
+}
+
 OCCTChamferAdd occtChamferPlanTwoDists(const BRepFilletAPI_MakeChamfer& chamfer,
                                        const TopoDS_Shape&              shape,
                                        const TopoDS_Edge&               edge,
@@ -1055,19 +1094,8 @@ OCCTChamferAdd occtChamferPlanTwoDists(const BRepFilletAPI_MakeChamfer& chamfer,
   // that contour already measures what it asks.
   double aFirst  = 0.0;
   double aSecond = 0.0;
-  if (chamfer.IsTwoDistances(aContour))
-  {
-    chamfer.Dists(aContour, aFirst, aSecond);
-  }
-  else if (chamfer.IsSymetric(aContour))
-  {
-    chamfer.GetDist(aContour, aFirst);
-    aSecond = aFirst;
-  }
-  else
-  {
+  if (!occtChamferContourDistances(chamfer, aContour, aFirst, aSecond))
     return OCCTChamferAdd::Refuse;
-  }
   const OCCTChamferSide aSide = occtChamferSideOf(chamfer, aContour, face);
   if (aSide == OCCTChamferSide::Neither)
     return OCCTChamferAdd::Refuse;
@@ -1128,7 +1156,13 @@ bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef builder, OCCTEdgeRef edge, 
   try
   {
     // #3614: OCCT's Add makes no contour for an edge between tangent faces, or one the shape does
-    // not hold, and says nothing. Such an add is refused, and not recorded.
+    // not hold, and says nothing. Such an add is refused, and not recorded. #3615: and it does
+    // nothing for an edge that is already in a contour, which is refused unless it asks for what
+    // the contour already measures.
+    const OCCTChamferAdd aPlan =
+      occtChamferPlanSymmetric(builder->state.config(), edge->edge, dist);
+    if (aPlan != OCCTChamferAdd::Add)
+      return aPlan == OCCTChamferAdd::Present;
     return builder->state.changeIf([anEdge = edge->edge, dist](auto& aMaker) {
       aMaker.Add(dist, anEdge);
       return aMaker.Contour(anEdge) != 0;

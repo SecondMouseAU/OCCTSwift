@@ -4001,7 +4001,8 @@ OCCTChamferBuilderRef _Nullable OCCTChamferBuilderCreate(OCCTShapeRef _Nonnull s
 void OCCTChamferBuilderRelease(OCCTChamferBuilderRef _Nonnull builder);
 
 /// Add an edge with symmetric distance. False, adding nothing, for an edge OCCT makes no contour
-/// of: one that joins tangent faces, or one the shape does not hold (#3614).
+/// of: one that joins tangent faces, or one the shape does not hold (#3614), and for an edge
+/// already in a contour that does not measure `dist` on both sides (#3615).
 bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef _Nonnull builder,
                                OCCTEdgeRef _Nonnull edge,
                                double dist);

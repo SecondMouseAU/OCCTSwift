@@ -58,7 +58,9 @@ public final class ChamferBuilder: @unchecked Sendable {
     ///   - edge: The edge to chamfer, with the chain of edges tangent to it.
     ///   - distance: The distance on both sides.
     /// - Returns: `false`, and adds nothing, when OCCT makes no contour of the edge: it joins
-    ///   tangent faces, or the shape does not hold it (#3614). OCCT says nothing in either case.
+    ///   tangent faces, or the shape does not hold it (#3614). OCCT says nothing in either case. An
+    ///   edge already in a contour, as one of its chain, is not added again: `true` only when the
+    ///   contour already measures `distance` on both sides (#3615).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -68,6 +70,8 @@ public final class ChamferBuilder: @unchecked Sendable {
     ///
     /// let other = Shape.box(width: 10, height: 10, depth: 10)!
     /// print(builder.addEdge(other.edges()[0], distance: 1)) // false: not an edge of `box`
+    /// print(builder.addEdge(box.edges()[0], distance: 3))   // false: the contour measures 1
+    /// print(builder.addEdge(box.edges()[0], distance: 1))   // true: what it already measures
     /// ```
     @discardableResult
     public func addEdge(_ edge: Edge, distance: Double) -> Bool {

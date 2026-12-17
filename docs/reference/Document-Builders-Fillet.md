@@ -1234,7 +1234,9 @@ public func addEdge(_ edge: Edge, distance: Double) -> Bool
 
 - **Returns:** `false`, and adds nothing, when OCCT makes no contour of the edge: it joins tangent
   faces, or the shape does not hold it (#3614). OCCT says nothing in either case, and a build then
-  leaves the edge sharp.
+  leaves the edge sharp. An edge already in a contour, as one of its chain, is not added again: the
+  answer is `true` only when the contour already measures `distance` on both sides (#3615), where
+  OCCT dropped the second request and the bridge answered `true`.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` (via `OCCTChamferBuilderAddEdge`).
 
 ```swift
@@ -1245,6 +1247,8 @@ print(builder.contourCount)                            // 1
 
 let other = Shape.box(width: 10, height: 10, depth: 10)!
 print(builder.addEdge(other.edges()[0], distance: 1)) // false: not an edge of `box`
+print(builder.addEdge(box.edges()[0], distance: 3))   // false: the contour measures 1
+print(builder.addEdge(box.edges()[0], distance: 1))   // true: what it already measures
 ```
 
 ---
