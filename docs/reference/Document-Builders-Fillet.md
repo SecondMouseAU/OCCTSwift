@@ -2184,6 +2184,10 @@ public func resetContour(_ contourIndex: Int)
 Does nothing for a contour that does not exist. `0` and the negatives used to reset contour 1, and
 any index faulted on a builder with no contour (#3518).
 
+The contour is left with no radius, so `build()` answers `nil` (#3367) and `simulate(contour:)` runs
+nothing on it (#3590): OCCT faults the process on such a contour in both. `build()` then asks for a
+radius on every edge of the contour again, `simulate(contour:)` for one anywhere on it.
+
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
 let builder = FilletBuilder(shape: box)!
@@ -2205,7 +2209,26 @@ public func simulate(contour: Int)
 ```
 
 - **Parameters:** `contour`, 1-based contour index, `1...contourCount`. An index outside that range
-  does nothing: OCCT walks its stripe list for the index and finds none.
+  does nothing.
+- **A contour with no radius:** the state `resetContour(_:)` leaves. It is not simulated, because
+  OCCT faults the process on it (#3590): `ChFiDS_FilSpine::Reset` reads the first of the contour's
+  radii with no test that there is one. One radius anywhere on the contour, at one vertex or on one
+  edge of a tangent chain, is enough. A refused call is not a run, so `stripeStatus(contour:)`,
+  `computedSurfaceCount(contour:)` and `simulatedSurfaceCount(contour:)` answer as they did before
+  it.
+
+  ```swift
+  let box = Shape.box(width: 10, height: 10, depth: 10)!
+  let edge = box.edges()[0]
+  let builder = FilletBuilder(shape: box)!
+  builder.addEdge(edge, radius: 1)
+  builder.resetContour(1)
+  builder.simulate(contour: 1)                       // nothing runs
+  print(builder.simulatedSurfaceCount(contour: 1))   // 0
+  builder.setRadius(1, contour: 1, edge: edge)
+  builder.simulate(contour: 1)
+  print(builder.simulatedSurfaceCount(contour: 1))   // 1
+  ```
 - **Declined simulations:** the call returns normally whether or not the simulation completes, so
   `stripeStatus(contour:)` is how to tell. A simulation OCCT declines partway keeps the surfaces it
   had computed and sets the status to `3`, which since OCCT 8.0.2 is what a blend reports when it

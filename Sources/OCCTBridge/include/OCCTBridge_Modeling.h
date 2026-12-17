@@ -4434,7 +4434,8 @@ int32_t OCCTFilletBuilderGetFilletShape(OCCTFilletBuilderRef _Nonnull builder);
 /// Reset a specific contour's radius info. Does nothing outside 1..NbContours().
 void OCCTFilletBuilderResetContour(OCCTFilletBuilderRef _Nonnull builder, int32_t contourIndex);
 
-/// Simulate filleting on contour IC (computes sections without building).
+/// Simulate filleting on contour IC (computes sections without building). Nothing runs for an IC
+/// outside 1..NbContours(), nor for a contour that holds no radius (#3590).
 void OCCTFilletBuilderSimulate(OCCTFilletBuilderRef _Nonnull builder, int32_t contourIndex);
 
 /// Get the number of simulated surfaces for contour IC. 0 while the contour holds no surface data

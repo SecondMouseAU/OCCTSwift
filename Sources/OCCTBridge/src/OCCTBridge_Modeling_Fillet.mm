@@ -1083,6 +1083,34 @@ static bool occtFilletContourHoldsResult(const OCCTFilletBuilder& builder, int32
   return aRun.maker.NbComputedSurfaces(aRun.contour) > 0;
 }
 
+// === #3590: a contour that holds no radius makes Simulate() SIGSEGV, as it does Build() ===
+//
+// ResetContour leaves a contour that way. The fault is ChFiDS_FilSpine::Reset(false), which reads
+// the first of the contour's radii with no test that there is one (Scripts/repro/3590/). One radius
+// anywhere on the contour, at one vertex or on one edge of a tangent chain, is enough, so this is
+// not Build()'s per-edge test below: on a chain given one radius, Radius(IC, E) answers 0 for every
+// edge but that one, and Simulate() runs it. None of the three reads here can find a radius on a
+// contour that has none. `contourIndex` must be in range.
+static bool occtFilletContourHasRadius(BRepFilletAPI_MakeFillet& fillet, int32_t contourIndex)
+{
+  if (fillet.IsConstant(contourIndex))
+    return true;
+  const int edgeCount = fillet.NbEdges(contourIndex);
+  for (int e = 1; e <= edgeCount; ++e)
+  {
+    try
+    {
+      if (fillet.Radius(contourIndex, fillet.Edge(contourIndex, e)) != 0.0)
+        return true;
+    }
+    catch (const Standard_DomainError&)
+    {
+      return true; // "Edge is not constant": a variable radius, it has a law
+    }
+  }
+  return false;
+}
+
 bool OCCTFilletBuilderAddEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge, double radius)
 {
   if (!builder || !edge)
@@ -1811,10 +1839,11 @@ void OCCTFilletBuilderSimulate(OCCTFilletBuilderRef builder, int32_t contourInde
   try
   {
     // An index outside the table of contours runs nothing, so it does not count as a run.
-    auto& aMaker = occtFilletContourInRange(builder->state.config(), contourIndex)
-                     ? builder->state.simulate(contourIndex)
-                     : builder->state.config();
-    aMaker.Simulate(contourIndex);
+    // #3590: neither does a contour with no radius, on which Simulate() faults.
+    if (!occtFilletContourInRange(builder->state.config(), contourIndex)
+        || !occtFilletContourHasRadius(builder->state.config(), contourIndex))
+      return; // a refusal is control flow, not a diagnostic
+    builder->state.simulate(contourIndex).Simulate(contourIndex);
   }
   catch (...)
   {

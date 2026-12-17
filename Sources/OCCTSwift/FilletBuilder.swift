@@ -581,6 +581,10 @@ extension FilletBuilder {
     /// - Parameter contourIndex: The 1-based contour index, `1...contourCount`. An index outside
     ///   that range does nothing; `0` and the negatives used to reset contour 1 (#3518).
     ///
+    /// The contour is left with no radius, so ``build()`` answers nil and ``simulate(contour:)``
+    /// runs nothing on it. ``build()`` then asks for a radius on every edge of the contour again,
+    /// ``simulate(contour:)`` for one anywhere on it.
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
     /// let builder = FilletBuilder(shape: box)!
@@ -594,8 +598,26 @@ extension FilletBuilder {
 
     /// Simulate filleting on a contour (computes sections without building).
     ///
-    /// An index outside `1...contourCount` does nothing: OCCT walks its contour list for the
-    /// index and finds none.
+    /// An index outside `1...contourCount` does nothing.
+    ///
+    /// A contour with no radius, the state ``resetContour(_:)`` leaves, is not simulated either:
+    /// OCCT faults the process on it (#3590). One radius anywhere on the contour, at one vertex or
+    /// on one edge, is enough. A refused call is not a run, so ``stripeStatus(contour:)``,
+    /// ``computedSurfaceCount(contour:)`` and ``simulatedSurfaceCount(contour:)`` answer as they did
+    /// before it.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let edge = box.edges()[0]
+    /// let builder = FilletBuilder(shape: box)!
+    /// builder.addEdge(edge, radius: 1)
+    /// builder.resetContour(1)
+    /// builder.simulate(contour: 1)                       // nothing runs
+    /// print(builder.simulatedSurfaceCount(contour: 1))   // 0
+    /// builder.setRadius(1, contour: 1, edge: edge)
+    /// builder.simulate(contour: 1)
+    /// print(builder.simulatedSurfaceCount(contour: 1))   // 1
+    /// ```
     ///
     /// The call returns normally whether or not the simulation completes, so ``stripeStatus(contour:)``
     /// is how to tell. A simulation OCCT declines partway keeps the surfaces it had computed and
