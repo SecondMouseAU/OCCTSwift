@@ -553,19 +553,19 @@ bool occtBorrowGiveBack(const void* theObject);
 
 // === OCCT signal handling ===
 //
-// Installs OCCT's signal handlers (OSD::SetSignal) once, process-wide, so an OS signal raised
-// inside OCCT (SIGSEGV/SIGFPE on degenerate geometry) is reported with an OCCT message and a
-// stack trace. Call at the top of any modelling op that can hit degenerate input (loft,
-// booleans, sweep, fillet). Definition lives in OCCTBridge.mm. See issue #175.
+// Installs OCCT's signal handlers (OSD::SetSignal) once, process-wide, so that OCCT's own
+// OCC_CATCH_SIGNALS blocks can turn a fault on degenerate geometry into an exception. Call at the
+// top of any modelling op that can hit degenerate input (loft, booleans, sweep, fillet).
+// Definition lives in OCCTBridge.mm. See issue #175.
 //
-// #1399: this comment used to say the signals "are converted into catchable Standard_Failure
-// exceptions when a try block uses OCC_CATCH_SIGNALS". Not in a bridge try block, as the #263
-// note further down this file already said. #2188 narrowed the reason: OCC_CONVERT_SIGNALS is
-// undefined for the bridge's own compile, not for OCCT's, whose CMake adds it on every
-// non-Windows target. An OCC_CATCH_SIGNALS written here expands to nothing and registers no
-// handler, while OCCT's own sites register one and Standard_ErrorHandler::Abort longjmps to the
-// nearest of them, or prints and calls exit(1) when there is none. Treat an OS signal inside
-// OCCT as fatal and guard the input instead.
+// With no such block on the faulting thread, the bridge hands a fault signal to the action the
+// process had before (#3584), so the process ends by that signal and the system writes its report.
+// OCCT's own handler would print and call exit(1), and still does for SIGHUP and SIGQUIT.
+//
+// Not in a bridge try block: OCC_CONVERT_SIGNALS is undefined for the bridge's own compile, not for
+// OCCT's, whose CMake adds it on every non-Windows target (#2188), so an OCC_CATCH_SIGNALS written
+// here expands to nothing and registers no handler. Treat an OS signal inside OCCT as fatal and
+// guard the input instead.
 void occtEnsureSignals();
 
 // === #1161: caught-exception diagnostics ===
@@ -2098,7 +2098,8 @@ inline bool occtShapeIsType(OCCTShapeRef shape, TopAbs_ShapeEnum type)
 // with the define, so it longjmps, or prints and calls exit(1) when FindHandler() finds nothing.
 // And Perform()'s OCC_CATCH_SIGNALS does not "absorb nothing": it is live, because BRepCheck is an
 // OCCT translation unit, and it is the whole reason the analyzer survives. Inert is what a bridge
-// OCC_CATCH_SIGNALS is, which is why a fault with no OCCT site above it still ends the process.
+// OCC_CATCH_SIGNALS is, which is why a fault with no OCCT site above it still ends the process (by
+// its signal since #3584, because the bridge's handler no longer reaches Abort in that case).
 //
 // The fault, read from the pinned BRepCheck_Edge.cxx:488-489 and measured in
 // Scripts/repro/2746-brepcheck-incontext-sigsegv/:
@@ -2532,7 +2533,8 @@ inline bool occtBlendResultIsAnswer(const TopoDS_Shape& input, const TopoDS_Shap
 // Unlike #2773, there is no signal disposition under which the kernel survives: with OSD::SetSignal
 // installed all three still abort with "an exception was raised, but no catch was found", because
 // ShapeCustom::ApplyModifier has no OCC_CATCH_SIGNALS of its own (the one at ShapeCustom.cxx:52 is
-// in the history helper, off this path). Guard it; there is no correct kernel outcome to wait for.
+// in the history helper, off this path). Through the bridge the process now ends by the signal
+// instead (#3584). Guard it; there is no correct kernel outcome to wait for.
 //
 // The population is six bridge functions, not the four the issue derived, because two of them
 // construct the modification subclass and drive BRepTools_Modifier themselves instead of calling a

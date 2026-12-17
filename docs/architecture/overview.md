@@ -162,6 +162,16 @@ signature stays as it was, so nothing in the public surface has to become
 partial; see [Bridge Diagnostics](../reference/Diagnostics.md) for how to derive it, and for the
 one thing the channel cannot see, an OS signal.
 
+**OS signals.** Some calls (booleans, meshing and sweeps among them) install OCCT's signal
+handlers, once and for the whole process. For SIGSEGV, SIGBUS, SIGILL, SIGFPE and SIGSYS on Apple
+platforms the bridge checks first. A fault on a thread inside one of OCCT's own guarded blocks
+becomes an OCCT exception. Any other goes to the action the process had before the handlers were
+installed, so a crash in the host's own code ends the process by that signal, the system writes its
+crash report, and a crash reporter installed before the first such call receives it
+([#3584](https://github.com/SecondMouseAU/OCCTSwift/issues/3584)). SIGHUP, SIGINT and SIGQUIT stay
+with OCCT's handlers: after one of those calls SIGINT (Ctrl-C) does not end the process, and SIGHUP
+and SIGQUIT end it with exit status 1.
+
 ### 6. The Bridge Is Internal: No Frozen C ABI
 
 `OCCTBridge` is a *target*, not a product. `Package.swift` declares exactly one product,
