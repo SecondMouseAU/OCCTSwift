@@ -27,7 +27,9 @@ Read the live instructions first: `git -C upstream/occt show upstream/IR:.github
 7. **Fork CI.** Read the staging PR's checks at the reviewed head sha (`gh pr checks`). Linux, Windows and
    macOS results, the format check and the non-ASCII check are evidence; a red job is a REVISE until its log
    is read and explained, and an infrastructure failure is named as one. A job that did not run is not a
-   pass. Adjudicate any Kilo comment on the staging PR; Kilo is a gate, not an authority.
+   pass. `Summarize Test Results` is green on the fork without comparing DRAW results with the base
+   branch's, so it is not evidence about them. The fork gets no Kilo review, so the absence of a Kilo
+   comment is not a pass; adjudicate any that does appear, since Kilo is a gate, not an authority.
 
 ## B. Compliance
 
