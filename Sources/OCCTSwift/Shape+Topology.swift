@@ -3129,6 +3129,9 @@ extension Shape {
     }
 
     /// Create an edge from a 3D curve (full domain).
+    ///
+    /// `nil` for an arc of a circle or ellipse shorter than 1e-9 rad, which OCCT would build as
+    /// the whole curve.
     public static func edgeFromCurve(_ curve: Curve3D) -> Shape? {
         guard let ref = OCCTMakeEdgeFromCurve(curve.handle) else { return nil }
         return Shape(handle: ref)
@@ -3153,6 +3156,9 @@ extension Shape {
     }
 
     /// Create an edge from a 2D pcurve on a surface (full domain).
+    ///
+    /// `nil` for an arc of a circle or ellipse shorter than 1e-9 rad, which OCCT would build as
+    /// the whole curve.
     public static func edgeOnSurface(pcurve: Curve2D, surface: Surface) -> Shape? {
         guard let ref = OCCTMakeEdgeOnSurface(pcurve.handle, surface.handle) else { return nil }
         return Shape(handle: ref)

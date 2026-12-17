@@ -431,6 +431,24 @@ static double occtSignedWireAreaInPlane(const TopoDS_Wire& wire, const gp_Pln& p
   return 0.5 * area;
 }
 
+// #3606: BRepBuilderAPI_MakeEdge brings a periodic curve's two parameters into one period with
+// ElCLib::AdjustPeriodic, which reads two closer than Precision::PConfusion() as a whole period
+// apart, so an arc trimmed shorter than that is built as the whole circle or ellipse. True for
+// such a curve. Each builder below that takes a curve's own bounds refuses it.
+static bool occtIsSliverArc(const Handle(Geom_Curve)& curve)
+{
+  const Handle(Geom_TrimmedCurve) arc = Handle(Geom_TrimmedCurve)::DownCast(curve);
+  return !arc.IsNull() && arc->BasisCurve()->IsPeriodic()
+         && arc->LastParameter() - arc->FirstParameter() < Precision::PConfusion();
+}
+
+static bool occtIsSliverArc(const Handle(Geom2d_Curve)& curve)
+{
+  const Handle(Geom2d_TrimmedCurve) arc = Handle(Geom2d_TrimmedCurve)::DownCast(curve);
+  return !arc.IsNull() && arc->BasisCurve()->IsPeriodic()
+         && arc->LastParameter() - arc->FirstParameter() < Precision::PConfusion();
+}
+
 // #794: shared helper for WireInterpolate (base vs WithTangents)
 static OCCTWireRef occtWireInterpolateImpl(const double* points,
                                            int32_t       count,
@@ -1616,9 +1634,12 @@ OCCTWireRef OCCTWireCreateArc(double centerX,
 
     gp_Circ circle(axis, radius);
 
-    // Create arc from angles
+    // Create arc from angles. endAngle below startAngle is not a clockwise arc: the curve keeps
+    // the circle's direction, as OCCT documents for a periodic basis, and runs the long way round.
     Handle(Geom_Circle)       geomCircle = new Geom_Circle(circle);
     Handle(Geom_TrimmedCurve) arc        = new Geom_TrimmedCurve(geomCircle, startAngle, endAngle);
+    if (occtIsSliverArc(arc))
+      return nullptr;
 
     TopoDS_Edge             edge = BRepBuilderAPI_MakeEdge(arc);
     BRepBuilderAPI_MakeWire wireMaker(edge);
@@ -2472,6 +2493,8 @@ OCCTShapeRef OCCTMakeEdgeFromCurve(OCCTCurve3DRef curve)
     return nullptr;
   try
   {
+    if (occtIsSliverArc(curve->curve))
+      return nullptr;
     BRepBuilderAPI_MakeEdge me(curve->curve);
     if (!me.IsDone())
       return nullptr;
@@ -2538,6 +2561,8 @@ OCCTShapeRef OCCTMakeEdgeOnSurface(OCCTCurve2DRef pcurve, OCCTSurfaceRef surface
     return nullptr;
   try
   {
+    if (occtIsSliverArc(pcurve->curve))
+      return nullptr;
     BRepBuilderAPI_MakeEdge me(pcurve->curve, surface->surface);
     if (!me.IsDone())
       return nullptr;
@@ -2715,6 +2740,9 @@ OCCTWireRef OCCTWireFromCurve2DOnPlane(OCCTCurve2DRef curve,
     gp_Dir xDir(xx, xy, xz);
     gp_Ax2 ax2(origin, normal, xDir);
     gp_Pln plane(ax2);
+
+    if (occtIsSliverArc(curve->curve))
+      return nullptr;
 
     // BRepBuilderAPI_MakeEdge accepts a Geom2d_Curve + Handle(Geom_Surface)
     Handle(Geom_Plane)      surf = new Geom_Plane(plane);

@@ -138,6 +138,19 @@ public final class Curve2D: @unchecked Sendable {
     }
 
     /// Create an arc of a circle between two angles (in radians).
+    ///
+    /// Angle 0 is on +X and the arc always runs counter-clockwise from `startAngle` to
+    /// `endAngle`. An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is
+    /// the rest of the circle. For a clockwise arc use ``arcThrough(_:_:_:)``. `nil` when
+    /// `radius <= 0` or the two angles are equal.
+    ///
+    /// An arc shorter than 1e-9 rad is a valid curve, but OCCT cannot make an edge of it, so
+    /// ``Wire/fromCurve2D(_:origin:normal:xAxis:)`` returns `nil` for one.
+    ///
+    /// ```swift
+    /// let long = Curve2D.arcOfCircle(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
+    /// print(long.length ?? 0)  // 23.56: three quarters of the circle
+    /// ```
     public static func arcOfCircle(
         center: SIMD2<Double>, radius: Double,
         startAngle: Double, endAngle: Double
@@ -233,6 +246,9 @@ public final class Curve2D: @unchecked Sendable {
     }
 
     /// Create an arc of an ellipse between two angles.
+    ///
+    /// The arc always runs counter-clockwise from `startAngle` to `endAngle`, so an `endAngle`
+    /// below `startAngle` is the rest of the ellipse, not a clockwise arc.
     public static func arcOfEllipse(
         center: SIMD2<Double>, majorRadius: Double,
         minorRadius: Double, rotation: Double = 0,
