@@ -989,7 +989,7 @@ public func chamferedTwoDistances(_ edges: [(edgeIndex: Int, faceIndex: Int, dis
 Each entry specifies an edge, a reference face, and two distances. `dist1` is measured on the side of the reference face, `dist2` on the opposite side. The face is one of the edge's two faces, or a face beside another edge of the chain of tangent edges the chamfer runs along.
 
 - **Parameters:** `edges`, array of `(edgeIndex, faceIndex, dist1, dist2)` tuples.
-- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608): OCCT uses a face only when it is one of the edge's two and otherwise silently measures from the edge's first face. It also includes two entries on one chain that ask for different chamfers, since OCCT ignores the second.
+- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608): OCCT uses a face only when it is one of the edge's two and otherwise silently measures from the edge's first face. It also includes an entry whose edge OCCT makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain that ask for different chamfers, since OCCT ignores the second.
 - **OCCT:** `BRepFilletAPI_MakeChamfer` (via `OCCTShapeChamferTwoDistances`).
 - **Example:**
   ```swift
@@ -1009,7 +1009,7 @@ public func chamferedDistAngle(_ edges: [(edgeIndex: Int, faceIndex: Int, distan
 Each entry specifies an edge, a reference face, a distance measured on the side of that face, and a chamfer angle in degrees (must be between 0 and 90, exclusive). The face is one of the edge's two faces, or a face beside another edge of the chain of tangent edges the chamfer runs along.
 
 - **Parameters:** `edges`, array of `(edgeIndex, faceIndex, distance, angleDegrees)` tuples.
-- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608), and two entries on one chain that ask for different chamfers.
+- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608), an entry whose edge OCCT makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain that ask for different chamfers.
 - **OCCT:** `BRepFilletAPI_MakeChamfer` (via `OCCTShapeChamferDistAngle`).
 
 ---

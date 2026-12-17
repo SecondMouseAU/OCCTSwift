@@ -621,7 +621,12 @@ OCCTShapeRef OCCTShapeChamferTwoDistances(OCCTShapeRef   shape,
       if (aPlan == OCCTChamferAdd::Refuse)
         return nullptr;
       if (aPlan == OCCTChamferAdd::Add)
+      {
         chamfer.Add(dist1[i], dist2[i], anEdge, anAddFace);
+        // #3614: OCCT makes no contour of an edge between tangent faces, and says nothing.
+        if (chamfer.Contour(anEdge) == 0)
+          return nullptr;
+      }
     }
     chamfer.Build();
     if (!chamfer.IsDone())
@@ -675,7 +680,12 @@ OCCTShapeRef OCCTShapeChamferDistAngle(OCCTShapeRef   shape,
       if (aPlan == OCCTChamferAdd::Refuse)
         return nullptr;
       if (aPlan == OCCTChamferAdd::Add)
+      {
         chamfer.AddDA(distances[i], angleRad, anEdge, anAddFace);
+        // #3614: as OCCTShapeChamferTwoDistances.
+        if (chamfer.Contour(anEdge) == 0)
+          return nullptr;
+      }
     }
     chamfer.Build();
     if (!chamfer.IsDone())

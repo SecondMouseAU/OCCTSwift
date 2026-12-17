@@ -983,8 +983,9 @@ public final class Shape: @unchecked Sendable {
     ///
     /// - Parameter edges: Array of (edgeIndex, faceIndex, dist1, dist2) tuples
     /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid
-    ///   (#3200), a face on neither side of the chain or on both (#3608), and two entries on one
-    ///   chain that ask for different chamfers, the second of which OCCT would ignore.
+    ///   (#3200), a face on neither side of the chain or on both (#3608), an entry whose edge OCCT
+    ///   makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain
+    ///   that ask for different chamfers, the second of which OCCT would ignore.
     public func chamferedTwoDistances(
         _ edges: [(edgeIndex: Int, faceIndex: Int, dist1: Double, dist2: Double)]
     ) -> Shape? {
@@ -1006,8 +1007,9 @@ public final class Shape: @unchecked Sendable {
     ///
     /// - Parameter edges: Array of (edgeIndex, faceIndex, distance, angleDegrees) tuples
     /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid
-    ///   (#3200), a face on neither side of the chain or on both (#3608), and two entries on one
-    ///   chain that ask for different chamfers.
+    ///   (#3200), a face on neither side of the chain or on both (#3608), an entry whose edge OCCT
+    ///   makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain
+    ///   that ask for different chamfers.
     public func chamferedDistAngle(
         _ edges: [(edgeIndex: Int, faceIndex: Int, distance: Double, angleDegrees: Double)]
     ) -> Shape? {

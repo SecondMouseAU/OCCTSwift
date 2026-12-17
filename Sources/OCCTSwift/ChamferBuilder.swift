@@ -52,7 +52,23 @@ public final class ChamferBuilder: @unchecked Sendable {
 
     deinit { OCCTChamferBuilderRelease(handle) }
 
-    /// Add an edge with symmetric chamfer distance.
+    /// Add an edge with a symmetric chamfer distance.
+    ///
+    /// - Parameters:
+    ///   - edge: The edge to chamfer, with the chain of edges tangent to it.
+    ///   - distance: The distance on both sides.
+    /// - Returns: `false`, and adds nothing, when OCCT makes no contour of the edge: it joins
+    ///   tangent faces, or the shape does not hold it (#3614). OCCT says nothing in either case.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let builder = ChamferBuilder(shape: box)!
+    /// print(builder.addEdge(box.edges()[0], distance: 1))   // true
+    /// print(builder.contourCount)                            // 1
+    ///
+    /// let other = Shape.box(width: 10, height: 10, depth: 10)!
+    /// print(builder.addEdge(other.edges()[0], distance: 1)) // false: not an edge of `box`
+    /// ```
     @discardableResult
     public func addEdge(_ edge: Edge, distance: Double) -> Bool {
         OCCTChamferBuilderAddEdge(handle, edge.handle, distance)
@@ -68,8 +84,10 @@ public final class ChamferBuilder: @unchecked Sendable {
     ///   - distance2: The distance on the other side.
     /// - Returns: `false`, and adds nothing, when `face` is on neither side of the contour, or on
     ///   both (#3608). OCCT uses a face only when it is one of the edge's two and otherwise
-    ///   silently measures from the edge's first face. An edge already in a contour is not added
-    ///   again: `true` only when the contour already has these distances on these sides.
+    ///   silently measures from the edge's first face. Also `false` when OCCT makes no contour of
+    ///   the edge: it joins tangent faces, or the shape does not hold it (#3614). An edge already
+    ///   in a contour is not added again: `true` only when the contour already has these distances
+    ///   on these sides.
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -93,8 +111,9 @@ public final class ChamferBuilder: @unchecked Sendable {
     ///   - distance: The distance on the side of `face`.
     ///   - angle: The angle from that side, in radians.
     /// - Returns: `false`, and adds nothing, when `face` is on neither side of the contour, or on
-    ///   both (#3608). An edge already in a contour is not added again: `true` only when the
-    ///   contour already has this distance and angle, measured on the side of `face`.
+    ///   both (#3608), and when OCCT makes no contour of the edge (#3614). An edge already in a
+    ///   contour is not added again: `true` only when the contour already has this distance and
+    ///   angle, measured on the side of `face`.
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!

@@ -1232,7 +1232,20 @@ Add an edge with a symmetric chamfer distance.
 public func addEdge(_ edge: Edge, distance: Double) -> Bool
 ```
 
+- **Returns:** `false`, and adds nothing, when OCCT makes no contour of the edge: it joins tangent
+  faces, or the shape does not hold it (#3614). OCCT says nothing in either case, and a build then
+  leaves the edge sharp.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` (via `OCCTChamferBuilderAddEdge`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let builder = ChamferBuilder(shape: box)!
+print(builder.addEdge(box.edges()[0], distance: 1))   // true
+print(builder.contourCount)                            // 1
+
+let other = Shape.box(width: 10, height: 10, depth: 10)!
+print(builder.addEdge(other.edges()[0], distance: 1)) // false: not an edge of `box`
+```
 
 ---
 
@@ -1251,8 +1264,9 @@ public func addEdge(_ edge: Edge, face: Face, distance1: Double, distance2: Doub
   (#3608). OCCT's `Add` uses `face` only when it is one of the edge's two and otherwise silently
   measures from the edge's first face, which could put `distance1` on the opposite side; the bridge
   refuses such a face, and for a face of the chain gives OCCT the face of the edge on the same
-  side. An edge already in a contour is not added again: the answer is `true` only when the contour
-  already has these distances on these sides.
+  side. Also `false` when OCCT makes no contour of the edge: it joins tangent faces, or the shape
+  does not hold it (#3614). An edge already in a contour is not added again: the answer is `true`
+  only when the contour already has these distances on these sides.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` with two distances (via `OCCTChamferBuilderAddEdgeTwoDists`).
 
 ```swift
@@ -1279,8 +1293,9 @@ public func addEdge(_ edge: Edge, face: Face, distance: Double, angle: Double) -
 - **Parameters:** `face`, as for `addEdge(_:face:distance1:distance2:)`; `angle`, chamfer angle in
   radians.
 - **Returns:** `false`, and adds nothing, when `face` is on neither side of the contour, or on both
-  (#3608). An edge already in a contour is not added again: the answer is `true` only when the
-  contour already has this distance and angle, measured on `face`'s side.
+  (#3608), and when OCCT makes no contour of the edge (#3614). An edge already in a contour is not
+  added again: the answer is `true` only when the contour already has this distance and angle,
+  measured on `face`'s side.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::AddDA` (via `OCCTChamferBuilderAddEdgeDistAngle`).
 
 ---

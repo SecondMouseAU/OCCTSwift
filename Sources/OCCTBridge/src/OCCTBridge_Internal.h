@@ -3073,6 +3073,26 @@ public:
     myCalls.push_back(std::move(theCall));
   }
 
+  // Like change(), for a call that answers whether it did anything. One that did not is not
+  // recorded, and it must have left the maker as it found it. Answers the call's answer.
+  bool changeIf(std::function<bool(Maker&)> theCall)
+  {
+    renew();
+    bool aDone = false;
+    try
+    {
+      aDone = theCall(*myConfig);
+    }
+    catch (...)
+    {
+      myConfig = replay();
+      throw;
+    }
+    if (aDone)
+      myCalls.push_back([theCall = std::move(theCall)](Maker& aMaker) { theCall(aMaker); });
+    return aDone;
+  }
+
   // Remove(), which forgets what ran the contour: one that is added again is a new contour.
   void remove(const TopoDS_Edge& theEdge)
   {

@@ -1127,8 +1127,12 @@ bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef builder, OCCTEdgeRef edge, 
     return false;
   try
   {
-    builder->state.change([anEdge = edge->edge, dist](auto& aMaker) { aMaker.Add(dist, anEdge); });
-    return true;
+    // #3614: OCCT's Add makes no contour for an edge between tangent faces, or one the shape does
+    // not hold, and says nothing. Such an add is refused, and not recorded.
+    return builder->state.changeIf([anEdge = edge->edge, dist](auto& aMaker) {
+      aMaker.Add(dist, anEdge);
+      return aMaker.Contour(anEdge) != 0;
+    });
   }
   catch (...)
   {
@@ -1159,10 +1163,11 @@ bool OCCTChamferBuilderAddEdgeTwoDists(OCCTChamferBuilderRef builder,
                                                          anAddFace);
     if (aPlan != OCCTChamferAdd::Add)
       return aPlan == OCCTChamferAdd::Present;
-    builder->state.change([anEdge = edge->edge, anAddFace, d1, d2](auto& aMaker) {
+    // #3614: as OCCTChamferBuilderAddEdge.
+    return builder->state.changeIf([anEdge = edge->edge, anAddFace, d1, d2](auto& aMaker) {
       aMaker.Add(d1, d2, anEdge, anAddFace);
+      return aMaker.Contour(anEdge) != 0;
     });
-    return true;
   }
   catch (...)
   {
@@ -1192,10 +1197,11 @@ bool OCCTChamferBuilderAddEdgeDistAngle(OCCTChamferBuilderRef builder,
                                                           anAddFace);
     if (aPlan != OCCTChamferAdd::Add)
       return aPlan == OCCTChamferAdd::Present;
-    builder->state.change([anEdge = edge->edge, anAddFace, dist, angle](auto& aMaker) {
+    // #3614: as OCCTChamferBuilderAddEdge.
+    return builder->state.changeIf([anEdge = edge->edge, anAddFace, dist, angle](auto& aMaker) {
       aMaker.AddDA(dist, angle, anEdge, anAddFace);
+      return aMaker.Contour(anEdge) != 0;
     });
-    return true;
   }
   catch (...)
   {
