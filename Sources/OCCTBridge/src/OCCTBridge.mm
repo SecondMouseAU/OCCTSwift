@@ -106,7 +106,8 @@ int32_t OCCTBridgeRefusedReleaseCount(void)
 }
 
 // Install OCCT's signal handlers once (issue #175), with a check of the bridge's own in front of
-// those for the fault signals (#3584). Idempotent + thread-safe via std::once_flag.
+// those for the fault signals, and the host's own action put back for SIGHUP, SIGINT and SIGQUIT
+// (#3584). Idempotent + thread-safe via std::once_flag.
 //
 // OSD::SetSignal(false) takes SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGSYS, SIGHUP, SIGINT and SIGQUIT
 // for the whole process, without enabling the FPE-trapping FP mask. OCCT's handler for a fault
@@ -123,7 +124,12 @@ int32_t OCCTBridgeRefusedReleaseCount(void)
 // one it puts back the action the host had before this function ran and lets that take the signal.
 // Measured in Scripts/repro/3584/.
 //
-// SIGHUP, SIGINT and SIGQUIT are not faults and keep OCCT's handlers as installed.
+// SIGHUP, SIGINT and SIGQUIT are not faults, and the bridge has no use for OCCT's handler for any
+// of them. For SIGINT it sets a flag that nothing here reads, so after a bridge call Ctrl-C ended
+// nothing; for the other two it ends the process with exit status 1, or throws to a block on a
+// thread that has one. The action the host had for each is read before OSD::SetSignal and put back
+// right after it, so a bridge call does not change what the host does with them (#3584). A signal
+// that arrives between the two calls reaches OCCT's handler.
 #include <OSD.hxx>
 
 #if defined(__APPLE__)
@@ -138,6 +144,11 @@ namespace
 
 constexpr int    THE_FAULT_SIGNALS[]    = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGSYS};
 constexpr size_t THE_FAULT_SIGNAL_COUNT = sizeof(THE_FAULT_SIGNALS) / sizeof(THE_FAULT_SIGNALS[0]);
+
+// The other three OSD::SetSignal takes: sent from outside, not raised by the instruction that ran.
+constexpr int    THE_REQUEST_SIGNALS[] = {SIGHUP, SIGINT, SIGQUIT};
+constexpr size_t THE_REQUEST_SIGNAL_COUNT =
+  sizeof(THE_REQUEST_SIGNALS) / sizeof(THE_REQUEST_SIGNALS[0]);
 
 // Written once, inside occtEnsureSignals' call_once, before the handler that reads them is
 // installed.
@@ -203,11 +214,16 @@ void occtEnsureSignals()
   static std::once_flag once;
   std::call_once(once, [] {
 #if defined(__APPLE__)
+    struct sigaction aHostRequestActions[THE_REQUEST_SIGNAL_COUNT] = {};
     for (size_t i = 0; i < THE_FAULT_SIGNAL_COUNT; ++i)
       sigaction(THE_FAULT_SIGNALS[i], nullptr, &theHostActions[i]);
+    for (size_t i = 0; i < THE_REQUEST_SIGNAL_COUNT; ++i)
+      sigaction(THE_REQUEST_SIGNALS[i], nullptr, &aHostRequestActions[i]);
 #endif
     OSD::SetSignal(Standard_False);
 #if defined(__APPLE__)
+    for (size_t i = 0; i < THE_REQUEST_SIGNAL_COUNT; ++i)
+      sigaction(THE_REQUEST_SIGNALS[i], &aHostRequestActions[i], nullptr);
     for (size_t i = 0; i < THE_FAULT_SIGNAL_COUNT; ++i)
     {
       sigaction(THE_FAULT_SIGNALS[i], nullptr, &theOcctActions[i]);

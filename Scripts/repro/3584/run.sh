@@ -48,7 +48,8 @@ clang++ "$WORK/probe.o" "$WORK/OCCTBridge.o" -L"$XCF" -lOCCT-macos \
 
 FAILED=0
 # case, expected status for `direct`, expected status for `bridge`.
-# 132 SIGILL, 133 SIGTRAP, 136 SIGFPE, 138 SIGBUS, 139 SIGSEGV, 140 SIGSYS; 1 is exit(1).
+# 129 SIGHUP, 130 SIGINT, 131 SIGQUIT, 132 SIGILL, 133 SIGTRAP, 136 SIGFPE, 138 SIGBUS, 139 SIGSEGV,
+# 140 SIGSYS; 1 is exit(1).
 run() {
   local CASE="$1"
   for MODE in direct bridge; do
@@ -94,9 +95,16 @@ run host-recovers 1 43
 run host-ignores-fault 1 139
 run host-ignores-raise 1 0
 
-# Not faults: unchanged.
-run raise-hup 1 1
-run raise-int 0 0
+# Not faults. OCCT's handlers took them: SIGHUP and SIGQUIT ended the process with exit(1), and
+# SIGINT was swallowed. The action the host had before the first bridge call stays: the default
+# ends the process by the signal (129, 130, 131), a host handler runs (42), SIG_IGN stays ignored.
+run raise-hup 1 129
+run raise-int 0 130
+run raise-quit 1 131
+run host-handler-hup 1 42
+run host-handler-int 0 42
+run host-handler-quit 1 42
+run host-ignores-hup 1 0
 
 echo
 if [ "$FAILED" = 0 ]; then

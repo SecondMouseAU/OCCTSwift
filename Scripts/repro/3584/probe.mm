@@ -5,6 +5,9 @@
 // because most of them end it. Built with -DOCC_CONVERT_SIGNALS (run.sh), so an OCC_CATCH_SIGNALS
 // written here registers a handler, as one in an OCCT translation unit does.
 //
+// SIGINT, SIGHUP and SIGQUIT are cases too: `raise-hup`, `host-handler-int` and `host-ignores-quit`
+// name the signal by their last word.
+//
 // Usage: probe <direct|bridge> <case> [fixture.brep]
 
 #include <BRepCheck_Analyzer.hxx>
@@ -117,6 +120,28 @@ void installHost(void (*theHandler)(int, siginfo_t*, void*))
   sigaction(SIGBUS, &anAction, nullptr);
 }
 
+// The signal a case names by its last word, when it is one of the three that OCCT's handlers take
+// without being faults. 0 for any other case.
+int requestSignalOf(const char* theCase)
+{
+  const char* aWord = std::strrchr(theCase, '-');
+  if (aWord == nullptr)
+    return 0;
+  ++aWord;
+  if (std::strcmp(aWord, "hup") == 0)
+    return SIGHUP;
+  if (std::strcmp(aWord, "int") == 0)
+    return SIGINT;
+  if (std::strcmp(aWord, "quit") == 0)
+    return SIGQUIT;
+  return 0;
+}
+
+void requestHandler(int)
+{
+  _exit(42);
+}
+
 std::atomic<bool> theOtherThreadIsInTry{false};
 
 void* sitInsideTry(void*)
@@ -157,6 +182,9 @@ int main(int argc, char** argv)
   theUseBridge     = std::strcmp(argv[1], "bridge") == 0;
   const char* aCase = argv[2];
   const auto  is    = [aCase](const char* theName) { return std::strcmp(aCase, theName) == 0; };
+  const auto  startsWith = [aCase](const char* thePrefix)
+  { return std::strncmp(aCase, thePrefix, std::strlen(thePrefix)) == 0; };
+  const int aRequest = requestSignalOf(aCase);
 
   // A case that spins rather than ending is a result too: exit 142 instead of a hang.
   alarm(20);
@@ -168,6 +196,12 @@ int main(int argc, char** argv)
     installHost(recoveringHandler);
   else if (is("host-ignores-fault") || is("host-ignores-raise"))
     signal(SIGSEGV, SIG_IGN);
+  else if (aRequest != 0 && startsWith("host-handler-"))
+    signal(aRequest, requestHandler);
+  else if (aRequest != 0 && startsWith("host-ignores-"))
+    signal(aRequest, SIG_IGN);
+  else if (aRequest != 0 && startsWith("raise-"))
+    signal(aRequest, SIG_DFL); // not whatever the shell left, which is SIG_IGN for a background job
 
   install();
 
@@ -278,13 +312,11 @@ int main(int argc, char** argv)
     return 0;
   }
 
-  // --- signals that are not faults, which #3584 does not change ---
-  else if (is("raise-hup"))
-    raise(SIGHUP);
-  else if (is("raise-int"))
+  // --- SIGINT, SIGHUP and SIGQUIT: not faults, and the action the host had stays ---
+  else if (aRequest != 0)
   {
-    raise(SIGINT);
-    std::printf("  SIGINT did not end the process\n");
+    raise(aRequest);
+    std::printf("  the signal did not end the process\n");
     return 0;
   }
   else

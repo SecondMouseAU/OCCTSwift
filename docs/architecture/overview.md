@@ -168,9 +168,9 @@ platforms the bridge checks first. A fault on a thread inside one of OCCT's own 
 becomes an OCCT exception. Any other goes to the action the process had before the handlers were
 installed, so a crash in the host's own code ends the process by that signal, the system writes its
 crash report, and a crash reporter installed before the first such call receives it
-([#3584](https://github.com/SecondMouseAU/OCCTSwift/issues/3584)). SIGHUP, SIGINT and SIGQUIT stay
-with OCCT's handlers: after one of those calls SIGINT (Ctrl-C) does not end the process, and SIGHUP
-and SIGQUIT end it with exit status 1.
+([#3584](https://github.com/SecondMouseAU/OCCTSwift/issues/3584)). SIGHUP, SIGINT and SIGQUIT are
+not faults, and the bridge puts back the action the process had for each, so a bridge call does not
+change what Ctrl-C or a hangup does to the host.
 
 ### 6. The Bridge Is Internal: No Frozen C ABI
 

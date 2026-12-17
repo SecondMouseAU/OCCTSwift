@@ -12,8 +12,10 @@ import Testing
     ///
     /// OCCT's handler called `exit(1)` for a fault with no `OCC_CATCH_SIGNALS` block on its thread,
     /// so the system wrote no crash report. The bridge now hands such a fault to the action the
-    /// process had before. Each case ends a process, so the parent re-runs this test runner, with the
-    /// same executable and arguments minus any `--filter` or `--skip`, once per case.
+    /// process had before. It does the same for SIGINT, SIGHUP and SIGQUIT, which OCCT's handlers
+    /// also took: Ctrl-C ended nothing, and the other two ended the process with status 1. Each case
+    /// ends a process, so the parent re-runs this test runner, with the same executable and
+    /// arguments minus any `--filter` or `--skip`, once per case.
     ///
     /// A fault inside one of OCCT's blocks is not covered here, since no public call raises one on
     /// purpose; `Scripts/repro/3584/` measures it with the other cases.
@@ -23,6 +25,17 @@ import Testing
         private static let caseKey = "OCCTSWIFT_FAULT_SIGNAL_CASE"
         private static let childCase = ProcessInfo.processInfo.environment[caseKey]
         private static let faultAddress = 0x10
+
+        /// The signal of a child case that is not a fault, with what the child does about it.
+        ///
+        /// "default:2" or "handler:2": SIGINT, SIGHUP or SIGQUIT, with the action the child gives it
+        /// before its first bridge call. Nil for the fault cases.
+        private static let notFaultCase: (kind: String, number: Int32)? = {
+            guard let childCase else { return nil }
+            let parts = childCase.split(separator: ":")
+            guard parts.count == 2, let number = Int32(parts[1]) else { return nil }
+            return (String(parts[0]), number)
+        }()
 
         private enum End: Equatable {
             case exit(Int32)
@@ -35,11 +48,24 @@ import Testing
             return unsafeBitCast(action.__sigaction_u.__sa_handler, to: Int.self)
         }
 
-        /// The child: makes a call that installs the handlers, then raises the fault of its case.
+        /// The child: makes a call that installs the handlers, then raises the signal of its case.
         ///
         /// Reaching the end exits 0, which no parent expects.
         @Test(.enabled(if: FaultSignalDispositionTests.childCase != nil))
         func childFaults() throws {
+            if let (kind, number) = Self.notFaultCase {
+                // Whatever the parent passed down, the action before the first bridge call is
+                // this one, and the signal can be delivered.
+                if kind == "handler" {
+                    signal(number) { _ in _exit(42) }
+                } else {
+                    signal(number, SIG_DFL)
+                }
+                var unblock = sigset_t()
+                sigemptyset(&unblock)
+                sigaddset(&unblock, number)
+                pthread_sigmask(SIG_UNBLOCK, &unblock, nil)
+            }
             if Self.childCase == "host-handler" {
                 // The host's own handler, in place before the bridge's first call. Exit 42 also
                 // shows that it got the original fault: a signal sent again has no address.
@@ -59,9 +85,12 @@ import Testing
             // Without them every case below would end as expected for the wrong reason.
             if Self.handler(of: SIGSYS) == before { _exit(45) }
 
-            if Self.childCase == "raise" {
-                raise(SIGSEGV)
+            if let (_, number) = Self.notFaultCase {
+                raise(number)
                 sleep(5)  // on a dispatch thread the signal can reach another thread first
+            } else if Self.childCase == "raise" {
+                raise(SIGSEGV)
+                sleep(5)
             } else {
                 UnsafeMutablePointer<Int>(bitPattern: Self.faultAddress)?.pointee = 1
             }
@@ -115,6 +144,24 @@ import Testing
         func aHandlerTheHostInstalledReceivesTheFault() throws {
             let end = try Self.run("host-handler")
             #expect(end == .exit(42))
+        }
+
+        /// Not faults, and not the bridge's to take: a bridge call used to turn Ctrl-C into nothing
+        /// and the other two into exit status 1.
+        @Test(
+            .enabled(if: FaultSignalDispositionTests.canSpawn),
+            arguments: [SIGINT, SIGHUP, SIGQUIT])
+        func aSignalThatIsNotAFaultKeepsItsDefaultAction(number: Int32) throws {
+            let end = try Self.run("default:\(number)")
+            #expect(end == .signal(number), "\(String(cString: strsignal(number)))")
+        }
+
+        @Test(
+            .enabled(if: FaultSignalDispositionTests.canSpawn),
+            arguments: [SIGINT, SIGHUP, SIGQUIT])
+        func aHandlerTheHostInstalledForASignalThatIsNotAFaultRuns(number: Int32) throws {
+            let end = try Self.run("handler:\(number)")
+            #expect(end == .exit(42), "\(String(cString: strsignal(number)))")
         }
     }
 #endif

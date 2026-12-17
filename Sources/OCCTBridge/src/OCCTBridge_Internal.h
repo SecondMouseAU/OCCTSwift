@@ -560,7 +560,9 @@ bool occtBorrowGiveBack(const void* theObject);
 //
 // With no such block on the faulting thread, the bridge hands a fault signal to the action the
 // process had before (#3584), so the process ends by that signal and the system writes its report.
-// OCCT's own handler would print and call exit(1), and still does for SIGHUP and SIGQUIT.
+// OCCT's own handler would print and call exit(1). SIGHUP, SIGINT and SIGQUIT are not faults and
+// the bridge has no use for OCCT's handler for them, so their previous action is put back right
+// after OSD::SetSignal, and a bridge call does not change what the host does with them.
 //
 // Not in a bridge try block: OCC_CONVERT_SIGNALS is undefined for the bridge's own compile, not for
 // OCCT's, whose CMake adds it on every non-Windows target (#2188), so an OCC_CATCH_SIGNALS written
