@@ -6,7 +6,9 @@ import Testing
 ///
 /// A contour whose radius list was cleared by `resetContour(_:)` made `Build()` fault (the #520
 /// family, reached through the builder instead of `filletEvolving`), and a zero or negative
-/// `tApp3d` made it fault as well (measured: 0 and -1 crash, 1e-15 and up build).
+/// `tApp3d` made it fault as well (measured: 0 and -1 crash, 1e-15 and up build). `Simulate()`
+/// faults on such a contour too (#3590). Only a contour with no radius at all does: one radius
+/// anywhere on it is enough for both (#3604).
 @Suite("FilletBuilder crash guards")
 struct FilletBuilderCrashGuardTests {
 
@@ -67,8 +69,7 @@ struct FilletBuilderCrashGuardTests {
         #expect(fb.simulatedSurfaceCount(contour: 1) == 1)
     }
 
-    // One radius anywhere on a contour is enough for OCCT to simulate it, so build()'s test, a
-    // radius on every edge, would refuse these.
+    // One radius anywhere on a contour is enough for OCCT to simulate it.
     @Test("simulate runs a contour that holds a radius on only part of it")
     func simulateWithPartialRadius() throws {
         let box = try #require(Shape.box(width: 20, height: 20, depth: 20))

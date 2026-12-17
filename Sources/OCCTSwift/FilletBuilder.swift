@@ -125,6 +125,28 @@ public final class FilletBuilder: @unchecked Sendable {
     ///
     /// Each call builds on a new OCCT maker, so calling it again returns the same solid (#3588).
     ///
+    /// Each contour needs a radius somewhere on it, not on every edge. Adding one edge of a tangent
+    /// chain takes the whole chain and gives that edge the radius, which OCCT carries along the rest
+    /// (#3604). Answers nil, without running, for a contour with no radius, the state
+    /// ``resetContour(_:)`` leaves (#3367), and for a constant radius that is not positive.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let upright = box.edges().filter {
+    ///     let ends = $0.endpoints
+    ///     return abs(ends.start.x - ends.end.x) < 1e-9 && abs(ends.start.y - ends.end.y) < 1e-9
+    /// }
+    /// let rounded = box.filleted(edges: upright, radius: 2)!   // the top rim is one tangent chain
+    /// let top = rounded.edges().map { $0.endpoints.start.z }.max()!
+    /// let rim = rounded.edges().first {
+    ///     abs($0.endpoints.start.z - top) < 1e-9 && abs($0.endpoints.end.z - top) < 1e-9
+    /// }!
+    /// let builder = FilletBuilder(shape: rounded)!
+    /// builder.addEdge(rim, radius: 1)
+    /// print(builder.edgeCount(contour: 1))   // 8
+    /// print(builder.build() != nil)          // true
+    /// ```
+    ///
     /// Answers nil when the builder is not done, and also when it is done but the result is
     /// `BRepCheck`-invalid (#3200), has a different solid count than the input, or is the input
     /// unchanged (#3297, #3298); ``hasResult``, ``faultyContourCount`` and ``faultyVertexCount``
@@ -243,17 +265,19 @@ extension FilletBuilder {
     ///   - radius: The new radius.
     ///   - contour: The 1-based contour index, `1...contourCount`.
     ///   - edge: An edge the contour holds.
-    /// - Returns: `false`, and changes nothing, for a contour that does not exist. `0` and the
-    ///   negatives used to re-radius contour 1, and an index past the end answered `true` for a
-    ///   write that never happened (#3518).
+    /// - Returns: `false`, and changes nothing, for a contour that does not exist and for an edge
+    ///   the contour does not hold. `0` and the negatives used to re-radius contour 1, an index past
+    ///   the end answered `true` for a write that never happened (#3518), and the radius of an edge
+    ///   the contour does not hold was written at the start of the contour (#3604).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
     /// let builder = FilletBuilder(shape: box)!
     /// let edge = box.edges()[0]
     /// builder.addEdge(edge, radius: 1)
-    /// print(builder.setRadius(2, contour: 1, edge: edge))   // true
-    /// print(builder.setRadius(2, contour: 0, edge: edge))   // false: no contour 0
+    /// print(builder.setRadius(2, contour: 1, edge: edge))             // true
+    /// print(builder.setRadius(2, contour: 0, edge: edge))             // false: no contour 0
+    /// print(builder.setRadius(2, contour: 1, edge: box.edges()[1]))   // false: not on contour 1
     /// ```
     @discardableResult
     public func setRadius(_ radius: Double, contour: Int, edge: Edge) -> Bool {
@@ -272,8 +296,9 @@ extension FilletBuilder {
     ///   - radius: The radius at the vertex.
     ///   - contour: The 1-based contour index, `1...contourCount`.
     ///   - vertex: A vertex of the contour.
-    /// - Returns: `false`, and changes nothing, for a contour that does not exist (#3518) and for a
-    ///   contour that holds a build or a simulation (#3524).
+    /// - Returns: `false`, and changes nothing, for a contour that does not exist (#3518), for a
+    ///   vertex that is not on the contour (#3604) and for a contour that holds a build or a
+    ///   simulation (#3524).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -582,8 +607,7 @@ extension FilletBuilder {
     ///   that range does nothing; `0` and the negatives used to reset contour 1 (#3518).
     ///
     /// The contour is left with no radius, so ``build()`` answers nil and ``simulate(contour:)``
-    /// runs nothing on it. ``build()`` then asks for a radius on every edge of the contour again,
-    /// ``simulate(contour:)`` for one anywhere on it.
+    /// runs nothing on it, until it is given a radius again, anywhere on it.
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!

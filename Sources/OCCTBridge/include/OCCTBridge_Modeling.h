@@ -3940,7 +3940,8 @@ bool OCCTFilletBuilderAddEdgeEvolving(OCCTFilletBuilderRef _Nonnull builder,
                                       double r1,
                                       double r2);
 
-/// Build the filleted result.
+/// Build the filleted result. NULL, without running, for a contour that holds no radius (#3367,
+/// #3604) or a constant radius that is not positive.
 OCCTShapeRef _Nullable OCCTFilletBuilderBuild(OCCTFilletBuilderRef _Nonnull builder);
 
 // #3297, #3298: whether `result` is an answer to a blend of `input`. False when it has a different
@@ -4127,14 +4128,16 @@ double OCCTChamferBuilderRelativeAbscissa(OCCTChamferBuilderRef _Nonnull builder
 
 // --- FilletBuilder completions (v0.124.0) ---
 
-/// Set radius on a specific edge in a contour (1-based indices). False outside 1..NbContours().
+/// Set radius on a specific edge in a contour (1-based indices). False outside 1..NbContours(), and
+/// for an edge the contour does not hold (#3604).
 bool OCCTFilletBuilderSetRadiusOnEdge(OCCTFilletBuilderRef _Nonnull builder,
                                       double  radius,
                                       int32_t contourIndex,
                                       OCCTEdgeRef _Nonnull edge);
 
-/// Set radius at a specific vertex in a contour (1-based index). False outside 1..NbContours(), and
-/// while the contour holds a Build or Simulate result (#3524): Reset lifts it.
+/// Set radius at a specific vertex in a contour (1-based index). False outside 1..NbContours(), for
+/// a vertex that is not on the contour (#3604), and while the contour holds a Build or Simulate
+/// result (#3524): Reset lifts it.
 bool OCCTFilletBuilderSetRadiusAtVertex(OCCTFilletBuilderRef _Nonnull builder,
                                         double  radius,
                                         int32_t contourIndex,

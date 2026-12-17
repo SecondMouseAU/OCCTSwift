@@ -1083,14 +1083,18 @@ static bool occtFilletContourHoldsResult(const OCCTFilletBuilder& builder, int32
   return aRun.maker.NbComputedSurfaces(aRun.contour) > 0;
 }
 
-// === #3590: a contour that holds no radius makes Simulate() SIGSEGV, as it does Build() ===
+// === #3590, #3604: a contour that holds no radius makes Build() and Simulate() SIGSEGV ===
 //
 // ResetContour leaves a contour that way. The fault is ChFiDS_FilSpine::Reset(false), which reads
 // the first of the contour's radii with no test that there is one (Scripts/repro/3590/). One radius
-// anywhere on the contour, at one vertex or on one edge of a tangent chain, is enough, so this is
-// not Build()'s per-edge test below: on a chain given one radius, Radius(IC, E) answers 0 for every
-// edge but that one, and Simulate() runs it. None of the three reads here can find a radius on a
-// contour that has none. `contourIndex` must be in range.
+// anywhere on the contour, at one vertex or on one edge of a tangent chain, is enough, because OCCT
+// carries it along the whole contour. So the test is per contour and not per edge: on a chain given
+// one radius, Radius(IC, E) answers 0 for every other edge. None of the three reads here can find a
+// radius on a contour that has none. `contourIndex` must be in range.
+//
+// There is no per-vertex reader, and none is needed: every radius sits at the abscissa of a vertex
+// of the contour, since the setters refuse anything off it (#3604), so radii that differ leave an
+// edge that reads one of them or throws. Checked over every arrangement in Scripts/repro/3604/.
 static bool occtFilletContourHasRadius(BRepFilletAPI_MakeFillet& fillet, int32_t contourIndex)
 {
   if (fillet.IsConstant(contourIndex))
@@ -1164,32 +1168,16 @@ OCCTShapeRef OCCTFilletBuilderBuild(OCCTFilletBuilderRef builder)
   try
   {
     // #3367: a contour that holds no radius makes Build() SIGSEGV (the #520 family), and
-    // ResetContour clears exactly that list. ChFiDS_FilSpine::Radius(edge) answers 0.0 without
-    // throwing when the list is empty and throws "Edge is not constant" for a variable-radius
-    // edge, which is the one case that must be let through.
+    // ResetContour leaves one that way. #3604: that is the whole fault, so one radius anywhere on
+    // the contour is enough, as for Simulate(). A constant radius that is not positive is still
+    // refused without running the maker: OCCT only answers "not done" to it.
     auto&     aConfig      = builder->state.config();
     const int contourCount = aConfig.NbContours();
     for (int c = 1; c <= contourCount; ++c)
     {
-      const int edgeCount = aConfig.NbEdges(c);
-      for (int e = 1; e <= edgeCount; ++e)
-      {
-        const TopoDS_Edge& edge = aConfig.Edge(c, e);
-        if (edge.IsNull())
-          return nullptr;
-        double radius = 0.0;
-        try
-        {
-          radius = aConfig.Radius(c, edge);
-        }
-        catch (const Standard_DomainError&)
-        {
-          continue; // "Edge is not constant": a variable radius, it has a law
-        }
-        // Any other exception leaves for the function-level catch, which records it.
-        if (!(radius > 0.0))
-          return nullptr; // a refusal is control flow, not a diagnostic
-      }
+      if (!occtFilletContourHasRadius(aConfig, c)
+          || (aConfig.IsConstant(c) && !(aConfig.Radius(c) > 0.0)))
+        return nullptr; // a refusal is control flow, not a diagnostic
     }
     // #3588: a maker that has never run, so a second build answers what a first one would.
     auto& aMaker = builder->state.build();
@@ -1401,7 +1389,9 @@ bool OCCTFilletBuilderSetRadiusOnEdge(OCCTFilletBuilderRef builder,
   {
     // #3518: SetRadius tests only IC <= NbElements(), so 0 and the negatives re-radiused contour
     // 1, and an IC past the end reported success for a write that never happened.
-    if (!occtFilletContourInRange(builder->state.config(), contourIndex))
+    // #3604: it does not test that the contour holds the edge either. For one it does not,
+    // ChFiDS_FilSpine::Index answers 0 and the radius is written at the abscissae 0 and 1.
+    if (!occtFilletContourHoldsEdge(builder->state.config(), contourIndex, edge->edge))
       return false;
     builder->state.change([anEdge = edge->edge, radius, contourIndex](auto& aMaker) {
       aMaker.SetRadius(radius, contourIndex, anEdge);
@@ -1432,6 +1422,10 @@ bool OCCTFilletBuilderSetRadiusAtVertex(OCCTFilletBuilderRef builder,
     if (occtFilletContourHoldsResult(*builder, contourIndex))
       return false;
     const TopoDS_Vertex aVertex = TopoDS::Vertex(vertex->shape);
+    // #3604: OCCT takes a vertex that is not on the contour and stores the radius at abscissa -1,
+    // which is what Abscissa() answers for exactly those vertices.
+    if (builder->state.config().Abscissa(contourIndex, aVertex) < 0.0)
+      return false;
     builder->state.change([aVertex, radius, contourIndex](auto& aMaker) {
       aMaker.SetRadius(radius, contourIndex, aVertex);
     });

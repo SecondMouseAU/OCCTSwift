@@ -28,6 +28,7 @@ clang++ -std=c++17 -ObjC++ -w -I"$XC/macos-arm64/Headers" -L"$XC/macos-arm64" -l
 
 So the crash condition is a contour with no radius at all. A per-edge test is not the same
 condition: a chain given one radius answers 0 for seven of its eight edges, and both calls take it.
+`Build`'s guard was such a test until #3604 (`Scripts/repro/3604/`).
 
 `BRepFilletAPI_MakeChamfer::ResetContour` leaves the distance in place, and both calls succeed.
 

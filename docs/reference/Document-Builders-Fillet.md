@@ -1015,6 +1015,27 @@ public func build() -> Shape?
 - **Note:** Check `hasResult` first when a partial result is acceptable.
 - **Calling it again:** each call builds on a new maker (see above), so a second call returns the
   same solid.
+- **Where a radius has to be:** somewhere on each contour, not on every edge. Adding one edge of a
+  tangent chain takes the whole chain and gives that edge the radius, which OCCT carries along the
+  rest (#3604). A contour with no radius, the state `resetContour(_:)` leaves (#3367), and a
+  constant radius that is not positive answer `nil` without running.
+
+  ```swift
+  let box = Shape.box(width: 10, height: 10, depth: 10)!
+  let upright = box.edges().filter {
+      let ends = $0.endpoints
+      return abs(ends.start.x - ends.end.x) < 1e-9 && abs(ends.start.y - ends.end.y) < 1e-9
+  }
+  let rounded = box.filleted(edges: upright, radius: 2)!   // the top rim is one tangent chain
+  let top = rounded.edges().map { $0.endpoints.start.z }.max()!
+  let rim = rounded.edges().first {
+      abs($0.endpoints.start.z - top) < 1e-9 && abs($0.endpoints.end.z - top) < 1e-9
+  }!
+  let builder = FilletBuilder(shape: rounded)!
+  builder.addEdge(rim, radius: 1)
+  print(builder.edgeCount(contour: 1))   // 8
+  print(builder.build() != nil)          // true
+  ```
 - **OCCT:** `BRepFilletAPI_MakeFillet::Shape` (via `OCCTFilletBuilderBuild`).
 
 ---
@@ -1621,9 +1642,10 @@ Set a radius on a specific edge in a contour (1-based, `1...contourCount`).
 public func setRadius(_ radius: Double, contour: Int, edge: Edge) -> Bool
 ```
 
-Returns `false`, and changes nothing, for a contour that does not exist. `0` and the negatives used
-to re-radius contour 1, and an index past the end answered `true` for a write that never happened
-(#3518).
+Returns `false`, and changes nothing, for a contour that does not exist and for an edge the contour
+does not hold. `0` and the negatives used to re-radius contour 1, an index past the end answered
+`true` for a write that never happened (#3518), and the radius of an edge the contour does not hold
+was written at the start of the contour (#3604).
 
 - **OCCT:** `BRepFilletAPI_MakeFillet::SetRadius` on edge (via `OCCTFilletBuilderSetRadiusOnEdge`).
 
@@ -1638,8 +1660,9 @@ Set a radius at a specific vertex in a contour (1-based, `1...contourCount`).
 public func setRadius(_ radius: Double, contour: Int, vertex: Shape) -> Bool
 ```
 
-Returns `false`, and changes nothing, for a contour that does not exist (#3518), and for a contour
-that holds a `build()` or a `simulate(contour:)` result, until `reset()` (#3524).
+Returns `false`, and changes nothing, for a contour that does not exist (#3518), for a vertex that
+is not on the contour (#3604), and for a contour that holds a `build()` or a `simulate(contour:)`
+result, until `reset()` (#3524).
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -2185,8 +2208,8 @@ Does nothing for a contour that does not exist. `0` and the negatives used to re
 any index faulted on a builder with no contour (#3518).
 
 The contour is left with no radius, so `build()` answers `nil` (#3367) and `simulate(contour:)` runs
-nothing on it (#3590): OCCT faults the process on such a contour in both. `build()` then asks for a
-radius on every edge of the contour again, `simulate(contour:)` for one anywhere on it.
+nothing on it (#3590), until it is given a radius again, anywhere on it: OCCT faults the process on
+a contour with none in both.
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
