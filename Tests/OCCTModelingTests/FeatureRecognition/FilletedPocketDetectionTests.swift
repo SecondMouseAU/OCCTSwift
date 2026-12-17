@@ -134,9 +134,13 @@ struct Issue762ChamferedPocketDetectionTests {
         for (i, edge) in allEdges.enumerated() {
             guard abs(boundsOrRecord(edge).min.z) < 1e-6, abs(boundsOrRecord(edge).max.z) < 1e-6
             else { continue }
-            guard let adj = edge.adjacentFaces(in: cut), let face1 = adj.first else { continue }
-            guard
-                let faceIndex = allFaces.firstIndex(where: { abs($0.area() - face1.area()) < 1e-6 })
+            // The face itself, not one of its size: the floor and all four walls have area 100,
+            // and a face that does not touch the edge is refused (#3608).
+            guard let adj = edge.adjacentFaces(in: cut), let face1 = adj.first,
+                let wanted = Shape.fromFace(face1),
+                let faceIndex = allFaces.firstIndex(where: {
+                    Shape.fromFace($0)?.isSame(as: wanted) == true
+                })
             else { continue }
             chamferSpecs.append((edgeIndex: i, faceIndex: faceIndex, dist1: 1.0, dist2: 1.0))
         }

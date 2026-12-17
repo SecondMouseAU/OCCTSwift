@@ -942,10 +942,11 @@ OCCTShapeRef OCCTShapeAddLinearRib(OCCTShapeRef shape,
 /// @param shape The shape to chamfer
 /// @param edgeIndices Array of 0-based edge indices
 /// @param faceIndices Array of 0-based face indices (one per edge, identifies reference face)
-/// @param dist1 Array of first distances (measured on the reference face)
-/// @param dist2 Array of second distances (measured on the other face)
+/// @param dist1 Array of first distances (measured on the side of the reference face)
+/// @param dist2 Array of second distances (measured on the other side)
 /// @param count Number of edges to chamfer
-/// @return Chamfered shape, or NULL on failure
+/// @return Chamfered shape, or NULL on failure, a face on neither side of its edge's chain
+///         (#3608) and an edge OCCT makes no contour of (#3614) included
 OCCTShapeRef OCCTShapeChamferTwoDistances(OCCTShapeRef   shape,
                                           const int32_t* edgeIndices,
                                           const int32_t* faceIndices,
@@ -957,10 +958,11 @@ OCCTShapeRef OCCTShapeChamferTwoDistances(OCCTShapeRef   shape,
 /// @param shape The shape to chamfer
 /// @param edgeIndices Array of 0-based edge indices
 /// @param faceIndices Array of 0-based face indices (one per edge, identifies reference face)
-/// @param distances Array of distances (measured on the reference face)
+/// @param distances Array of distances (measured on the side of the reference face)
 /// @param anglesDeg Array of angles in degrees (must be between 0 and 90, exclusive)
 /// @param count Number of edges to chamfer
-/// @return Chamfered shape, or NULL on failure
+/// @return Chamfered shape, or NULL on failure, a face on neither side of its edge's chain
+///         (#3608) and an edge OCCT makes no contour of (#3614) included
 OCCTShapeRef OCCTShapeChamferDistAngle(OCCTShapeRef   shape,
                                        const int32_t* edgeIndices,
                                        const int32_t* faceIndices,
@@ -3998,19 +4000,25 @@ OCCTChamferBuilderRef _Nullable OCCTChamferBuilderCreate(OCCTShapeRef _Nonnull s
 /// Release a chamfer builder.
 void OCCTChamferBuilderRelease(OCCTChamferBuilderRef _Nonnull builder);
 
-/// Add an edge with symmetric distance.
+/// Add an edge with symmetric distance. False, adding nothing, for an edge OCCT makes no contour
+/// of: one that joins tangent faces, or one the shape does not hold (#3614), and for an edge
+/// already in a contour that does not measure `dist` on both sides (#3615).
 bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef _Nonnull builder,
                                OCCTEdgeRef _Nonnull edge,
                                double dist);
 
-/// Add an edge with two distances (requires face for orientation).
+/// Add an edge with two distances, d1 on the side of the contour `face` is on. False, adding
+/// nothing, for a face on neither side or on both, and for an edge already in a contour that does
+/// not have these distances on these sides (#3608), and for an edge OCCT makes no contour of
+/// (#3614).
 bool OCCTChamferBuilderAddEdgeTwoDists(OCCTChamferBuilderRef _Nonnull builder,
                                        OCCTEdgeRef _Nonnull edge,
                                        OCCTFaceRef _Nonnull face,
                                        double d1,
                                        double d2);
 
-/// Add an edge with distance and angle (requires face for orientation).
+/// Add an edge with distance and angle, both measured from the side of the contour `face` is on.
+/// False as for OCCTChamferBuilderAddEdgeTwoDists (#3608, #3614).
 bool OCCTChamferBuilderAddEdgeDistAngle(OCCTChamferBuilderRef _Nonnull builder,
                                         OCCTEdgeRef _Nonnull edge,
                                         OCCTFaceRef _Nonnull face,
@@ -4060,15 +4068,16 @@ bool OCCTChamferBuilderSetDist(OCCTChamferBuilderRef _Nonnull builder,
                                int32_t contourIndex,
                                OCCTFaceRef _Nonnull face);
 
-/// Set two distances on a contour (requires face for orientation). False outside 1..NbContours().
+/// Set two distances on a contour, d1 on the side `face` is on. False outside 1..NbContours(), and
+/// for a face on neither side or on both (#3608).
 bool OCCTChamferBuilderSetDists(OCCTChamferBuilderRef _Nonnull builder,
                                 double  d1,
                                 double  d2,
                                 int32_t contourIndex,
                                 OCCTFaceRef _Nonnull face);
 
-/// Set distance and angle on a contour (requires face for orientation). False outside
-/// 1..NbContours().
+/// Set distance and angle on a contour. False outside 1..NbContours(), and unless `face` is on the
+/// side the contour already measures from, which OCCT's SetDistAngle cannot change (#3608).
 bool OCCTChamferBuilderSetDistAngle(OCCTChamferBuilderRef _Nonnull builder,
                                     double  dist,
                                     double  angle,
