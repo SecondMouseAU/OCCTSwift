@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A chamfer measures from the face you name, or refuses it, and an add that did nothing is refused (#3608, #3614, #3615)
+
+`ChamferBuilder.addEdge(_:face:...)`, `Shape.chamferedTwoDistances(_:)` and `Shape.chamferedDistAngle(_:)` silently measured the first distance from the edge's first face when given any other face, which on a chain of tangent edges could be the opposite side. A face beside another edge of the chain is now measured from, and a face on neither side is refused (`false` or `nil`), as is a second add on the same edge that asks for something else. `ChamferBuilder.setDistances` no longer exchanges the two distances after an add that named the edge's other face, or on an open chain. `ChamferBuilder.setDistAngle` answers `false` for a face on the other side of the contour, which OCCT accepts and then ignores. `ChamferBuilder.addEdge` (all three forms), `Shape.chamferedTwoDistances(_:)` and `Shape.chamferedDistAngle(_:)` also refuse an edge OCCT makes no contour of, one between tangent faces or one the shape does not hold, which they used to report as added while the edge stayed sharp (#3614). `ChamferBuilder.addEdge(_:distance:)` answers `true` for an edge already in a contour only when the contour already measures that distance on both sides, where OCCT dropped the second request and the bridge answered `true` (#3615). Input that used to return a shape can now be refused; pass a face of the edge.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
