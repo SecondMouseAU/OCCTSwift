@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Sketch profiles can be built from exact lines, arcs and circles, with holes (#3598)
+
+`Sketch.buildExactProfile(in:graph:)` returns a `SketchProfile`, an outer wire and its hole wires made of straight and circle edges, and `SketchProfile.face()` builds the planar face. Extruding that face gives cylindrical faces and the exact volume, where `buildProfile(in:graph:)` cuts every curve into chords and returns one polygon. Elements are joined where their ends meet, listed in any order and drawn either way, and an arc whose `endAngle` is below its `startAngle` stays the clockwise arc it names. An open or branching chain, loops that do not make one face, and elements with no size give `nil`. `buildProfile(in:graph:)` is unchanged.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
