@@ -1624,7 +1624,8 @@ OCCTWireRef OCCTWireCreateArc(double centerX,
                               double endAngle,
                               double normalX,
                               double normalY,
-                              double normalZ)
+                              double normalZ,
+                              bool   clockwise)
 {
   try
   {
@@ -1636,8 +1637,18 @@ OCCTWireRef OCCTWireCreateArc(double centerX,
 
     // Create arc from angles. endAngle below startAngle is not a clockwise arc: the curve keeps
     // the circle's direction, as OCCT documents for a periodic basis, and runs the long way round.
+    //
+    // #3612: clockwise is Sense = false WITH the two parameters swapped. Sense = false alone keeps
+    // the counter-clockwise arc's points and runs them from endAngle back to startAngle (the
+    // Curve3D.arcOfEllipse(counterclockwise: false) behaviour, Scripts/repro/3612). The swap is how
+    // OCCT's own STEP reader builds a trimmed_curve whose sense_agreement is false:
+    // StepToGeom::MakeTrimmedCurve, `new Geom_TrimmedCurve(theCurve, trim2, trim1, false)`,
+    // "reverse parameters in case of reversed curve". The arc then starts at startAngle and ends
+    // at endAngle.
     Handle(Geom_Circle)       geomCircle = new Geom_Circle(circle);
-    Handle(Geom_TrimmedCurve) arc        = new Geom_TrimmedCurve(geomCircle, startAngle, endAngle);
+    Handle(Geom_TrimmedCurve) arc =
+      clockwise ? new Geom_TrimmedCurve(geomCircle, endAngle, startAngle, false)
+                : new Geom_TrimmedCurve(geomCircle, startAngle, endAngle);
     if (occtIsSliverArc(arc))
       return nullptr;
 

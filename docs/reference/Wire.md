@@ -165,7 +165,7 @@ Returns `nil` if `start` and `end` are within 1e-10 of each other (degenerate ed
 
 ---
 
-### `Wire.arc(center:radius:startAngle:endAngle:normal:)`
+### `Wire.arc(center:radius:startAngle:endAngle:normal:clockwise:)`
 
 Creates a circular arc in 3D space from centre, radius, and angles.
 
@@ -175,17 +175,18 @@ public static func arc(
     radius: Double,
     startAngle: Double,
     endAngle: Double,
-    normal: SIMD3<Double> = SIMD3(0, 0, 1)
+    normal: SIMD3<Double> = SIMD3(0, 0, 1),
+    clockwise: Bool = false
 ) -> Wire?
 ```
 
-Angles are in radians. Angle 0 is on the X axis OCCT picks for `normal` (`gp_Ax2`): +X for a normal of +Z, -X for -Z, and +Z for +X or +Y. The arc always runs from `startAngle` to `endAngle` counter-clockwise about `normal` (right-hand rule).
+Angles are in radians. Angle 0 is on the X axis OCCT picks for `normal` (`gp_Ax2`): +X for a normal of +Z, -X for -Z, and +Z for +X or +Y. By default the arc runs from `startAngle` to `endAngle` counter-clockwise about `normal` (right-hand rule).
 
-An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the rest of the circle, so 90 degrees to 0 is 270 degrees long. For an arc in a chosen direction use `arc(start:midpoint:end:)`. A difference of more than a full turn is reduced to its remainder, and whole turns give the full circle.
+An `endAngle` below `startAngle` is therefore **not** a clockwise arc by default: it is the rest of the circle, so 90 degrees to 0 is 270 degrees long. With `clockwise: true` the same two angles give the other arc between the same two points: the arc still starts at `startAngle` and ends at `endAngle`, and runs the other way round, so 90 degrees to 0 is the 90 degree quarter. A difference of more than a full turn is reduced to its remainder, and whole turns give the full circle, in either direction. To pass through a chosen point instead, use `arc(start:midpoint:end:)`.
 
-- **Parameters:** `center`, arc centre; `radius`, arc radius (must be > 0); `startAngle`/`endAngle`, angular bounds in radians; `normal`, plane normal (default Z-up).
-- **Returns:** Single-arc-edge wire, or `nil` if `radius ≤ 0`, or the angles are equal or differ by less than 1e-9 rad.
-- **OCCT:** `Geom_Circle` + `Geom_TrimmedCurve` + `BRepBuilderAPI_MakeEdge` + `BRepBuilderAPI_MakeWire`.
+- **Parameters:** `center`, arc centre; `radius`, arc radius (must be > 0); `startAngle`/`endAngle`, angular bounds in radians; `normal`, plane normal (default Z-up); `clockwise`, run clockwise about `normal` instead of counter-clockwise (default `false`).
+- **Returns:** Single-arc-edge wire, or `nil` if `radius ≤ 0`, the angles are equal or differ by less than 1e-10 rad, or the arc's sweep in the chosen direction is less than 1e-9 rad (OCCT would build that as the whole circle).
+- **OCCT:** `Geom_Circle` + `Geom_TrimmedCurve` + `BRepBuilderAPI_MakeEdge` + `BRepBuilderAPI_MakeWire`. `clockwise: true` is `Geom_TrimmedCurve(circle, endAngle, startAngle, false)`: `Sense = false` with the two parameters swapped, which is how OCCT's own STEP reader (`StepToGeom::MakeTrimmedCurve`) builds a trimmed curve whose `sense_agreement` is false. `Sense = false` alone would keep the counter-clockwise arc's points and run them from `endAngle` back to `startAngle`.
 - **Example:**
   ```swift
   let curve = Wire.arc(
@@ -195,7 +196,17 @@ An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the
       endAngle: .pi / 2,
       normal: SIMD3(0, 1, 0)
   )
+
+  // Counter-clockwise by default: 90 degrees to 0 is three quarters of the circle.
+  let long = Wire.arc(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
+  print(long.length ?? 0)     // 23.56
+
+  // clockwise: true is the quarter, from (0, 5, 0) round to (5, 0, 0).
+  let quarter = Wire.arc(
+      center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0, clockwise: true)!
+  print(quarter.length ?? 0)  // 7.85
   ```
+- **Relation to other arcs:** A `Sketch` arc (`SketchElement.CurveKind.arc`) takes its direction from the sign of `endAngle - startAngle`, so there an `endAngle` below `startAngle` is a clockwise arc; `clockwise: true` with 90 degrees to 0 is the arc a sketch makes of the same two angles, and unlike a sketch arc the sweep here is reduced to one turn. `Curve3D.arcOfEllipse(...counterclockwise:)` is a different option: it passes OCCT's `Sense` straight through, and `counterclockwise: false` runs the counter-clockwise arc's points from `endAngle` back to `startAngle`, whereas `clockwise: true` here starts at `startAngle`.
 - **Note:** When the bend axis is not a canonical world axis, prefer `arc(start:midpoint:end:)` to avoid X-direction ambiguity.
 
 ---
@@ -212,7 +223,7 @@ public static func arc(
 ) -> Wire?
 ```
 
-Uses OCCT's `GC_MakeArcOfCircle` to derive the centre and radius from the three points. The `midpoint` resolves the curvature direction. This avoids the X-direction ambiguity of the angle-based `arc(center:radius:startAngle:endAngle:normal:)` constructor.
+Uses OCCT's `GC_MakeArcOfCircle` to derive the centre and radius from the three points. The `midpoint` resolves the curvature direction. This avoids the X-direction ambiguity of the angle-based `arc(center:radius:startAngle:endAngle:normal:clockwise:)` constructor.
 
 - **Parameters:** `start`, first endpoint; `midpoint`, a point on the arc; `end`, second endpoint.
 - **Returns:** Single-arc-edge wire, or `nil` if the three points are collinear or coincident.

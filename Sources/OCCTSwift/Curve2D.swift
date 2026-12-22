@@ -139,26 +139,50 @@ public final class Curve2D: @unchecked Sendable {
 
     /// Create an arc of a circle between two angles (in radians).
     ///
-    /// Angle 0 is on +X and the arc always runs counter-clockwise from `startAngle` to
-    /// `endAngle`. An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is
-    /// the rest of the circle. For a clockwise arc use ``arcThrough(_:_:_:)``. `nil` when
-    /// `radius <= 0` or the two angles are equal.
+    /// - Parameters:
+    ///   - center: Circle centre.
+    ///   - radius: Circle radius. Must be `> 0`.
+    ///   - startAngle: Angle of the arc's start point. 0 is on +X.
+    ///   - endAngle: Angle of the arc's end point.
+    ///   - clockwise: Run the arc clockwise instead of counter-clockwise. Either way the arc
+    ///     starts at `startAngle` and ends at `endAngle`. Default `false`.
+    /// - Returns: The arc, or `nil` when `radius <= 0` or the two angles are equal.
+    ///
+    /// By default the arc runs counter-clockwise from `startAngle` to `endAngle`. An `endAngle`
+    /// below `startAngle` is therefore **not** a clockwise arc: it is the rest of the circle. With
+    /// `clockwise: true` the same two angles give the other arc between the same two points, so
+    /// 90 degrees to 0 is the 90 degree quarter. A difference of more than a full turn is reduced
+    /// to its remainder, and whole turns give the full circle, in either direction.
+    /// ``arcThrough(_:_:_:)`` is the way to ask for an arc by three points instead.
+    ///
+    /// A `Sketch` arc (`SketchElement.CurveKind.arc`) takes its direction from the sign of
+    /// `endAngle - startAngle`, so there an `endAngle` below `startAngle` is a clockwise arc. Here
+    /// the direction is the option: `clockwise: true` with 90 degrees to 0 is the arc a sketch
+    /// makes of the same two angles. `Curve3D.arcOfEllipse(...counterclockwise:)` has an option of
+    /// its own and it is not this one: it passes OCCT's `Sense` straight through, and
+    /// `Sense = false` runs the counter-clockwise arc's points from `endAngle` back to
+    /// `startAngle`. `clockwise: true` here starts at `startAngle`.
     ///
     /// An arc shorter than 1e-9 rad is a valid curve, but OCCT cannot make an edge of it, so
-    /// ``Wire/fromCurve2D(_:origin:normal:xAxis:)`` returns `nil` for one.
+    /// ``Wire/fromCurve2D(_:origin:normal:xAxis:)`` returns `nil` for one, in either direction.
     ///
     /// ```swift
     /// let long = Curve2D.arcOfCircle(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
-    /// print(long.length ?? 0)  // 23.56: three quarters of the circle
+    /// print(long.length ?? 0)  // 23.56: three quarters of the circle, counter-clockwise
+    ///
+    /// let quarter = Curve2D.arcOfCircle(
+    ///     center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0, clockwise: true)!
+    /// print(quarter.length ?? 0)  // 7.85: the quarter, from (0, 5) round to (5, 0)
     /// ```
     public static func arcOfCircle(
         center: SIMD2<Double>, radius: Double,
-        startAngle: Double, endAngle: Double
+        startAngle: Double, endAngle: Double,
+        clockwise: Bool = false
     ) -> Curve2D? {
         guard
             let h = OCCTCurve2DCreateArcOfCircle(
                 center.x, center.y, radius,
-                startAngle, endAngle)
+                startAngle, endAngle, clockwise)
         else { return nil }
         return Curve2D(handle: h)
     }
@@ -247,18 +271,43 @@ public final class Curve2D: @unchecked Sendable {
 
     /// Create an arc of an ellipse between two angles.
     ///
-    /// The arc always runs counter-clockwise from `startAngle` to `endAngle`, so an `endAngle`
-    /// below `startAngle` is the rest of the ellipse, not a clockwise arc.
+    /// - Parameters:
+    ///   - center: Ellipse centre.
+    ///   - majorRadius: Semi-major axis. Must be `> 0`.
+    ///   - minorRadius: Semi-minor axis. Must be `> 0` and no larger than `majorRadius`.
+    ///   - rotation: Rotation of the major axis from the X axis (radians).
+    ///   - startAngle: Parameter angle of the arc's start point, measured from the major axis.
+    ///   - endAngle: Parameter angle of the arc's end point.
+    ///   - clockwise: Run the arc clockwise instead of counter-clockwise. Either way the arc
+    ///     starts at `startAngle` and ends at `endAngle`. Default `false`.
+    /// - Returns: The arc, or `nil` when the radii do not describe an ellipse or the two angles
+    ///   are equal.
+    ///
+    /// By default the arc runs counter-clockwise from `startAngle` to `endAngle`, so an
+    /// `endAngle` below `startAngle` is the rest of the ellipse, not a clockwise arc. With
+    /// `clockwise: true` the same two angles give the other arc between the same two points. The
+    /// relation to `Sketch` arcs and to `Curve3D.arcOfEllipse(...counterclockwise:)` is the one
+    /// ``arcOfCircle(center:radius:startAngle:endAngle:clockwise:)`` describes.
+    ///
+    /// ```swift
+    /// let ccw = Curve2D.arcOfEllipse(
+    ///     center: .zero, majorRadius: 10, minorRadius: 5, startAngle: 0, endAngle: .pi / 2)!
+    /// let cw = Curve2D.arcOfEllipse(
+    ///     center: .zero, majorRadius: 10, minorRadius: 5, startAngle: 0, endAngle: .pi / 2,
+    ///     clockwise: true)!
+    /// print(ccw.length ?? 0, cw.length ?? 0)  // 12.11 36.33: both run (10, 0) to (0, 5)
+    /// ```
     public static func arcOfEllipse(
         center: SIMD2<Double>, majorRadius: Double,
         minorRadius: Double, rotation: Double = 0,
-        startAngle: Double, endAngle: Double
+        startAngle: Double, endAngle: Double,
+        clockwise: Bool = false
     ) -> Curve2D? {
         guard
             let h = OCCTCurve2DCreateArcOfEllipse(
                 center.x, center.y,
                 majorRadius, minorRadius, rotation,
-                startAngle, endAngle)
+                startAngle, endAngle, clockwise)
         else { return nil }
         return Curve2D(handle: h)
     }
