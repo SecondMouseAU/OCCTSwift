@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Wire.orderedEdgePoints(at:)` follows the wire through reversed edges (#3607)
+
+A reversed edge's points came back in the order of its curve, end to start, so chaining the edges' points did not trace the wire. They now run in the direction the wire traverses the edge. `Shape.face(from:boundary:)`, which projects these points when the boundary does not lie on the surface, no longer returns an invalid face for a boundary with reversed edges.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
