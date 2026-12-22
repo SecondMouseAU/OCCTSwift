@@ -20,6 +20,15 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Wire.helix` and `Wire.helixTapered` take `leftHanded`, so a left-handed helix can be built (#3618)
+
+`clockwise` never chose the hand of the helix: it reverses the axis the helix is built on, so `clockwise: false` descends from the origin and `clockwise: true` ascends, and both are right-handed. There was no way to ask for a left-handed helix, which a left-hand thread, spring, worm or helical gear needs, and the doc called the descending result counter-clockwise. `Wire.helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)` and `Wire.helixTapered(origin:axis:startRadius:endRadius:pitch:turns:clockwise:leftHanded:)` now take `leftHanded: Bool = false`. `leftHanded: true` gives the mirror image of the right-handed helix with the same other arguments: the same start point, axis and length, winding the other way round the axis, so the angle about the axis and the height move in opposite senses. It combines with `clockwise`. A call that does not pass it returns exactly the wire it returned before, and the `clockwise` doc now says what it does. The bridge functions `OCCTWireCreateHelix` and `OCCTWireCreateHelixTapered` take the new flag as a last argument.
+
+```swift
+let right = Wire.helix(radius: 5, pitch: 2, turns: 10)
+let left  = Wire.helix(radius: 5, pitch: 2, turns: 10, leftHanded: true)
+```
+
 ### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
 
 A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
