@@ -639,6 +639,12 @@ Built by the same truncated-trapezoid construction as the symmetric forms, with 
 (`0.26 × P`) centred at `0.2722 × P` rather than at mid-pitch; the off-centre crest is what makes
 the two flanks differ. Root flat = `0.1936 × P` (#988).
 
+The cut path (`threadedHole`, and any non-cylinder target) cuts this profile's own outline, not a
+symmetric trapezoid: the groove of a tapped hole is the bolt's tooth (flanks 3° and 30°, `0.26 × P`
+across the crest line, `0.8064 × P` across the root line), so a hole and a shaft built from one
+`ThreadSpec` mate (#3624). The pitch diameter of this profile is `d − 0.7636 × P`; DIN 513's
+`d2 = d − 0.75 × P` is 0.0136 `P` above it.
+
 ---
 
 ### `ThreadProfile.knuckle`
@@ -649,7 +655,9 @@ Knuckle / round thread (DIN 405): 30°-included (15° per side) flanks with circ
 public static let knuckle: ThreadProfile
 ```
 
-Small crest/root lands are kept so the smooth direct build can attach a crest flat. `supportsSmoothRodBuild` is `true` for this profile. Verified against the DIN 405 dimension table (bolt minor `d3 = d − 1.1 × P`).
+Small crest/root lands are kept so the smooth direct build can attach a crest flat. `supportsSmoothRodBuild` is `false` for this profile (it has far more than two flank segments), so the cut path builds every knuckle thread. Verified against the DIN 405 dimension table (bolt minor `d3 = d − 1.1 × P`).
+
+The cut path (`threadedHole`, and the external knuckle, which always takes it) cuts this profile's own outline: straight 15° flanks and the circular-arc crest and root, with fillets of radius about `0.19 × P` as the profile solves them, not a trapezoid on the two land widths (#3624). The DIN 405 radii were not available to check the profile's against.
 
 ---
 
@@ -678,7 +686,7 @@ public enum ThreadForm: String, Sendable, Codable, CaseIterable {
     case acme           // ACME general-purpose, 29° trapezoidal
     case trapezoidal    // ISO metric trapezoidal "Tr", 30°
     case square         // square / 0° walls
-    case buttress       // asymmetric buttress, 7° load / 45° trailing
+    case buttress       // asymmetric buttress, DIN 513: 3° load / 30° clearance flank
     case knuckle        // rounded / sinusoidal (DIN 405)
     case nptTapered     // NPT, 60° V on a 1:16 taper
     case bsptTapered    // BSPT, 55° on a 1:16 taper

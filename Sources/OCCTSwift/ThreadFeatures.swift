@@ -38,7 +38,7 @@ public enum ThreadForm: String, Sendable, Codable, CaseIterable {
     case acme  // ACME general-purpose, 29° trapezoidal
     case trapezoidal  // ISO metric trapezoidal "Tr", 30°
     case square  // square / 0° walls
-    case buttress  // asymmetric buttress, 7° load / 45° trailing
+    case buttress  // asymmetric buttress, DIN 513: 3° load / 30° clearance flank
     case knuckle  // rounded / sinusoidal (DIN 405)
     case nptTapered  // NPT, 60° V on a 1:16 taper
     case bsptTapered  // BSPT, 55° on a 1:16 taper
@@ -147,6 +147,64 @@ public struct ThreadProfile: Sendable, Hashable, Codable {
     /// faceted boolean cut path instead.
     public var supportsSmoothRodBuild: Bool {
         hasCrestFlat && segments.filter { $0.kind == .flank }.count <= 2
+    }
+
+    /// Whether this is the symmetric truncated trapezoid every built-in piecewise-linear form
+    /// except buttress is: root half-flats at the two ends, a crest flat centred in the pitch, and
+    /// a straight flank either side (``trapezoid(crestFlatFraction:rootFlatFraction:crestCentreFraction:)``
+    /// with its default centre).
+    ///
+    /// The cutter builds the groove of such a profile from its two flat widths alone, which is
+    /// exact for it. Any other profile needs its real outline (``grooveOutline(internal:)``).
+    var isSymmetricTrapezoid: Bool {
+        guard vertices.count == 6 else { return false }
+        let eps = 1e-9
+        let v = vertices
+        let depths = v.map(\.depth)
+        return abs(depths[0] - 1) < eps && abs(depths[1] - 1) < eps && abs(depths[2]) < eps
+            && abs(depths[3]) < eps && abs(depths[4] - 1) < eps && abs(depths[5] - 1) < eps
+            && abs((v[2].axial + v[3].axial) / 2 - 0.5) < eps
+            && abs(v[1].axial - (1 - v[4].axial)) < eps
+    }
+
+    /// The outline of the groove a cutter removes to leave this profile, in this profile's own
+    /// `(axial, depth)` coordinates, one groove per pitch.
+    ///
+    /// An **external** thread's groove is the space between two teeth: it opens at the crest line
+    /// (`depth` 0), and the outline runs from the end of one crest down the flank, along the root,
+    /// and up the next flank to the start of the next crest. An **internal** thread's groove is
+    /// the tooth the mating bolt has there: it opens at the root line (`depth` 1), and the outline
+    /// runs from the end of one root up the flank, over the crest, and down the other flank. The
+    /// first and last vertex lie on that line, and the axial coordinates increase along the
+    /// outline, running past 1 when the groove straddles the end of the pitch.
+    ///
+    /// Returns nil unless the profile has exactly one such groove per pitch.
+    func grooveOutline(internal isInternal: Bool) -> [Vertex]? {
+        let eps = 1e-6
+        let level = isInternal ? 1.0 : 0.0
+        // The closing vertex repeats the first one a pitch on, so the ring leaves it out.
+        let ring = Array(vertices.dropLast())
+        let n = ring.count
+        func onLevel(_ i: Int) -> Bool { abs(ring[i].depth - level) < eps }
+        let opens = (0..<n).filter { !onLevel($0) && onLevel(($0 + n - 1) % n) }
+        guard opens.count == 1, let first = opens.first else { return nil }
+        // Start at the last vertex on the line and walk to the next one, unwrapping the axial
+        // coordinate across the end of the pitch.
+        let before = (first + n - 1) % n
+        var outline: [Vertex] = []
+        var i = before
+        var lap = 0.0
+        while true {
+            outline.append(Vertex(axial: ring[i].axial + lap, depth: ring[i].depth))
+            if outline.count > 1 && onLevel(i) { break }
+            i += 1
+            if i == n {
+                i = 0
+                lap += 1
+            }
+            if outline.count > n + 1 { return nil }
+        }
+        return outline
     }
 
     // MARK: Built-in form profiles
@@ -1168,12 +1226,14 @@ extension Shape {
     /// (apexSign −1) loft it faceted, since subtracting a smooth cutter from a thin external
     /// cylinder is the unreliable case (#187/#213).
     ///
-    /// The groove is a trapezoid derived from the form's `profile`: its bottom (the thread root) is
-    /// the root-flat width, its mouth (at the blank surface) is the inter-crest span (pitch − crest
-    /// flat). This is exact for the trapezoidal forms (ISO/Unified, Whitworth/BSP, ACME, Tr, square)
-    /// and a faceted trapezoidal approximation for asymmetric/rounded forms (buttress, knuckle) and
-    /// custom profiles, the *external* smooth build reproduces those exactly; the cut path trades a
-    /// little fidelity for a robust boolean.
+    /// For the symmetric trapezoidal forms (ISO/Unified, Whitworth/BSP, ACME, Tr, square) the groove
+    /// is a trapezoid from the form's `profile`: its bottom (the thread root) is the root-flat
+    /// width, its mouth (at the blank surface) is the inter-crest span (pitch − crest flat), exact
+    /// for them. Any other profile (buttress, knuckle, a custom shape) is cut to its own outline,
+    /// `ThreadProfile.grooveOutline(internal:)`: the space between two teeth for an external
+    /// thread, the tooth itself for an internal one, so flank angles and the rounding of a knuckle
+    /// come through (#3624). The external faceted build chords the outline into straight sections
+    /// of the loft, so its widths carry the sag of the chord (#3621).
     fileprivate static func screwSweptThreadCutter(
         axisOrigin: SIMD3<Double>, axis: SIMD3<Double>,
         radial0: SIMD3<Double>, tangential0: SIMD3<Double>,
@@ -1188,6 +1248,74 @@ extension Shape {
         let crestFlat = spec.profile.flatWidthFraction(atDepth: 0) * pitch
         let apexHalf = rootFlat / 2  // half the root flat (groove bottom)
         let outerHalf = max(apexHalf + 1e-4, (pitch - crestFlat) / 2)  // half the inter-crest mouth
+        // A profile that is not a symmetric trapezoid (buttress, knuckle, a custom shape) has a
+        // groove the two flats do not describe, so it is cut to the profile's own outline (#3624):
+        // the space between two teeth for an external thread, the tooth itself for an internal
+        // one. Each corner is an axial offset from the middle of the mouth, in mm, and a depth
+        // as a fraction of `cutDepth` (0 at the crest line, 1 at the root line).
+        let outlineCorners: [(axial: Double, depth: Double)]? = {
+            guard !spec.profile.isSymmetricTrapezoid, depth > 0,
+                let outline = spec.profile.grooveOutline(internal: apexSign > 0),
+                outline.count >= 3
+            else { return nil }
+            let middle = (outline[0].axial + outline[outline.count - 1].axial) / 2
+            var corners = outline.map { (axial: ($0.axial - middle) * pitch, depth: $0.depth) }
+            // The outline's two ends lie on the line the groove opens at, the blank's surface.
+            let beyond = apexSign > 0 ? 1 + bleed / depth : -bleed / depth
+            let last = corners.count - 1
+            if apexSign > 0 {
+                // An internal cut is a smooth loft whose corners are helices, and a corner on the
+                // bore would put a whole helical edge on the surface the boolean cuts. It resolves
+                // that unreliably (a no-op subtract at some depths and not at others, #3624), so
+                // each end is carried on along its own flank, as the ISO groove's is, to `bleed`
+                // past the bore. A flank nearly parallel to the surface would need a long reach,
+                // which widens the groove towards its neighbour a pitch away, so the reach is
+                // capped at a few hundredths of a pitch and finished with a wall.
+                let reach = 0.03 * pitch
+                func carried(
+                    _ tip: (axial: Double, depth: Double), past next: (axial: Double, depth: Double)
+                ) -> [(axial: Double, depth: Double)] {
+                    let dx = tip.axial - next.axial
+                    let dy = (tip.depth - next.depth) * depth
+                    let need = (beyond - tip.depth) * depth
+                    guard dy != 0, need / dy > 0 else { return [(tip.axial, beyond)] }
+                    var t = need / dy
+                    var capped = false
+                    if abs(dx) * t > reach {
+                        t = reach / abs(dx)
+                        capped = true
+                    }
+                    let end = (axial: tip.axial + t * dx, depth: tip.depth + t * dy / depth)
+                    return capped ? [end, (end.axial, beyond)] : [end]
+                }
+                let head = carried(corners[0], past: corners[1]).reversed()
+                let tail = carried(corners[last], past: corners[last - 1])
+                corners = Array(head) + Array(corners[1..<last]) + tail
+            } else {
+                // The faceted external cutter's helical corners are chords that reach the blank
+                // only at the section planes, so its mouth stays on the surface and goes on from
+                // there to `bleed` past it with straight walls (the skin that leaves is #3621).
+                corners.append((axial: corners[last].axial, depth: beyond))
+                corners.append((axial: corners[0].axial, depth: beyond))
+            }
+            // Drop a corner that lies on the straight line between its neighbours: it would only
+            // add a loft face.
+            var kept: [(axial: Double, depth: Double)] = []
+            for (index, corner) in corners.enumerated() {
+                guard index > 0, index < corners.count - 1, let previous = kept.last else {
+                    kept.append(corner)
+                    continue
+                }
+                let next = corners[index + 1]
+                let inX = corner.axial - previous.axial
+                let inY = (corner.depth - previous.depth) * depth
+                let outX = next.axial - corner.axial
+                let outY = (next.depth - corner.depth) * depth
+                if abs(inX * outY - inY * outX) < 1e-9, inX * outX + inY * outY > 0 { continue }
+                kept.append(corner)
+            }
+            return kept
+        }()
         // Tapered pipe forms (NPT/BSPT): the thread surface lies on a 1:16 cone, so the local
         // radius shrinks by taperRatio/2 per unit of axial length. Parallel forms: taper = 0.
         let taper = spec.taperRatio / 2
@@ -1205,12 +1333,24 @@ extension Shape {
             let crestR = hr + apexSign * depth
             let radial = cos(theta) * radial0 + sin(theta) * tangential0
             let axisPt = axisOrigin + z * axis
-            let p0 = axisPt + rootR * radial - outerHalf * axis  // mouth − (wide, at surface)
-            // apex −  (narrow, at depth = root)
-            let p1 = axisPt + crestR * radial - apexHalf * axis
-            let p2 = axisPt + crestR * radial + apexHalf * axis  // apex +
-            let p3 = axisPt + rootR * radial + outerHalf * axis  // mouth +
-            guard let w = Wire.polygon3D([p0, p1, p2, p3], closed: true) else { return nil }
+            let corners: [SIMD3<Double>]
+            if let outline = outlineCorners {
+                // External: radius hr at depth 0, hr - cutDepth at depth 1.
+                // Internal: radius hr + cutDepth at depth 0, hr at depth 1.
+                corners = outline.map { corner in
+                    let r =
+                        apexSign > 0 ? hr + depth * (1 - corner.depth) : hr - depth * corner.depth
+                    return axisPt + r * radial + corner.axial * axis
+                }
+            } else {
+                let p0 = axisPt + rootR * radial - outerHalf * axis  // mouth − (wide, at surface)
+                // apex −  (narrow, at depth = root)
+                let p1 = axisPt + crestR * radial - apexHalf * axis
+                let p2 = axisPt + crestR * radial + apexHalf * axis  // apex +
+                let p3 = axisPt + rootR * radial + outerHalf * axis  // mouth +
+                corners = [p0, p1, p2, p3]
+            }
+            guard let w = Wire.polygon3D(corners, closed: true) else { return nil }
             sections.append(w)
         }
         // `ruled: false` lofts a SMOOTH helical cutter (used for internal threads, the caller falls
