@@ -342,3 +342,104 @@ struct PDFWriterTextEncodingTests {
         }
     #endif
 }
+
+@Suite("2D writers fill a polygon")
+struct VectorWriterFillTests {
+    /// A shouldered arrowhead, concave at (3, 0).
+    ///
+    /// It starts where a fan from the first point would cover the notch.
+    private let arrow: [SIMD2<Double>] = [
+        SIMD2(0, 3), SIMD2(3, 0), SIMD2(0, -3), SIMD2(10, 0),
+    ]
+
+    private func written(_ writer: DrawingWriter, to write: (URL) throws -> Void) throws -> String {
+        writer.addFilledPolygon(arrow, layer: "DIMENSION")
+        writer.addFilledPolygon([SIMD2(100, 100), SIMD2(101, 100)], layer: "DIMENSION")
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("fill_\(UUID())")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try write(url)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    @Test("PDF: a closed path painted with f, not stroked")
+    func pdfFill() throws {
+        let writer = PDFWriter()
+        writer.addFilledPolygon(arrow, layer: "DIMENSION")
+        writer.addFilledPolygon([SIMD2(100, 100), SIMD2(101, 100)], layer: "DIMENSION")
+        let ops = try PDFFile(writer).operations()
+        let path = ops.filter { ["m", "l", "h", "f", "S"].contains($0.name) }
+        #expect(path.map(\.name) == ["m", "l", "l", "l", "h", "f"])
+        #expect(
+            path.prefix(4).map(\.operands)
+                == arrow.map { [PDFToken.number($0.x), .number($0.y)] })
+        #expect(!ops.contains { $0.name == "rg" || $0.name == "g" })
+    }
+
+    @Test("SVG: a polygon with a black fill, inside the computed viewBox")
+    func svgFill() throws {
+        let writer = SVGWriter()
+        let svg = try written(writer) { try writer.write(to: $0) }
+        #expect(
+            svg.contains(
+                "<polygon points=\"0.0000,3.0000 3.0000,0.0000 0.0000,-3.0000 10.0000,0.0000\" "
+                    + "fill=\"black\" stroke=\"none\"/>"))
+        #expect(svg.contains("viewBox=\"-5.0000 -8.0000 20.0000 16.0000\""))
+        #expect(svg.components(separatedBy: "<polygon").count == 2)
+    }
+
+    @Test("DXF: SOLID triangles that cover the polygon's area and no more")
+    func dxfFill() throws {
+        let writer = DXFWriter()
+        let dxf = try written(writer) { try writer.write(to: $0) }
+        // Empty values are lines too, so they are kept: the pairs must stay in step.
+        let lines = dxf.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        var solids: [[Int: String]] = []
+        var current: [Int: String]?
+        for i in stride(from: 0, to: lines.count - 1, by: 2) {
+            guard let code = Int(lines[i]) else { continue }
+            if code == 0 {
+                if let c = current { solids.append(c) }
+                current = lines[i + 1] == "SOLID" ? [:] : nil
+            } else {
+                current?[code] = lines[i + 1]
+            }
+        }
+        #expect(solids.count == 2)
+        var area = 0.0
+        for solid in solids {
+            #expect(solid[8] == "DIMENSION")
+            func corner(_ i: Int) -> SIMD2<Double> {
+                SIMD2(Double(solid[10 + i] ?? "") ?? .nan, Double(solid[20 + i] ?? "") ?? .nan)
+            }
+            #expect(corner(2) == corner(3))
+            let u = corner(1) - corner(0)
+            let v = corner(2) - corner(0)
+            let signed = (u.x * v.y - u.y * v.x) / 2
+            #expect(signed > 0)
+            area += signed
+        }
+        // The arrowhead's area is 21.
+        #expect(abs(area - 21) < 1e-9)
+    }
+
+    @Test("Ear clipping handles winding, repeated and collinear points")
+    func triangulation() {
+        func area(_ points: [SIMD2<Double>]) -> [Double] {
+            DXFWriter.triangles(of: points).map { t in
+                let u = t.1 - t.0
+                let v = t.2 - t.0
+                return (u.x * v.y - u.y * v.x) / 2
+            }
+        }
+        // An L of area 3, clockwise, with a repeated point and one in the middle of an edge.
+        let ell: [SIMD2<Double>] = [
+            SIMD2(0, 0), SIMD2(0, 2), SIMD2(1, 2), SIMD2(1, 2), SIMD2(1, 1), SIMD2(2, 1),
+            SIMD2(2, 0), SIMD2(1, 0),
+        ]
+        let parts = area(ell)
+        #expect(parts.allSatisfy { $0 > 0 })
+        #expect(abs(parts.reduce(0, +) - 3) < 1e-9)
+        #expect(area([SIMD2(0, 0), SIMD2(1, 0), SIMD2(2, 0)]).isEmpty)
+    }
+}

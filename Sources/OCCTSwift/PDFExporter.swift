@@ -52,6 +52,7 @@ extension DrawingEntityBuffer {
         names.formUnion(circles.map(\.layer))
         names.formUnion(arcs.map(\.layer))
         names.formUnion(texts.map(\.layer))
+        names.formUnion(fills.map(\.layer))
         return names.subtracting(DrawingEntityBuffer.styledLayers).sorted()
     }
 }
@@ -147,6 +148,20 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     public func addDimension(_ d: DrawingDimension) {
         emitDimension(d, into: primitiveOps())
+    }
+
+    /// Stage a solid filled polygon, painted black with the `f` operator.
+    ///
+    /// The outline closes itself. It must be a simple polygon; it may be concave. Fewer than
+    /// three points stage nothing.
+    ///
+    /// ```swift
+    /// let writer = PDFWriter()
+    /// writer.addFilledPolygon(
+    ///     [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+    /// ```
+    public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE") {
+        entityBuffer.addFilledPolygon(points, layer: layer)
     }
 
     public var entityCounts: (lines: Int, polylines: Int, circles: Int, arcs: Int, texts: Int) {
@@ -301,9 +316,16 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         return "[\(lengths.map(String.init).joined(separator: " "))] 0"
     }
 
-    /// Emit all non-text geometry on a layer (lines + polylines + circles + arcs).
+    /// Emit all non-text geometry on a layer (fills, then lines + polylines + circles + arcs).
     private func emitLayerGeometry(layer: String) -> String {
         var s = ""
+        // `f` uses the nonstroking colour, which starts as black, and closes the path itself.
+        for f in entityBuffer.fills where f.layer == layer {
+            for (i, pt) in f.points.enumerated() {
+                s += "\(formatMM(pt.x)) \(formatMM(pt.y)) \(i == 0 ? "m" : "l")\n"
+            }
+            s += "h f\n"
+        }
         for l in entityBuffer.lines where l.layer == layer {
             s +=
                 "\(formatMM(l.a.x)) \(formatMM(l.a.y)) m \(formatMM(l.b.x)) \(formatMM(l.b.y)) l S\n"

@@ -67,6 +67,7 @@ internal struct DrawingEntityBuffer {
             position: SIMD2<Double>, text: String, height: Double, rotationDeg: Double,
             layer: String
         )] = []
+    var fills: [(points: [SIMD2<Double>], layer: String)] = []
 
     mutating func addLine(from a: SIMD2<Double>, to b: SIMD2<Double>, layer: String) {
         lines.append((a, b, layer))
@@ -94,6 +95,11 @@ internal struct DrawingEntityBuffer {
         height: Double, rotationDeg: Double, layer: String
     ) {
         texts.append((position, text, height, rotationDeg, layer))
+    }
+
+    mutating func addFilledPolygon(_ points: [SIMD2<Double>], layer: String) {
+        guard points.count >= 3 else { return }
+        fills.append((points, layer))
     }
 
     var entityCounts: (lines: Int, polylines: Int, circles: Int, arcs: Int, texts: Int) {
@@ -136,7 +142,7 @@ internal protocol DrawingPrimitiveSink: AnyObject {
 ///
 /// This protocol exposes the subset of `DrawingPrimitiveSink` needed by
 /// `Sheet.render(into:)` and `ProjectionSymbol.render(_:at:into:)`, plus
-/// the `entityCounts` property for test assertions.
+/// the `entityCounts` property for test assertions and `addFilledPolygon(_:layer:)`.
 public protocol DrawingWriter: AnyObject {
     var deflection: Double { get }
     var entityCounts: (lines: Int, polylines: Int, circles: Int, arcs: Int, texts: Int) { get }
@@ -149,6 +155,27 @@ public protocol DrawingWriter: AnyObject {
     func addText(
         _ text: String, at position: SIMD2<Double>,
         height: Double, rotationDeg: Double, layer: String)
+    /// Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+    ///
+    /// The outline closes itself, so the first point is not repeated. It must be a simple polygon
+    /// (no edge crossing another); it may be concave. Fewer than three points stage nothing. Filled
+    /// polygons are not counted in `entityCounts`.
+    ///
+    /// ```swift
+    /// let writer: DrawingWriter = PDFWriter()
+    /// writer.addFilledPolygon(
+    ///     [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+    /// ```
+    func addFilledPolygon(_ points: [SIMD2<Double>], layer: String)
+}
+
+extension DrawingWriter {
+    /// For a conformer outside this package: stroke the outline. `DXFWriter`, `PDFWriter` and
+    /// `SVGWriter` fill.
+    public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String) {
+        guard points.count >= 3 else { return }
+        addPolyline(points, closed: true, layer: layer)
+    }
 }
 
 extension DrawingPrimitiveSink {

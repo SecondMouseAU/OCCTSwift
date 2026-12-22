@@ -208,6 +208,30 @@ public let deflection: Double
 
 ---
 
+### `PDFWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Painted as a closed path with the fill operator `f`, in black. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = PDFWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
+
+---
+
 ### `PDFWriter.addLine(from:to:layer:)`
 
 Stage a straight line segment.
@@ -538,6 +562,30 @@ public let deflection: Double
 
 ---
 
+### `SVGWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Written as a `<polygon>` with a black fill and no stroke. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = SVGWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
+
+---
+
 ### `SVGWriter.addLine(from:to:layer:)`
 
 Stage a straight line segment.
@@ -798,8 +846,8 @@ projection returns `nil`.
 
 ## DXFWriter
 
-Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, LWPOLYLINE, and TEXT entity
-types. Dimensions are emitted as exploded LINE + TEXT geometry (universally readable across DXF
+Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, LWPOLYLINE, SOLID, and TEXT
+entity types. Dimensions are emitted as exploded LINE + TEXT geometry (universally readable across DXF
 consumers). Public so callers can compose DXF files from mixed sources or write unit tests
 against the staged entity counts.
 
@@ -830,6 +878,30 @@ Tessellation deflection used when collecting from a `Drawing`.
 ```swift
 public let deflection: Double
 ```
+
+---
+
+### `DXFWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Written as one `SOLID` entity per triangle of the polygon, since R12 has no `HATCH`. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = DXFWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
 
 ---
 
