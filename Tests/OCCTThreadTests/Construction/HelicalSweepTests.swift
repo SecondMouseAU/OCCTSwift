@@ -72,4 +72,40 @@ struct Issue185HelicalSweepTests {
                 profile: rib, axisOrigin: .zero,
                 axisDirection: SIMD3(0, 0, 1), radius: 0, pitch: .pi, turns: 2) == nil)
     }
+
+    /// Pins the worm `helicalSweep` built before `Wire.helix` took `leftHanded` (#3618).
+    ///
+    /// The sweep builds its spine with `Wire.helix` and does not pass the new parameter, so the
+    /// result must be the one it always was. The numbers were measured on the build before the
+    /// parameter existed; `clockwise` alone still picks which way the right-handed spine runs
+    /// along the axis, which is why the two settings differ.
+    @Test("helicalSweep still builds the worm it built before Wire.helix took leftHanded")
+    func helicalSweepIsUnchanged() throws {
+        let rib = try #require(wormRib())
+        // (clockwise, volume, min corner, max corner) of the swept solid.
+        let expected: [(Bool, Double, SIMD3<Double>, SIMD3<Double>)] = [
+            (
+                false, 615.22606089575243,
+                SIMD3(-6.0011167187929253, -6.798899465056305, -14.674600730828805),
+                SIMD3(6.4889337599644996, 6.7972217622298761, 2.8307964267949264)
+            ),
+            (
+                true, 615.22462481823402,
+                SIMD3(-6.5243192867657216, -6.9011076442487882, -1.2600001000000001),
+                SIMD3(6.0004476006449883, 6.9019658475179266, 16.24539705762373)
+            ),
+        ]
+        for (clockwise, volume, lower, upper) in expected {
+            let worm = try #require(
+                Shape.helicalSweep(
+                    profile: rib, axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), radius: 5,
+                    pitch: .pi, turns: 4.77, clockwise: clockwise))
+            let bounds = try #require(worm.bounds)
+            let label = "clockwise: \(clockwise)"
+            #expect(worm.isValid, "\(label) valid")
+            #expect(abs((worm.volume ?? 0) - volume) / volume < 1e-6, "\(label) volume")
+            #expect(vectorDistance(bounds.min, lower) < 1e-6, "\(label) lower corner")
+            #expect(vectorDistance(bounds.max, upper) < 1e-6, "\(label) upper corner")
+        }
+    }
 }

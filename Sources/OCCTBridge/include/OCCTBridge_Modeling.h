@@ -683,7 +683,11 @@ OCCTShapeRef OCCTShapeCreatePipeShellWithLaw(OCCTWireRef        spine,
 /// @param radius Helix radius
 /// @param pitch Distance between consecutive turns
 /// @param turns Number of turns
-/// @param clockwise true for clockwise, false for counter-clockwise
+/// @param clockwise false reverses the axis the helix is built on, so it runs the other way along
+/// the axis given and starts on the opposite side of it; true leaves the axis as given. Both are
+/// right-handed.
+/// @param leftHanded true builds the mirror image of the right-handed helix with the same other
+/// arguments (same start point, same axis, same length, winding the other way round the axis)
 OCCTWireRef OCCTWireCreateHelix(double originX,
                                 double originY,
                                 double originZ,
@@ -693,11 +697,14 @@ OCCTWireRef OCCTWireCreateHelix(double originX,
                                 double radius,
                                 double pitch,
                                 double turns,
-                                bool   clockwise);
+                                bool   clockwise,
+                                bool   leftHanded);
 
 /// Create a tapered (conical) helical wire.
 /// @param startRadius Radius at the start
 /// @param endRadius Radius at the end
+/// @param clockwise as OCCTWireCreateHelix
+/// @param leftHanded as OCCTWireCreateHelix
 OCCTWireRef OCCTWireCreateHelixTapered(double originX,
                                        double originY,
                                        double originZ,
@@ -708,7 +715,8 @@ OCCTWireRef OCCTWireCreateHelixTapered(double originX,
                                        double endRadius,
                                        double pitch,
                                        double turns,
-                                       bool   clockwise);
+                                       bool   clockwise,
+                                       bool   leftHanded);
 
 // MARK: - Wedge Primitive (v0.29.0)
 

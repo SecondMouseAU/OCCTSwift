@@ -21,6 +21,25 @@ let path = Wire.helix(origin: .zero, axis: SIMD3(0, 0, 1),
 let curve = Curve3D.circularHelix(radius: 10, pitch: 4)
 ```
 
+## Left-handed helices
+
+`clockwise` chooses which way the helix runs along the axis, not its hand: `false` (the default)
+descends from the origin, `true` ascends, and **both are right-handed**. For a left-hand thread,
+spring, worm or helical gear, pass `leftHanded`:
+
+```swift
+let rightHanded = Wire.helix(radius: 10, pitch: 4, turns: 5)
+let leftHanded  = Wire.helix(radius: 10, pitch: 4, turns: 5, leftHanded: true)
+let leftCone    = Wire.helixTapered(startRadius: 12, endRadius: 4, pitch: 3, turns: 6,
+                                    leftHanded: true)
+```
+
+The left-handed wire is the mirror image of the right-handed one with the same arguments: same
+start point, same axis, same length, winding the other way round the axis. It combines with
+`clockwise`, and a call that does not pass it returns the wire it always did. Measure the start
+point and tangent from the wire as in the spring below; the tangent at the start differs between
+the two hands.
+
 ## A coiled spring
 
 A spring is just a **circular profile swept along the helix**, the stock pipe-sweep

@@ -89,7 +89,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
       spec: spec, depth: 14)
   // tapped?.isValid == true
   ```
-- **Note:** Pass the *solid body with the bore already in it*, `threadedHole` does not drill the hole. The outer surface and outer diameter are unchanged; only the bore wall gains the helical thread form. Pre-bore to the spec's `minorDiameter / 2` (the tap-drill size): a correctly-cut internal thread's crest sits there, untouched, and its root reaches out to the major/nominal diameter, matching a mating bolt's own crest and root (#1578).
+- **Note:** Pass the *solid body with the bore already in it*, `threadedHole` does not drill the hole. The outer surface and outer diameter are unchanged; only the bore wall gains the helical thread form. Pre-bore to the spec's `minorDiameter / 2` (the tap-drill size): a correctly-cut internal thread's crest sits there, untouched, and its root reaches out to the major/nominal diameter, matching a mating bolt's own crest and root (#1578). The groove is the tooth the mating bolt has, not the space between its teeth: for the ISO 68-1 and Unified forms (ISO 724, ASME B1.1) it is `3P/4` wide at the minor diameter `D1` and `P/8` wide at the major diameter `D`, with 30 degree flanks, so the hole's pitch diameter is `D2 = D - 0.649519 P`, the same as the shaft's (#3620). Before #3620 the groove had the width of an external thread's space instead (`P/4` at `D`, `7P/8` at `D1`), which put the pitch diameter about `0.2 P` above `D2`.
 
 ---
 

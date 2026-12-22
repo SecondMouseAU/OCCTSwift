@@ -879,9 +879,9 @@ Applies equal `distance1 == distance2 == distance` chamfers to each adjacent-edg
 
 ## Helix Curves
 
-### `Wire.helix(origin:axis:radius:pitch:turns:clockwise:)`
+### `Wire.helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)`
 
-Creates a constant-radius helical wire.
+Creates a constant-radius helical wire. It is right-handed unless `leftHanded` is `true`.
 
 ```swift
 public static func helix(
@@ -890,27 +890,37 @@ public static func helix(
     radius: Double,
     pitch: Double,
     turns: Double,
-    clockwise: Bool = false
+    clockwise: Bool = false,
+    leftHanded: Bool = false
 ) -> Wire?
 ```
 
-All of `radius`, `pitch`, and `turns` must be > 0. The default winding is counter-clockwise when viewed from the positive axis direction.
+All of `radius`, `pitch`, and `turns` must be > 0.
 
-- **Parameters:** `origin`, axis base point; `axis`, helix axis direction; `radius`, helix radius; `pitch`, axial distance per turn; `turns`, number of full turns; `clockwise`, winding direction.
+`clockwise` chooses which way the helix runs along `axis`, not its hand: `false` (the default) builds it on the reversed axis, so the wire descends along `axis` from `origin`, starts on the opposite side of the axis and winds clockwise seen from the tip of `axis`; `true` leaves the axis as given, so the wire ascends and winds counter-clockwise seen from the tip. Both settings are right-handed (the angle about the axis and the height move in the same sense). For the default call `Wire.helix(radius: 5, pitch: 2, turns: 1)` the start is `(-5, 0, 0)`, a quarter of the way along the first edge is about `(0, 5, -0.5)`, and the end is `(-5, 0, -2)`.
+
+`leftHanded: true` is how to ask for a left-handed helix (a left-hand thread, spring, worm or helical gear). The result is the mirror image of the right-handed helix with the same other arguments, across the plane that holds the axis and the start point: same start point, same axis, same length, winding the other way round the axis, so the angle about the axis and the height move in opposite senses. It combines with `clockwise`. Every call that does not pass it returns exactly the wire it did before the parameter existed.
+
+- **Parameters:** `origin`, axis base point; `axis`, helix axis direction; `radius`, helix radius; `pitch`, axial distance per turn; `turns`, number of full turns; `clockwise`, which way the helix runs along the axis (not its hand); `leftHanded`, `true` for a left-handed helix.
 - **Returns:** Helical wire, or `nil` if any of radius/pitch/turns ≤ 0 or construction fails.
-- **OCCT:** `HelixBRep_BuilderHelix::SetParameters` + `Perform`.
+- **OCCT:** `HelixBRep_BuilderHelix::SetParameters` + `Perform`. The builder takes the hand from the placement it is given: it passes `gp_Ax3::Direct()` to `HelixGeom_HelixCurve` as its clockwise flag, which writes `y = +r sin t` for a right-handed placement and `y = -r sin t` for a left-handed one. `leftHanded` reverses the placement's Y direction (`gp_Ax3::YReverse`), which keeps the axis and the X direction.
 - **Example:**
   ```swift
   if let spring = Wire.helix(radius: 5, pitch: 2, turns: 10) {
       let coil = Shape.pipeShell(spine: spring, profile: Wire.circle(radius: 0.5)!)
   }
+
+  // A left-handed spring.
+  if let leftSpring = Wire.helix(radius: 5, pitch: 2, turns: 10, leftHanded: true) {
+      let coil = Shape.pipeShell(spine: leftSpring, profile: Wire.circle(radius: 0.5)!)
+  }
   ```
 
 ---
 
-### `Wire.helixTapered(origin:axis:startRadius:endRadius:pitch:turns:clockwise:)`
+### `Wire.helixTapered(origin:axis:startRadius:endRadius:pitch:turns:clockwise:leftHanded:)`
 
-Creates a tapered (conical) helical wire where the radius varies linearly.
+Creates a tapered (conical) helical wire where the radius varies linearly. It is right-handed unless `leftHanded` is `true`.
 
 ```swift
 public static func helixTapered(
@@ -920,13 +930,16 @@ public static func helixTapered(
     endRadius: Double,
     pitch: Double,
     turns: Double,
-    clockwise: Bool = false
+    clockwise: Bool = false,
+    leftHanded: Bool = false
 ) -> Wire?
 ```
 
 All of `startRadius`, `endRadius`, `pitch`, and `turns` must be > 0.
 
-- **Parameters:** `origin`, axis base point; `axis`, helix axis direction; `startRadius`, radius at the start; `endRadius`, radius at the end; `pitch`, axial distance per turn; `turns`, number of turns; `clockwise`, winding direction.
+`clockwise` and `leftHanded` mean what they do on `Wire.helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)`: `clockwise` runs the helix along the axis and both settings are right-handed, `leftHanded: true` mirrors it.
+
+- **Parameters:** `origin`, axis base point; `axis`, helix axis direction; `startRadius`, radius at the start; `endRadius`, radius at the end; `pitch`, axial distance per turn; `turns`, number of turns; `clockwise`, which way the helix runs along the axis (not its hand); `leftHanded`, `true` for a left-handed helix.
 - **Returns:** Tapered helical wire, or `nil` if any required value ≤ 0 or construction fails.
 - **OCCT:** `HelixBRep_BuilderHelix::SetParameters` (overload with start/end diameter) + `Perform`.
 - **Example:**

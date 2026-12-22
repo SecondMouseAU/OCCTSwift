@@ -1172,12 +1172,23 @@ extension Wire {
     ///   - radius: Helix radius
     ///   - pitch: Distance between consecutive turns
     ///   - turns: Number of turns
-    ///   - clockwise: Winding direction (default: false = counter-clockwise)
+    ///   - clockwise: Which way the helix runs along `axis`, not its hand. `false` (the default)
+    ///     builds it on the reversed axis, so the wire descends along `axis` from `origin` and
+    ///     winds clockwise seen from the tip of `axis`; `true` leaves the axis as given, so the
+    ///     wire ascends and winds counter-clockwise seen from the tip. Both settings are
+    ///     right-handed: the angle about the axis and the height move in the same sense.
+    ///   - leftHanded: `true` builds the left-handed helix, for a left-hand thread, spring, worm or
+    ///     helical gear (default: `false`, right-handed). It is the mirror image of the
+    ///     right-handed helix with the same other arguments, across the plane that holds the axis
+    ///     and the start point: same start point, same axis, same length, winding the other way
+    ///     round the axis, so the angle about the axis and the height move in opposite senses.
+    ///     It combines with `clockwise` and does not replace it.
     /// - Returns: A helical wire, or nil on failure
     ///
     /// - Important: `clockwise: false` reverses the internal build axis, so the wire's actual
     ///   start point and winding are not simply `origin + (radius, 0, 0)` ascending along `axis`
-    ///   as a naive right-handed parametrization would suggest. If you need the exact start point
+    ///   as a naive right-handed parametrization would suggest, and `leftHanded: true` reverses
+    ///   the winding again from that start. If you need the exact start point
     ///   or tangent (for example to place a profile for `Shape.pipeShell`), measure it from the
     ///   wire itself rather than computing it analytically:
     ///
@@ -1195,6 +1206,9 @@ extension Wire {
     ///
     /// ```swift
     /// let spring = Wire.helix(radius: 5, pitch: 2, turns: 10)
+    ///
+    /// // The same spring wound the other way round the axis.
+    /// let leftHandedSpring = Wire.helix(radius: 5, pitch: 2, turns: 10, leftHanded: true)
     /// ```
     public static func helix(
         origin: SIMD3<Double> = .zero,
@@ -1202,14 +1216,15 @@ extension Wire {
         radius: Double,
         pitch: Double,
         turns: Double,
-        clockwise: Bool = false
+        clockwise: Bool = false,
+        leftHanded: Bool = false
     ) -> Wire? {
         guard radius > 0, pitch > 0, turns > 0 else { return nil }
         guard
             let handle = OCCTWireCreateHelix(
                 origin.x, origin.y, origin.z,
                 axis.x, axis.y, axis.z,
-                radius, pitch, turns, clockwise
+                radius, pitch, turns, clockwise, leftHanded
             )
         else { return nil }
         return Wire(handle: handle)
@@ -1226,13 +1241,19 @@ extension Wire {
     ///   - endRadius: Radius at the end
     ///   - pitch: Distance between consecutive turns
     ///   - turns: Number of turns
-    ///   - clockwise: Winding direction (default: false = counter-clockwise)
+    ///   - clockwise: Which way the helix runs along `axis`, not its hand; see
+    ///     ``helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)``. `false` (the default)
+    ///     descends along `axis` from `origin`, `true` ascends. Both settings are right-handed.
+    ///   - leftHanded: `true` builds the left-handed helix, the mirror image of the right-handed
+    ///     one with the same other arguments (default: `false`, right-handed).
     /// - Returns: A tapered helical wire, or nil on failure
     ///
     /// ## Example
     ///
     /// ```swift
     /// let cone = Wire.helixTapered(startRadius: 10, endRadius: 2, pitch: 3, turns: 5)
+    /// let leftHandedCone = Wire.helixTapered(
+    ///     startRadius: 10, endRadius: 2, pitch: 3, turns: 5, leftHanded: true)
     /// ```
     public static func helixTapered(
         origin: SIMD3<Double> = .zero,
@@ -1241,14 +1262,15 @@ extension Wire {
         endRadius: Double,
         pitch: Double,
         turns: Double,
-        clockwise: Bool = false
+        clockwise: Bool = false,
+        leftHanded: Bool = false
     ) -> Wire? {
         guard startRadius > 0, endRadius > 0, pitch > 0, turns > 0 else { return nil }
         guard
             let handle = OCCTWireCreateHelixTapered(
                 origin.x, origin.y, origin.z,
                 axis.x, axis.y, axis.z,
-                startRadius, endRadius, pitch, turns, clockwise
+                startRadius, endRadius, pitch, turns, clockwise, leftHanded
             )
         else { return nil }
         return Wire(handle: handle)

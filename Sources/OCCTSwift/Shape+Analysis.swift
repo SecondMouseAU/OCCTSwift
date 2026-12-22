@@ -57,6 +57,11 @@ extension Shape {
     /// Closedness is topological, so geometry that merely looks watertight is not enough. Six
     /// coincident faces assembled without sewing have no volume; sew them first.
     ///
+    /// A BSpline face of hundreds of knot spans, such as the helical surface a `threadedHole`
+    /// leaves, is integrated span by span. OCCT's default quadrature would give such a face 61
+    /// points over its whole range and read a thread up to 2.2% off (#3625). The same rule feeds
+    /// ``properties(density:)``, ``volumeInertia`` and ``centerOfMass``.
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 20, depth: 30)!
     /// box.volume                                       // 6000
