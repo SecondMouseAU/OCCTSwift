@@ -20,6 +20,12 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `threadedHole` cuts the internal basic profile, so a tapped hole has the thread's pitch diameter (#3620)
+
+The groove `threadedHole` cut for the ISO and Unified forms used the flats of an external thread, `P/4` wide at the major diameter and `7P/8` at the minor diameter. The internal basic profile (ISO 68-1 and ISO 724, ASME B1.1) has `P/8` and `3P/4`, so the hole's pitch diameter was about `0.2 P` above `D2` (M6: 5.544 mm against 5.350) and the groove removed about 26% more material per millimetre than the standard profile. The groove now has the basic profile's widths and 30 degree flanks, and the hole's pitch diameter is `D2` (measured to 0.0001 mm on M2 to M24 and the UNC sizes tested, 0.008 mm on M30). The screw-swept cutter also keeps the profile's own flank angle through its bleed (it measured 28.8 degrees for 60 degree forms).
+
+A hole made by an earlier version was looser than the standard by about `0.2 P` on the pitch diameter, so a bolt that turned freely in it may now be a close fit: a hole and a shaft built from the same spec have the same basic pitch diameter, with no class allowance. M4, M5 and M10 holes, which used to fall to the faceted build, now cut smooth. The forms whose crest and root flats are equal (Whitworth, BSP, ACME, trapezoidal, square) are unchanged apart from the flank-angle correction in the loft.
+
 ### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
 
 A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
