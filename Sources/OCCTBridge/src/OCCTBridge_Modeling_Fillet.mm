@@ -608,7 +608,25 @@ OCCTShapeRef OCCTShapeChamferTwoDistances(OCCTShapeRef   shape,
         return nullptr;
       if (fi < 1 || fi > faceMap.Extent())
         return nullptr;
-      chamfer.Add(dist1[i], dist2[i], TopoDS::Edge(edgeMap(ei)), TopoDS::Face(faceMap(fi)));
+      // #3608: the face is measured from, or the whole call is refused.
+      const TopoDS_Edge    anEdge = TopoDS::Edge(edgeMap(ei));
+      TopoDS_Face          anAddFace;
+      const OCCTChamferAdd aPlan = occtChamferPlanTwoDists(chamfer,
+                                                           shape->shape,
+                                                           anEdge,
+                                                           TopoDS::Face(faceMap(fi)),
+                                                           dist1[i],
+                                                           dist2[i],
+                                                           anAddFace);
+      if (aPlan == OCCTChamferAdd::Refuse)
+        return nullptr;
+      if (aPlan == OCCTChamferAdd::Add)
+      {
+        chamfer.Add(dist1[i], dist2[i], anEdge, anAddFace);
+        // #3614: OCCT makes no contour of an edge between tangent faces, and says nothing.
+        if (chamfer.Contour(anEdge) == 0)
+          return nullptr;
+      }
     }
     chamfer.Build();
     if (!chamfer.IsDone())
@@ -649,7 +667,25 @@ OCCTShapeRef OCCTShapeChamferDistAngle(OCCTShapeRef   shape,
       if (fi < 1 || fi > faceMap.Extent())
         return nullptr;
       double angleRad = anglesDeg[i] * M_PI / 180.0;
-      chamfer.AddDA(distances[i], angleRad, TopoDS::Edge(edgeMap(ei)), TopoDS::Face(faceMap(fi)));
+      // #3608: as OCCTShapeChamferTwoDistances.
+      const TopoDS_Edge    anEdge = TopoDS::Edge(edgeMap(ei));
+      TopoDS_Face          anAddFace;
+      const OCCTChamferAdd aPlan = occtChamferPlanDistAngle(chamfer,
+                                                            shape->shape,
+                                                            anEdge,
+                                                            TopoDS::Face(faceMap(fi)),
+                                                            distances[i],
+                                                            angleRad,
+                                                            anAddFace);
+      if (aPlan == OCCTChamferAdd::Refuse)
+        return nullptr;
+      if (aPlan == OCCTChamferAdd::Add)
+      {
+        chamfer.AddDA(distances[i], angleRad, anEdge, anAddFace);
+        // #3614: as OCCTShapeChamferTwoDistances.
+        if (chamfer.Contour(anEdge) == 0)
+          return nullptr;
+      }
     }
     chamfer.Build();
     if (!chamfer.IsDone())
