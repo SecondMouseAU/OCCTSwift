@@ -195,12 +195,15 @@ let shaft = rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1),
 
 ## Runout
 
-How the thread terminates where it meets the unthreaded shank:
+How the thread terminates where it meets the unthreaded shank. `.tapered(turns:)` fades the groove
+out over the last turns of the thread, and `.filleted(radius:)` rounds the finished solid's edges
+(a small radius only: 0.1 mm on M10). A style that cannot be built answers `nil` and never the
+plain thread:
 
 ```swift
-// .none (default), hard stop; .filleted, blend the last turns; .tapered, fade depth to zero.
+// .none (default), hard stop; .filleted, round the edges; .tapered, fade the groove depth out.
 rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec,
-                  length: 18, runout: .filleted(radius: 0.4))
+                  length: 18, runout: .tapered(turns: 2))
 ```
 
 ## See also

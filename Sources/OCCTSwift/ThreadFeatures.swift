@@ -247,15 +247,41 @@ public struct ThreadProfile: Sendable, Hashable, Codable {
 }
 
 /// How a thread terminates at its ends.
+///
+/// A style that cannot be built is refused, never replaced by another: the thread builders answer
+/// `nil` for a `.filleted` radius the kernel cannot fillet and for a `.tapered` turn count that is
+/// not a positive number, where they used to return the plain thread with no runout and no sign
+/// that the style had been dropped (#3623).
 public enum RunoutStyle: Sendable, Hashable {
     /// Hard-stop at each end (no runout). Cheap and exact but manufacturing-unrealistic.
     case none
-    /// Fillet the last `turns` worth of helix into the underlying surface.
-    /// Currently implemented as a post-boolean fillet pass of the given radius.
+    /// Round every edge of the finished threaded solid with a fillet of the given radius.
+    ///
+    /// This is a post-build fillet pass over the solid, not a blend of the helix into the shank.
+    /// It builds only while the radius is small against the thread's own faces (on M10, whose root
+    /// flat is 0.19 mm wide, it builds at 0.1 mm and is refused at 0.15 mm), and answers `nil` when
+    /// the kernel cannot, or when the result is invalid. For a runout that makes the thread shallower
+    /// use ``tapered(turns:)``.
     case filleted(radius: Double)
-    /// Taper the V-profile to zero depth over the last `turns` revolutions using a
-    /// law-scaled sweep. Requires pipe-shell law support, falls back to `.filleted`
-    /// when law scaling is unavailable.
+    /// Taper the thread's depth linearly to nearly zero over the last `turns` revolutions of the
+    /// helix, ending at the far end of the thread (the end the helix runs towards, `length` or
+    /// `depth` along the axis). The start end keeps its hard stop.
+    ///
+    /// This is the lead-out of a thread whose tool leaves the work gradually: the groove becomes
+    /// shallower at a steady rate and reaches 2 per cent of its full depth at the end, which is
+    /// kept above zero so the cross-section stays a valid outline. The axial length of the runout
+    /// is `turns` times the lead (`starts * pitch`). A `turns` larger than the thread has makes the
+    /// groove shallow from its first section; one that is not a positive finite number is refused
+    /// with `nil`.
+    ///
+    /// ```swift
+    /// let spec = ThreadSpec.parse("M10")!
+    /// let blank = Shape.cylinder(radius: 5, height: 20)!
+    /// // 20 mm of thread whose last two turns fade out.
+    /// let bolt = blank.threadedShaft(
+    ///     axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, length: 20,
+    ///     runout: .tapered(turns: 2))
+    /// ```
     case tapered(turns: Double)
 }
 
@@ -592,9 +618,27 @@ private func orthonormalRadial(axis: SIMD3<Double>) -> SIMD3<Double> {
     perpendicularBasis(to: axis).1
 }
 
+/// The number of runout turns a `RunoutStyle` asks the builders to taper over: 0 for the styles that
+/// do not taper, and `nil` for a `.tapered` count that is not a positive finite number, which is
+/// refused rather than read as "no runout" (#3623).
+private func runoutTaperTurns(_ runout: RunoutStyle) -> Double? {
+    switch runout {
+    case .none, .filleted: return 0
+    case .tapered(let turns): return turns.isFinite && turns > 0 ? turns : nil
+    }
+}
+
 // MARK: - Shape.threadedHole / threadedShaft (V-form)
 
 extension Shape {
+    /// The fraction of its full depth a tapered runout leaves the groove at its last section.
+    ///
+    /// Not zero: at no depth the wall segments of a section collapse to zero-length lines and the
+    /// groove's flanks onto the crest circle, and a cutter whose apex lies on the blank's surface
+    /// meets it tangentially. A loft section and a boolean both handle those badly, and 2 per cent
+    /// of the depth (0.016 mm on M10) is already a flat surface to a tool.
+    fileprivate static let runoutFloor = 0.02
+
     /// Cut a helical V-profile thread into an existing bore.
     ///
     /// - Parameters:
@@ -662,15 +706,16 @@ extension Shape {
         // yields a faceted/disconnected thread. The direct build now also covers multi-start threads
         // (#257); it returns nil for the cases it can't do (rounded forms, non-cylinder, taper) →
         // faceted cut fallback.
+        guard let taperTurns = runoutTaperTurns(runout) else { return nil }
         if starts >= 1,
             let direct = buildThreadedRodDirect(
                 axisOrigin: axisOrigin, axisDirection: axisDirection,
-                spec: spec, length: len, starts: starts)
+                spec: spec, length: len, starts: starts, runoutTurns: taperTurns)
         {
             switch runout {
-            case .none: return direct
-            case .filleted(let r): return direct.filleted(radius: r) ?? direct
-            case .tapered: return direct.filleted(radius: spec.pitch * 0.5) ?? direct
+            case .none, .tapered: return direct
+            // The kernel's own answer: nil when it cannot fillet, or fillets to an invalid solid.
+            case .filleted(let r): return direct.filleted(radius: r)
             }
         }
         return applyThreadCut(
@@ -760,7 +805,8 @@ extension Shape {
         axisDirection: SIMD3<Double>,
         spec: ThreadSpec,
         length: Double,
-        starts: Int = 1
+        starts: Int = 1,
+        runoutTurns: Double = 0
     ) -> Shape? {
         guard length > 0, spec.pitch > 0, starts >= 1,
             spec.cutDepth < spec.nominalDiameter / 2
@@ -805,7 +851,7 @@ extension Shape {
                 rodLo: lo, rodHi: hi, threadLo: threadLo, threadHi: threadHi,
                 pitch: spec.pitch, majorRadius: majorR, cutDepth: spec.cutDepth,
                 profile: spec.profile, taperRatio: spec.taperRatio, handed: handed,
-                starts: starts, perTurn: 16)
+                starts: starts, perTurn: 16, runoutTurns: runoutTurns)
         else { return nil }
         // Sound thread: valid, in-envelope, removed some material but not collapsed. Deep forms
         // (square/buttress/Whitworth) remove much more than a 60° V, so the floor is generous.
@@ -833,7 +879,7 @@ extension Shape {
         rodLo: Double, rodHi: Double, threadLo: Double, threadHi: Double,
         pitch: Double, majorRadius: Double, cutDepth: Double,
         profile: ThreadProfile, taperRatio: Double, handed: Double,
-        starts: Int = 1, perTurn: Int
+        starts: Int = 1, perTurn: Int, runoutTurns: Double = 0
     ) -> Shape? {
         // Taper (NPT/BSPT) is handled by the cut path for now; the smooth direct build is parallel-only.
         guard taperRatio == 0 else { return nil }
@@ -865,7 +911,16 @@ extension Shape {
         func angN(_ k: Int, _ af: Double) -> Double {
             handed * (Double(k) + af) * twoPi / Double(nStart)
         }
-        func rOf(_ depth: Double) -> Double { rMaj - depth * cutDepth }
+        // Runout (#3623): the groove depth falls linearly to `Shape.runoutFloor` of its full value
+        // over the last `runoutTurns` turns, ending at `threadHi`. 1 everywhere without a runout.
+        let runoutLength = runoutTurns * lead
+        func depthScale(_ z: Double) -> Double {
+            guard runoutLength > 0 else { return 1 }
+            return min(1, max(Shape.runoutFloor, (threadHi - z) / runoutLength))
+        }
+        func rOf(_ depth: Double, _ z: Double) -> Double {
+            rMaj - depth * cutDepth * depthScale(z)
+        }
         func pt(_ r: Double, _ aAng: Double, _ z: Double) -> SIMD3<Double> {
             origin + a * z + (x * cos(aAng) + y * sin(aAng)) * r
         }
@@ -875,8 +930,8 @@ extension Shape {
         // One cam edge per profile segment of start `k`, at slice z: flat→arc, wall→radial line, flank→spline.
         func camEdge(_ seg: ThreadProfile.Segment, start k: Int, _ z: Double) -> Wire? {
             let al = ang(z)
-            let ra = rOf(seg.a.depth)
-            let rb = rOf(seg.b.depth)
+            let ra = rOf(seg.a.depth, z)
+            let rb = rOf(seg.b.depth, z)
             let angA = al + angN(k, seg.a.axial)
             let angB = al + angN(k, seg.b.axial)
             switch seg.kind {
@@ -889,7 +944,7 @@ extension Shape {
                     let f = Double(i) / Double(nS)
                     let af = seg.a.axial + (seg.b.axial - seg.a.axial) * f
                     let df = seg.a.depth + (seg.b.depth - seg.a.depth) * f
-                    pts.append(pt(rOf(df), al + angN(k, af), z))
+                    pts.append(pt(rOf(df, z), al + angN(k, af), z))
                 }
                 return Wire.interpolate(through: pts)
             }
@@ -1019,6 +1074,7 @@ extension Shape {
         helixRadius: Double
     ) -> Shape? {
         guard starts >= 1, length > 0 else { return nil }
+        guard let runoutTurns = runoutTaperTurns(runout) else { return nil }
         let turns = length / spec.pitch
         guard turns > 0 else { return nil }
 
@@ -1070,7 +1126,8 @@ extension Shape {
                 radial0: radial0, tangential0: tangential0,
                 spec: spec, turns: turns, apexSign: apexSign,
                 helixRadius: helixRadius, phase: phase(s),
-                handed: handed, nSections: nSections, ruled: ruled)
+                handed: handed, nSections: nSections, ruled: ruled,
+                runoutTurns: runoutTurns)
         }
 
         // Fuse the per-start cutters and subtract from the blank.
@@ -1122,7 +1179,11 @@ extension Shape {
         // The analytic (smooth helicoid) bridge cutter is hardcoded to the 60° V, only attempt it
         // for ISO/Unified parallel forms; every other form goes straight to the robust screw loft,
         // which builds its cutter from the form's actual profile (no bridge change).
-        let useAnalytic = (spec.form == .iso68 || spec.form == .unified) && spec.taperRatio == 0
+        // A tapered runout scales the cutter's depth along the helix, which the bridge's fixed-depth
+        // helicoid cannot, so it goes to the loft cutter too (#3623).
+        let useAnalytic =
+            (spec.form == .iso68 || spec.form == .unified) && spec.taperRatio == 0
+            && runoutTurns == 0
         let analytic = useAnalytic ? threadResult(analyticCutter) : nil
         // Internal threads (apexSign +1) cut into a thick wall, where a SMOOTH (ruled=false) helical
         // cutter subtracts cleanly → a smooth internal thread. The default ~14 sections/turn lands in
@@ -1145,17 +1206,12 @@ extension Shape {
         guard let threaded = candidate, isSoundCut(threaded) else { return nil }
 
         switch runout {
-        case .none:
+        case .none, .tapered:
+            // A taper is part of the cutter (`screwSweptThreadCutter`), so there is nothing left to do.
             return threaded
         case .filleted(let r):
-            // Best-effort fillet pass. If the edge-set the fillet operates on can't
-            // be resolved, fall through to the un-filleted thread rather than failing.
-            return threaded.filleted(radius: r) ?? threaded
-        case .tapered:
-            // Law-scaled pipe-shell taper is not yet wrapped (tracked in #67 as a
-            // pipe-shell option gap). Fall through to filleted with a pitch-sized
-            // radius as a reasonable approximation.
-            return threaded.filleted(radius: spec.pitch * 0.5) ?? threaded
+            // The kernel's own answer: nil when it cannot fillet, or fillets to an invalid solid.
+            return threaded.filleted(radius: r)
         }
     }
 
@@ -1178,7 +1234,7 @@ extension Shape {
         axisOrigin: SIMD3<Double>, axis: SIMD3<Double>,
         radial0: SIMD3<Double>, tangential0: SIMD3<Double>,
         spec: ThreadSpec, turns: Double, apexSign: Double, helixRadius: Double,
-        phase: Double, handed: Double, nSections: Int, ruled: Bool
+        phase: Double, handed: Double, nSections: Int, ruled: Bool, runoutTurns: Double = 0
     ) -> Shape? {
         let depth = spec.cutDepth
         let bleed = max(depth * 0.05, 1e-3)
@@ -1199,10 +1255,16 @@ extension Shape {
             let theta = handed * (phase + 2 * Double.pi * turns * f)
             let z = pitch * turns * f
             let hr = helixRadius - taper * z
+            // Runout (#3623): the apex's depth falls linearly to `runoutFloor` of its full value over
+            // the last `runoutTurns` turns, ending at the cutter's far end (f = 1). The mouth stays
+            // at its full width, so the flanks flatten as the groove shallows, as in the direct build.
+            let depthHere =
+                runoutTurns > 0
+                ? depth * min(1, max(Shape.runoutFloor, turns * (1 - f) / runoutTurns)) : depth
             // apexSign −1 (external): apex inward, mouth bleeds outward past the shaft surface.
             // apexSign +1 (internal): apex outward into the bore wall, mouth bleeds inward.
             let rootR = hr - apexSign * bleed
-            let crestR = hr + apexSign * depth
+            let crestR = hr + apexSign * depthHere
             let radial = cos(theta) * radial0 + sin(theta) * tangential0
             let axisPt = axisOrigin + z * axis
             let p0 = axisPt + rootR * radial - outerHalf * axis  // mouth − (wide, at surface)
