@@ -1104,11 +1104,12 @@ extension Shape {
         // (measured on Tr16x4, two starts: the removed volume was exactly one groove's worth, and
         // `subtracting` that cutter alone left the volume unchanged; recutting it from the grooved
         // blank, and nudging the cutter or the blank, did not help, #3622). So a multi-start
-        // thread is checked start by start: a point on that start's helix, half way down the
-        // groove, must be void in the result wherever the blank is solid. A candidate with a
-        // missing start is rejected, and the next one (smooth loft, then faceted loft) is tried.
-        // `.inside` is the only answer taken as proof of a missing groove; a classifier that
-        // cannot decide is not read as one.
+        // thread is checked start by start: a point on that start's helix, at half the groove's
+        // depth and at 35% and 65% of the thread's length (clear of both ends), must be void in
+        // the result wherever the blank is solid. A candidate with a missing start is rejected,
+        // and the next one (smooth loft, then faceted loft) is tried. `.inside` is the only
+        // answer taken as proof of a missing groove; a classifier that cannot decide is not read
+        // as one, so a start that cannot be probed passes as it did before this check.
         func startIsCut(_ s: Int, in result: Shape) -> Bool {
             guard starts > 1 else { return true }
             let rMid = helixRadius + apexSign * spec.cutDepth / 2
