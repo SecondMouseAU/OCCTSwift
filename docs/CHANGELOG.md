@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
+
+A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
+
 ### A crash outside OCCT ends the process by its signal, and SIGINT, SIGHUP and SIGQUIT keep the host's action (#3584)
 
 After a call that installs OCCT's signal handlers (booleans, meshing, sweeps, volume and a few others), a SIGSEGV, SIGBUS, SIGILL, SIGFPE or SIGSYS anywhere in the process, including in code that has nothing to do with OCCT, printed "an exception was raised, but no catch was found" and left through `exit(1)`: no crash report was written, and static destructors ran under live threads. Such a signal now goes to the action the process had before, so the process ends by the signal, the system writes its report, and a crash handler installed before the first such call receives it. A fault inside one of OCCT's own guarded blocks still becomes an OCCT exception. A process that relied on exit status 1 for such a crash now sees the signal (139 for SIGSEGV in a shell). The same call also took SIGINT, SIGHUP and SIGQUIT: Ctrl-C no longer ended the process, and SIGHUP and SIGQUIT ended it with exit status 1. The action the process had for each before the call is now put back, so a bridge call does not change what the host does with them: the default action ends the process by the signal (130, 129 and 131 in a shell), a handler the host installed runs, and `SIG_IGN` stays ignored.
