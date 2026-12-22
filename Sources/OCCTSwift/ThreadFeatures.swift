@@ -597,6 +597,12 @@ private func orthonormalRadial(axis: SIMD3<Double>) -> SIMD3<Double> {
 extension Shape {
     /// Cut a helical V-profile thread into an existing bore.
     ///
+    /// The groove is the tooth the mating bolt has, which is the space between the teeth of an
+    /// external thread turned inside out. For ISO 68-1 and Unified forms (ISO 724, ASME B1.1) it is
+    /// `3P/4` wide at the minor diameter `D1`, where the bore is pre-drilled, and `P/8` wide at the
+    /// major diameter `D`, with 30 degree flanks, so the hole's pitch diameter is
+    /// `D2 = D - 0.649519 P`, the same as the shaft's (#3620).
+    ///
     /// - Parameters:
     ///   - axisOrigin: Point on the bore's axis (typically the centre of the hole's entry face).
     ///   - axisDirection: Unit vector along the bore, pointing INTO the solid material.
@@ -1028,12 +1034,19 @@ extension Shape {
         let handed: Double = spec.leftHanded ? -1 : 1
         let bleed = max(spec.cutDepth * 0.05, 1e-3)
         // ISO-68 V-groove cutter cross-section (radial depth = cutDepth). #213:
-        //   - apex (inner end of the cut): a flat = the thread *root* flat (P/4) → rootFlat/2
-        //   - outer end (at the shaft surface, +bleed): widened by the true 30° flank over the
+        //   - apex (the deep end of the cut): the flat the thread has at the apex's radius
+        //   - outer end (at the blank surface, +bleed): widened by the true 30° flank over the
         //     whole depth. Previously the corner offsets were the crest/root *truncation* flats
         //     (P/16, P/8), which omits the cutDepth·tan(30°) flank term, the flanks came out
         //     ~6.6° (a square groove) instead of 30° (a V).
-        let apexHalf = spec.rootFlat / 2
+        // The apex flat depends on which side of the wall is cut (#3620). An external groove is
+        // the space between two teeth, so its apex is the thread ROOT (P/4). An internal groove
+        // is the tooth a mating bolt would have there, so its apex is the internal root at the
+        // major diameter, where the basic profile has a P/8 flat; the P/4 flat belongs to the
+        // internal crest at the minor diameter, which is the groove's mouth.
+        // (`crestFlat` and `rootFlat` are the ISO-68 P/8 and P/4, which is right here because the
+        // analytic helicoid is only attempted for the ISO and Unified forms.)
+        let apexHalf = (apexSign > 0 ? spec.crestFlat : spec.rootFlat) / 2
         let outerHalf = apexHalf + (spec.cutDepth + bleed) * tan(spec.halfFlankAngle)
         func phase(_ s: Int) -> Double { 2 * Double.pi * Double(s) / Double(starts) }
 
@@ -1186,8 +1199,24 @@ extension Shape {
         // Flat widths (mm) from the profile, via the profile's own accessor (#991).
         let rootFlat = spec.profile.flatWidthFraction(atDepth: 1) * pitch
         let crestFlat = spec.profile.flatWidthFraction(atDepth: 0) * pitch
-        let apexHalf = rootFlat / 2  // half the root flat (groove bottom)
-        let outerHalf = max(apexHalf + 1e-4, (pitch - crestFlat) / 2)  // half the inter-crest mouth
+        // The profile is the EXTERNAL tooth. An external groove is the space between two teeth:
+        // `rootFlat` wide at its apex (the thread root) and `pitch - crestFlat` wide at its mouth.
+        // An internal groove is the tooth itself, so the two flats swap sides: `crestFlat` wide at
+        // its apex (the internal root, at the major diameter) and `pitch - rootFlat` at its mouth
+        // (the internal crest, at the minor diameter). The two coincide only where the flats are
+        // equal (#3620).
+        let apexWidth = apexSign > 0 ? crestFlat : rootFlat
+        let mouthWidth = apexSign > 0 ? pitch - rootFlat : pitch - crestFlat
+        // A pointed apex (a custom profile with no flat there) keeps a 0.0001 mm land, so the
+        // section stays a quadrilateral and never has two coincident corners.
+        let apexHalf = max(apexWidth / 2, 1e-4)  // half the flat at the groove bottom
+        // Half the mouth, at the blank surface.
+        let nominalOuterHalf = max(apexHalf + 1e-4, mouthWidth / 2)
+        // The mouth corners sit `bleed` beyond the surface, so carry the flanks through to them
+        // rather than leave the nominal half-width there: the flank angle is then the profile's
+        // own and the groove has the nominal width where it meets the surface (#3620).
+        let flankReach = depth > 0 ? (depth + bleed) / depth : 1
+        let outerHalf = apexHalf + (nominalOuterHalf - apexHalf) * flankReach
         // Tapered pipe forms (NPT/BSPT): the thread surface lies on a 1:16 cone, so the local
         // radius shrinks by taperRatio/2 per unit of axial length. Parallel forms: taper = 0.
         let taper = spec.taperRatio / 2
