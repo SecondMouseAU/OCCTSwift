@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Wire.orderedEdgePoints(at:)` follows the wire through reversed edges (#3607)
+
+A reversed edge's points came back in the order of its curve, end to start, so chaining the edges' points did not trace the wire. They now run in the direction the wire traverses the edge. `Shape.face(from:boundary:)`, which projects these points when the boundary does not lie on the surface, no longer returns an invalid face for a boundary with reversed edges.
+
 ### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
 
 A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
