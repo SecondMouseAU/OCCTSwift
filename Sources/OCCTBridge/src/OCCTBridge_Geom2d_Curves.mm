@@ -4407,21 +4407,38 @@ OCCTCurve2DRef OCCTCurve2DCreateCircle(double cx, double cy, double radius)
   }
 }
 
+// #3612: a periodic conic trimmed from startAngle to endAngle, counter-clockwise or clockwise.
+// Clockwise is Sense = false WITH the two parameters swapped. Sense = false alone keeps the
+// counter-clockwise arc's points and runs them from endAngle back to startAngle
+// (Scripts/repro/3612). The swap is how OCCT's own STEP reader builds a trimmed_curve whose
+// sense_agreement is false: StepToGeom::MakeTrimmedCurve, `new Geom_TrimmedCurve(theCurve, trim2,
+// trim1, false)`, "reverse parameters in case of reversed curve". The arc then starts at
+// startAngle and ends at endAngle. An endAngle below startAngle is not a clockwise arc by itself:
+// without `clockwise` the curve keeps the conic's direction and runs the long way round.
+static Handle(Geom2d_TrimmedCurve) occtTrimmedConicArc2d(const Handle(Geom2d_Curve)& conic,
+                                                         double                      startAngle,
+                                                         double                      endAngle,
+                                                         bool                        clockwise)
+{
+  return clockwise ? new Geom2d_TrimmedCurve(conic, endAngle, startAngle, false)
+                   : new Geom2d_TrimmedCurve(conic, startAngle, endAngle);
+}
+
 OCCTCurve2DRef OCCTCurve2DCreateArcOfCircle(double cx,
                                             double cy,
                                             double radius,
                                             double startAngle,
-                                            double endAngle)
+                                            double endAngle,
+                                            bool   clockwise)
 {
   try
   {
     if (!occtValidCircleRadius(radius))
       return nullptr;
-    gp_Pnt2d                    center(cx, cy);
-    gp_Ax2d                     axis(center, gp_Dir2d(1, 0));
-    Handle(Geom2d_Circle)       circle = new Geom2d_Circle(axis, radius);
-    Handle(Geom2d_TrimmedCurve) arc    = new Geom2d_TrimmedCurve(circle, startAngle, endAngle);
-    return new OCCTCurve2D(arc);
+    gp_Pnt2d              center(cx, cy);
+    gp_Ax2d               axis(center, gp_Dir2d(1, 0));
+    Handle(Geom2d_Circle) circle = new Geom2d_Circle(axis, radius);
+    return new OCCTCurve2D(occtTrimmedConicArc2d(circle, startAngle, endAngle, clockwise));
   }
   catch (...)
   {
@@ -4459,18 +4476,18 @@ OCCTCurve2DRef OCCTCurve2DCreateArcOfEllipse(double cx,
                                              double minorR,
                                              double rotation,
                                              double startAngle,
-                                             double endAngle)
+                                             double endAngle,
+                                             bool   clockwise)
 {
   try
   {
     if (!occtValidEllipseRadii(majorR, minorR))
       return nullptr;
-    gp_Pnt2d                    center(cx, cy);
-    gp_Dir2d                    majorDir(cos(rotation), sin(rotation));
-    gp_Ax22d                    axes(center, majorDir);
-    Handle(Geom2d_Ellipse)      ellipse = new Geom2d_Ellipse(axes, majorR, minorR);
-    Handle(Geom2d_TrimmedCurve) arc     = new Geom2d_TrimmedCurve(ellipse, startAngle, endAngle);
-    return new OCCTCurve2D(arc);
+    gp_Pnt2d               center(cx, cy);
+    gp_Dir2d               majorDir(cos(rotation), sin(rotation));
+    gp_Ax22d               axes(center, majorDir);
+    Handle(Geom2d_Ellipse) ellipse = new Geom2d_Ellipse(axes, majorR, minorR);
+    return new OCCTCurve2D(occtTrimmedConicArc2d(ellipse, startAngle, endAngle, clockwise));
   }
   catch (...)
   {

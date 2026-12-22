@@ -506,7 +506,7 @@ a map of the major areas, and the `Total` as the count.
 | **Geom2dEval TBezier/AHTBezier** | 2 | tBezier (2D), ahtBezier (2D) |
 | **Bridge Diagnostics** (#1161, see [Diagnostics](reference/Diagnostics.md)) | 8 | OCCTDiagnostics: capturing, records, clear, isCaptureEnabled, isLoggingEnabled, stackTraceDepth, droppedRecordCount; Record: description |
 | **Kernel flavour** (#3543, see [Kernel](reference/Kernel.md)) | 3 | Kernel: flavour, occtVersion, hasFix |
-| **Total** | **4,408** | |
+| **Total** | **4,410** | |
 > **Note:** OCCTSwift wraps a curated subset of OCCT. To add new functions, see [docs/EXTENDING.md](docs/EXTENDING.md).
 
 
@@ -570,7 +570,7 @@ into one `nil` ([#1067](https://github.com/SecondMouseAU/OCCTSwift/issues/1067))
 | `Wire.circle()` | `BRepBuilderAPI_MakeEdge` + `gp_Circ` |
 | `Wire.polygon(_:closed:)` | `BRepBuilderAPI_MakeWire` + edges |
 | `Wire.line(from:to:)` | `BRepBuilderAPI_MakeEdge` + `GC_MakeSegment` |
-| `Wire.arc(center:radius:...)` | `BRepBuilderAPI_MakeEdge` + `GC_MakeArcOfCircle` |
+| `Wire.arc(center:radius:...)` | `BRepBuilderAPI_MakeEdge` + `Geom_Circle` + `Geom_TrimmedCurve` |
 | `Wire.bspline(_:)` | `BRepBuilderAPI_MakeEdge` + `Geom_BSplineCurve` |
 | `Wire.join(_:)` | `BRepBuilderAPI_MakeWire` |
 

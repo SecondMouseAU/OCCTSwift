@@ -1225,6 +1225,12 @@ public final class Shape: @unchecked Sendable {
     ///   ``isValidSolid`` for the former and ``isSelfIntersecting(timeout:)`` for the latter
     ///   (#702).
     ///
+    /// - Note: Nor does it measure area. A face bounded by two coincident edges (two arcs, or two
+    ///   lines run opposite ways), and a face whose hole is two coincident arcs, pass
+    ///   `BRepCheck_Analyzer`, which looks for coincident edges only between two lines run the
+    ///   same way. ``isSelfIntersecting(timeout:)`` returns `true` for each of them and
+    ///   ``isValidForBoolean`` returns `false`.
+    ///
     /// ```swift
     /// // A box missing one face, wrapped as a "solid" with no fixing, then healed: the open
     /// // shell cannot be closed, so it comes back demoted to a shell.

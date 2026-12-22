@@ -5,11 +5,11 @@ parent: API Reference
 
 # Construction & Sketching
 
-The construction & sketching types implement Fusion 360-style parametric reference geometry and 2D profile creation. `ConstructionEntity` types carry _recipes_ (plane, axis, point definitions keyed on `TopologyRef`s) that are resolved against a live `BRepGraph`; `ConstructionContext` is the document-level registry for those entities; `ConstructionLayer` bridges them to the XCAF document layer system for STEP persistence; `Sketch` hosts 2D curve elements on a plane and builds a 3D profile wire; and `Section2D` extends `Shape` to produce 2D contour drawings from planar section cuts.
+The construction & sketching types implement Fusion 360-style parametric reference geometry and 2D profile creation. `ConstructionEntity` types carry _recipes_ (plane, axis, point definitions keyed on `TopologyRef`s) that are resolved against a live `BRepGraph`; `ConstructionContext` is the document-level registry for those entities; `ConstructionLayer` bridges them to the XCAF document layer system for STEP persistence; `Sketch` hosts 2D curve elements on a plane and builds a 3D profile from them, as a polygon or as exact edges with holes (`SketchProfile`); and `Section2D` extends `Shape` to produce 2D contour drawings from planar section cuts.
 
 ## Topics
 
-- [Placement](#placement) · [ConstructionPlane](#constructionplane) · [ConstructionAxis](#constructionaxis) · [ConstructionPoint](#constructionpoint) · [ConstructionResolutionError](#constructionresolutionerror) · [BRepGraph resolve extensions](#brepgraph-resolve-extensions) · [BRepGraph.childIndices](#brepgraphchildindices) · [ConstructionContext](#constructioncontext) · [Document.constructionContext](#documentconstructioncontext) · [ConstructionLayer, Document extension](#constructionlayer--document-extension) · [ConstructionContext.materialize](#constructioncontextmaterialize) · [SketchElement](#sketchelement) · [Sketch](#sketch) · [Shape.section2D](#shapesection2d) · [Shape.SectionView](#shapesectionview)
+- [Placement](#placement) · [ConstructionPlane](#constructionplane) · [ConstructionAxis](#constructionaxis) · [ConstructionPoint](#constructionpoint) · [ConstructionResolutionError](#constructionresolutionerror) · [BRepGraph resolve extensions](#brepgraph-resolve-extensions) · [BRepGraph.childIndices](#brepgraphchildindices) · [ConstructionContext](#constructioncontext) · [Document.constructionContext](#documentconstructioncontext) · [ConstructionLayer, Document extension](#constructionlayer--document-extension) · [ConstructionContext.materialize](#constructioncontextmaterialize) · [SketchElement](#sketchelement) · [Sketch](#sketch) · [SketchProfile](#sketchprofile) · [Shape.section2D](#shapesection2d) · [Shape.SectionView](#shapesectionview)
 
 ---
 
@@ -1449,18 +1449,133 @@ Construction elements are filtered at this single site, upstream views (solver, 
   - `graph`: a `BRepGraph` to resolve the host plane's recipe.
 - **Returns:** A closed `Wire` on the resolved plane, or `nil` if the host plane fails to resolve, no profile elements exist, or fewer than 2 distinct 3D points result.
 - **OCCT:** Delegates to `Wire.polygon3D(_:closed:)`, `BRepBuilderAPI_MakePolygon`.
+- **Facets:** every arc and circle is cut into chords (16 per radian), so a solid extruded from this wire has flat faces in place of cylindrical ones and a slightly smaller volume for a convex arc. For exact edges, or for holes, use [`Sketch.buildExactProfile(in:graph:)`](#sketchbuildexactprofileingraph).
 - **Example:**
   ```swift
   let ctx = ConstructionContext()
   let planeId = ctx.add(.absolute(origin: .zero, normal: SIMD3(0, 0, 1)))
   var sketch = Sketch(hostPlane: planeId)
   sketch.add(SketchElement(curve: .circle(center: .zero, radius: 10)))
+  let graph = BRepGraph(shape: Shape.box(width: 1, height: 1, depth: 1)!)!
   if let wire = sketch.buildProfile(in: ctx, graph: graph) {
-      let solid = Shape.extrude(wire: wire, direction: SIMD3(0, 0, 5))
+      let solid = Shape.extrude(profile: wire, direction: SIMD3(0, 0, 1), length: 5)
   }
   ```
 
 *(Internal, not public API: `buildProfile(in:graph:)` above is implemented with a `private func` helper on `Sketch`. `approxEqual(_:_:tolerance:)` compares two lifted 3D points by squared distance to decide whether the resulting polyline's first and last points coincide closely enough to close the wire. The 2D-to-3D lifting uses the public `Placement.lift(_:)` method.)*
+
+---
+
+### `Sketch.buildExactProfile(in:graph:)`
+
+Builds the sketch's profile from exact lines, arcs and circles, sorted into an outer loop and its holes.
+
+```swift
+public func buildExactProfile(in context: ConstructionContext,
+                              graph: BRepGraph) -> SketchProfile?
+```
+
+Lines and polylines become straight edges, and arcs and circles become circle edges, so extruding the profile's face gives flat and cylindrical faces. Construction elements are left out.
+
+- **Joining:** elements are joined where their ends meet, within `1e-7` (OCCT's `Precision::Confusion`). They may be listed in any order and drawn in either direction. Nothing is closed for you: where `buildProfile` bridges a gap with a straight line, this returns `nil`.
+- **Arc direction:** an arc runs from `startAngle` to `endAngle`, so it is clockwise when `endAngle` is the smaller, the same way `tessellate2D(segmentsPerRadian:)` reads it. A sweep of a full turn is a circle.
+- **Loops:** the loop enclosing the most area is the outer boundary, and every other loop must be a hole inside it.
+- **Parameters:**
+  - `context`: the `ConstructionContext` that registered `hostPlane`.
+  - `graph`: a `BRepGraph` to resolve the host plane's recipe.
+- **Returns:** A [`SketchProfile`](#sketchprofile), or `nil` when:
+  - the host plane fails to resolve, or there are no profile elements;
+  - a chain of elements is open, or three or more ends meet at one point;
+  - a loop lies outside the outer boundary or inside another hole, or loops cross or touch;
+  - a loop crosses itself or encloses no area;
+  - an element has no length or radius (both measured against `1e-7`), holds a value that is not finite, or is an arc sweeping more than a full turn or less than `1e-9` radians (OCCT's `Precision::PConfusion`, below which the whole circle would be built).
+- **OCCT:** `BRepBuilderAPI_MakeEdge` and `BRepBuilderAPI_MakeWire` for the loops; `BRepBuilderAPI_MakeFace` and `BRepCheck_Analyzer` to build and check the face.
+- **Example:** a plate with rounded corners and a round hole.
+  ```swift
+  let ctx = ConstructionContext()
+  let planeId = ctx.add(.absolute(origin: .zero, normal: SIMD3(0, 0, 1)))
+  var sketch = Sketch(hostPlane: planeId)
+
+  let sides: [(SIMD2<Double>, SIMD2<Double>)] = [
+      (SIMD2(8, 0), SIMD2(92, 0)), (SIMD2(100, 8), SIMD2(100, 52)),
+      (SIMD2(92, 60), SIMD2(8, 60)), (SIMD2(0, 52), SIMD2(0, 8)),
+  ]
+  for (a, b) in sides {
+      sketch.add(SketchElement(curve: .line(from: a, to: b)))
+  }
+  // Each corner is a quarter turn counter-clockwise from its start angle.
+  let corners: [(SIMD2<Double>, Double)] = [
+      (SIMD2(92, 8), 1.5 * .pi), (SIMD2(92, 52), 0),
+      (SIMD2(8, 52), 0.5 * .pi), (SIMD2(8, 8), .pi),
+  ]
+  for (center, start) in corners {
+      sketch.add(SketchElement(curve: .arc(center: center, radius: 8,
+                                           startAngle: start, endAngle: start + .pi / 2)))
+  }
+  sketch.add(SketchElement(curve: .circle(center: SIMD2(50, 30), radius: 10)))
+
+  let graph = BRepGraph(shape: Shape.box(width: 1, height: 1, depth: 1)!)!
+  if let face = sketch.buildExactProfile(in: ctx, graph: graph)?.face(),
+     let plate = face.extruded(by: SIMD3(0, 0, 5)) {
+      // 5 * (100 * 60 - (4 - .pi) * 8 * 8 - .pi * 10 * 10), with 5 cylindrical faces
+      print(plate.volume ?? 0, plate.faces().filter { $0.surfaceType == .cylinder }.count)
+  }
+  ```
+
+---
+
+## SketchProfile
+
+A closed planar profile of exact edges: one outer loop and the holes inside it. [`Sketch.buildExactProfile(in:graph:)`](#sketchbuildexactprofileingraph) builds one.
+
+```swift
+public struct SketchProfile: Sendable
+```
+
+### `SketchProfile.outer`
+
+The outer boundary, running counter-clockwise about the host plane's normal.
+
+```swift
+public let outer: Wire
+```
+
+---
+
+### `SketchProfile.holes`
+
+The holes, each running clockwise about the host plane's normal. Empty when there are none.
+
+```swift
+public let holes: [Wire]
+```
+
+---
+
+### `SketchProfile.face()`
+
+The planar face inside `outer` with every hole removed. Its normal is the host plane's normal.
+
+```swift
+public func face() -> Shape?
+```
+
+- **Returns:** The face, or `nil` if OCCT refuses to build it.
+- **OCCT:** `Shape.face(outer:holes:)`, `BRepBuilderAPI_MakeFace`.
+- **Example:** a tube from two circles.
+  ```swift
+  let ctx = ConstructionContext()
+  let planeId = ctx.add(.absolute(origin: .zero, normal: SIMD3(0, 0, 1)))
+  var sketch = Sketch(hostPlane: planeId)
+  sketch.add(SketchElement(curve: .circle(center: .zero, radius: 10)))
+  sketch.add(SketchElement(curve: .circle(center: .zero, radius: 4)))
+
+  let graph = BRepGraph(shape: Shape.box(width: 1, height: 1, depth: 1)!)!
+  if let profile = sketch.buildExactProfile(in: ctx, graph: graph) {
+      let tube = profile.face()?.extruded(by: SIMD3(0, 0, 5))
+      print(profile.holes.count, tube?.faces().count ?? 0)  // 1 4
+  }
+  ```
 
 ---
 ## Shape.section2D
