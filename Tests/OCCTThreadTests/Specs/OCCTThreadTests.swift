@@ -62,6 +62,27 @@ func meshMaxRadialExtentBelow(
     }
 }
 
+/// The volume of a shape's tessellation, summed as signed tetrahedra about the origin.
+///
+/// `Shape.volume` reads several percent off on some analytic-helicoid threaded holes (#3625), so a
+/// test that pins how much material a thread removed measures it here instead, on the mesh, where
+/// it agrees with the Pappus prediction for the groove.
+func meshVolume(_ shape: Shape, deflection: Double = 0.01) -> Double? {
+    guard let mesh = shape.mesh(linearDeflection: deflection, angularDeflection: 0.1) else {
+        return nil
+    }
+    let vertices = mesh.vertices.map { SIMD3<Double>(Double($0.x), Double($0.y), Double($0.z)) }
+    let indices = mesh.indices
+    var volume = 0.0
+    for k in stride(from: 0, to: indices.count, by: 3) {
+        let a = vertices[Int(indices[k])]
+        let b = vertices[Int(indices[k + 1])]
+        let c = vertices[Int(indices[k + 2])]
+        volume += dotProduct(a, crossProduct(b, c)) / 6
+    }
+    return volume
+}
+
 // MARK: - v0.138: Thread features (#66)
 
 @Suite("v0.138 ThreadSpec parsing")
@@ -133,14 +154,17 @@ struct ThreadedFeatureTests {
         let threaded = try #require(
             bored.threadedHole(
                 axisOrigin: Self.axisOrigin, axisDirection: Self.axis, spec: spec, depth: 20))
-        let vBored = try #require(bored.volume)
-        let vThreaded = try #require(threaded.volume)
+        let vBored = try #require(meshVolume(bored))
+        let vThreaded = try #require(meshVolume(threaded))
         #expect(threaded.isValid)
-        // Probed: bored 25346.875894685, threaded 25095.711887881 → 251.164 mm^3 of groove.
+        // The internal basic profile's groove is 3P/4 wide at D1 and P/8 at D (#3620), which by
+        // Pappus removes 10.037 mm^3 per mm of M10x1.5, so 200.74 over the 20 mm. The measured
+        // 199.9 is the 0.4% the groove loses where its start straddles the entry face. This pin
+        // was 251.164, the removal of the external profile's wider groove, read off `Shape.volume`.
         #expect(vThreaded < vBored)
         #expect(
-            Self.near(vBored - vThreaded, 251.164),
-            "removed \(vBored - vThreaded) mm^3, expected 251.164 (±1%)")
+            Self.near(vBored - vThreaded, 200.74),
+            "removed \(vBored - vThreaded) mm^3, expected 200.74 (±1%)")
     }
 
     @Test("threadedShaft cuts helical V-grooves into the shaft")
@@ -213,14 +237,16 @@ struct ThreadedFeatureTests {
             bored.threadedHole(
                 axisOrigin: Self.axisOrigin, axisDirection: Self.axis, spec: spec, depth: 10,
                 starts: 2))
-        let vBored = try #require(bored.volume)
-        let singleCut = vBored - (try #require(single.volume))
-        let doubleCut = vBored - (try #require(double.volume))
-        // Probed: bored 25553.621035462, 1-start 25393.593571728 (160.027 removed),
-        // 2-start 25284.150077539 (269.471 removed).
+        let vBored = try #require(meshVolume(bored))
+        let singleCut = vBored - (try #require(meshVolume(single)))
+        let doubleCut = vBored - (try #require(meshVolume(double)))
+        // Probed on the mesh, once the groove was the internal basic profile's (#3620): 1-start
+        // 127.15 removed (Pappus over the 10 mm: 128.85, less the groove's start straddling the
+        // entry face), 2-start 229.67. These were 160.027 and 269.471, read off `Shape.volume`
+        // with the external profile's wider groove.
         #expect(doubleCut > singleCut)
-        #expect(Self.near(singleCut, 160.027), "1-start removed \(singleCut), expected 160.027")
-        #expect(Self.near(doubleCut, 269.471), "2-start removed \(doubleCut), expected 269.471")
+        #expect(Self.near(singleCut, 127.15), "1-start removed \(singleCut), expected 127.15")
+        #expect(Self.near(doubleCut, 229.67), "2-start removed \(doubleCut), expected 229.67")
     }
 }
 

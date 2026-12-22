@@ -566,7 +566,8 @@ extension Shape {
     /// section roughly radial, avoiding the two footguns that make a hand-rolled
     /// `pipeShell(mode: .auxiliary(...))` return nil:
     /// 1. `Wire.helix(clockwise:)` runs the helix toward +axis or −axis depending on
-    ///    handedness, so a guessed axis range can miss it entirely; and
+    ///    `clockwise` (it reverses the build axis and does not choose the hand), so a guessed
+    ///    axis range can miss it entirely; and
     /// 2. the auxiliary spine must span the helix's **full** axial extent or the section
     ///    planes never intersect it.
     ///
@@ -597,7 +598,8 @@ extension Shape {
     ///   - radius: Helix (pitch) radius.
     ///   - pitch: Axial advance per turn.
     ///   - turns: Number of turns.
-    ///   - clockwise: Helix handedness.
+    ///   - clockwise: Which way the helix runs along the axis (`false` descends, `true` ascends).
+    ///     It does not choose the hand: the spine is right-handed either way.
     ///   - solid: If true, create a solid; if false, a shell.
     /// - Returns: The swept helicoid, or nil on failure.
     public static func helicalSweep(
@@ -620,7 +622,7 @@ extension Shape {
             return nil
         }
         // Auxiliary spine = the central axis, spanning the helix's full axial extent in
-        // BOTH directions (the helix runs +axis or −axis depending on handedness), so every
+        // BOTH directions (the helix runs +axis or −axis depending on `clockwise`), so every
         // section plane intersects it. A short/one-sided aux line is the usual cause of a
         // nil auxiliary-spine sweep (#185).
         let span = pitch * turns + max(pitch, radius)

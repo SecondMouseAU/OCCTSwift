@@ -1665,7 +1665,7 @@ Builds the helix spine and an auxiliary spine that spans the full axial extent i
   - `radius`: helix pitch radius (must be > 0).
   - `pitch`: axial advance per turn (must be > 0).
   - `turns`: number of turns (must be > 0).
-  - `clockwise`: helix handedness.
+  - `clockwise`: which way the helix runs along the axis (`false` descends, `true` ascends); it does not choose the hand, the spine is right-handed either way.
   - `solid`: produce a solid when `true`.
 - **Returns:** The swept helicoid, or `nil` on failure.
 - **OCCT:** `Wire.helix` + `BRepOffsetAPI_MakePipeShell` auxiliary-spine mode.

@@ -129,6 +129,7 @@ Tests/OCCTTopologyTests/TopoDSBuilderTests.swift	Tests/OCCTTopologyTests/TopoDS/
 Tests/OCCTTopologyTests/TopologyTestFixtures.swift	Tests/OCCTTopologyTests/TopologyTestFixtures.swift	(stays)	-	shared fixture (SIMD3.normalized helper); no suites
 Tests/OCCTTopologyTests/UniqueSubShapeCountTests.swift	Tests/OCCTTopologyTests/SubShapes/UniqueSubShapeCountTests.swift	SubShapes	-	unique sub-shape counts
 Tests/OCCTTopologyTests/ValidateEdgeTests.swift	Tests/OCCTTopologyTests/Validity/ValidateEdgeTests.swift	Validity	-	BRepLib ValidateEdge and tolerance check
+Tests/OCCTTopologyTests/Validity/ZeroAreaFaceValidityTests.swift	Tests/OCCTTopologyTests/Validity/ZeroAreaFaceValidityTests.swift	Validity	-	isValid on faces bounded by coincident edges, pinned as the kernel answers it
 Tests/OCCTTopologyTests/WireAllEdgePolylinesTests.swift	Tests/OCCTTopologyTests/Wires/WireAllEdgePolylinesTests.swift	Wires	-	Wire.allEdgePolylines
 Tests/OCCTTopologyTests/WireAnalysisTests.swift	Tests/OCCTTopologyTests/Wires/WireAnalysisTests.swift	Wires	-	wire topology analysis: rectangle, open, circle, bowtie
 Tests/OCCTTopologyTests/WireAnalyzerV124Tests.swift	Tests/OCCTTopologyTests/Wires/WireAnalyzerChecksTests.swift	Wires	-	ShapeAnalysis_Wire checks
@@ -143,6 +144,7 @@ Tests/OCCTTopologyTests/WireFixingTests.swift	Tests/OCCTTopologyTests/ShapeFix/W
 Tests/OCCTTopologyTests/WireFromEdgesTests.swift	Tests/OCCTTopologyTests/BRepLib/WireFromEdgesTests.swift	BRepLib	-	BRepLib_MakeWire wire from edges
 Tests/OCCTTopologyTests/WireOrderTests.swift	Tests/OCCTTopologyTests/Wires/WireOrderTests.swift	Wires	-	wire order status and gaps
 Tests/OCCTTopologyTests/WireTests.swift	Tests/OCCTTopologyTests/Wires/WireTests.swift	Wires	-	Wire factories: rectangle, polygon, arc, line, BSpline
+Tests/OCCTTopologyTests/Wires/OrderedEdgePointDirectionTests.swift	Tests/OCCTTopologyTests/Wires/OrderedEdgePointDirectionTests.swift	Wires	-	orderedEdgePoints follows traversal order on reversed edges
 Tests/OCCTTopologyTests/Issue3130BorrowedHandleTests.swift	Tests/OCCTTopologyTests/TopoDS/BorrowedHandleTests.swift	TopoDS	-	Shape, Edge and Face wrappers keep their owner alive across a bridge call (#3130)
 Tests/OCCTTopologyTests/BRepTool/BRepToolLooseEdgeFixture.swift	Tests/OCCTTopologyTests/BRepTool/BRepToolLooseEdgeFixture.swift	BRepTool	-	shared loose-edge box fixture (boxWithLooseEdges); no suites
 Tests/OCCTTopologyTests/SubShapes/EdgesEnumerationTests.swift	Tests/OCCTTopologyTests/SubShapes/EdgesEnumerationTests.swift	SubShapes	-	edges() maps the shape once: same answer as the per-index path, owned handles, linear cost (#3526)

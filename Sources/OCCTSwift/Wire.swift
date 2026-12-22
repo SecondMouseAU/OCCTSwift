@@ -202,13 +202,46 @@ public final class Wire: @unchecked Sendable {
     /// - Parameters:
     ///   - center: Center point of the arc
     ///   - radius: Radius of the arc
-    ///   - startAngle: Starting angle in radians (0 = positive X direction)
+    ///   - startAngle: Starting angle in radians
     ///   - endAngle: Ending angle in radians
     ///   - normal: Normal vector defining the arc plane (default: Z-up)
-    /// - Returns: A wire consisting of a single arc edge, or nil if creation fails
+    ///   - clockwise: Run the arc clockwise about `normal` instead of counter-clockwise. Either way
+    ///     the arc starts at `startAngle` and ends at `endAngle`. Default `false`.
+    /// - Returns: A wire consisting of a single arc edge, or nil if `radius <= 0`, the angles are
+    ///   equal or differ by less than 1e-10 rad, the arc's sweep in the chosen direction is less
+    ///   than 1e-9 rad, or creation fails
     ///
-    /// The arc is created in a plane perpendicular to the normal vector.
-    /// Angles are measured from the X-axis direction rotated into the plane.
+    /// The arc is created in a plane perpendicular to the normal vector. Angle 0 is on the X axis
+    /// OCCT picks for that normal (`gp_Ax2`): +X for a normal of +Z, -X for -Z, and +Z for +X
+    /// or +Y.
+    ///
+    /// By default the arc runs from `startAngle` to `endAngle` counter-clockwise about `normal`.
+    /// An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the rest of
+    /// the circle, so 90 degrees to 0 is 270 degrees long. With `clockwise: true` the same two
+    /// angles give the other arc between the same two points, so 90 degrees to 0 is the 90 degree
+    /// quarter. A difference of more than a full turn is reduced to its remainder, and whole
+    /// turns give the full circle, in either direction.
+    ///
+    /// ```swift
+    /// let long = Wire.arc(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
+    /// print(long.length ?? 0)  // 23.56: three quarters of the circle, counter-clockwise
+    ///
+    /// let quarter = Wire.arc(
+    ///     center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0, clockwise: true)!
+    /// print(quarter.length ?? 0)  // 7.85: the quarter, from (0, 5, 0) round to (5, 0, 0)
+    /// ```
+    ///
+    /// ## Relation to other arcs
+    ///
+    /// A `Sketch` arc (`SketchElement.CurveKind.arc`) takes its direction from the sign of
+    /// `endAngle - startAngle`, so there an `endAngle` below `startAngle` is a clockwise arc. Here
+    /// the direction is the option and the sweep is reduced to one turn: `clockwise: true` with 90
+    /// degrees to 0 is the arc a sketch makes of the same two angles.
+    ///
+    /// `Curve3D.arcOfEllipse(...counterclockwise:)` has a direction option of its own and it is
+    /// not this one. It passes OCCT's `Sense` straight through, and `Sense = false` keeps the
+    /// counter-clockwise arc's points and runs them from `endAngle` back to `startAngle`.
+    /// `clockwise: true` here starts at `startAngle`.
     ///
     /// ## Example: Quarter Circle for Track Curve
     ///
@@ -226,7 +259,8 @@ public final class Wire: @unchecked Sendable {
         radius: Double,
         startAngle: Double,
         endAngle: Double,
-        normal: SIMD3<Double> = SIMD3(0, 0, 1)
+        normal: SIMD3<Double> = SIMD3(0, 0, 1),
+        clockwise: Bool = false
     ) -> Wire? {
         guard radius > 0 else { return nil }
         guard abs(endAngle - startAngle) > 1e-10 else { return nil }
@@ -236,7 +270,8 @@ public final class Wire: @unchecked Sendable {
                 center.x, center.y, center.z,
                 radius,
                 startAngle, endAngle,
-                normal.x, normal.y, normal.z
+                normal.x, normal.y, normal.z,
+                clockwise
             )
         else { return nil }
         return Wire(handle: handle)
@@ -247,7 +282,7 @@ public final class Wire: @unchecked Sendable {
     ///
     /// Uses OCCT's `GC_MakeArcOfCircle` so the centre and radius are derived from the points; the
     /// midpoint resolves the curvature direction. Avoids the X-direction ambiguity of the
-    /// angle-based `arc(center:radius:startAngle:endAngle:normal:)` constructor when the bend axis
+    /// angle-based `arc(center:radius:startAngle:endAngle:normal:clockwise:)` constructor when the bend axis
     /// isn't a canonical world axis.
     public static func arc(
         start: SIMD3<Double>,
@@ -579,7 +614,8 @@ public final class Wire: @unchecked Sendable {
     ///   - origin: The 3D origin of the plane (where the 2D origin maps to).
     ///   - normal: The outward normal of the plane (default Z axis = XY plane).
     ///   - xAxis: The direction in 3D that the 2D X axis maps to (default X axis).
-    /// - Returns: A 3D wire on the given plane, or `nil` on failure.
+    /// - Returns: A 3D wire on the given plane, or `nil` on failure, including for an arc of a
+    ///   circle or ellipse shorter than 1e-9 rad, which OCCT would build as the whole curve.
     /// - Note: Resolves GitHub issue #39.
     ///
     /// ## Example: Arc on XY plane at Z=5
@@ -1136,12 +1172,23 @@ extension Wire {
     ///   - radius: Helix radius
     ///   - pitch: Distance between consecutive turns
     ///   - turns: Number of turns
-    ///   - clockwise: Winding direction (default: false = counter-clockwise)
+    ///   - clockwise: Which way the helix runs along `axis`, not its hand. `false` (the default)
+    ///     builds it on the reversed axis, so the wire descends along `axis` from `origin` and
+    ///     winds clockwise seen from the tip of `axis`; `true` leaves the axis as given, so the
+    ///     wire ascends and winds counter-clockwise seen from the tip. Both settings are
+    ///     right-handed: the angle about the axis and the height move in the same sense.
+    ///   - leftHanded: `true` builds the left-handed helix, for a left-hand thread, spring, worm or
+    ///     helical gear (default: `false`, right-handed). It is the mirror image of the
+    ///     right-handed helix with the same other arguments, across the plane that holds the axis
+    ///     and the start point: same start point, same axis, same length, winding the other way
+    ///     round the axis, so the angle about the axis and the height move in opposite senses.
+    ///     It combines with `clockwise` and does not replace it.
     /// - Returns: A helical wire, or nil on failure
     ///
     /// - Important: `clockwise: false` reverses the internal build axis, so the wire's actual
     ///   start point and winding are not simply `origin + (radius, 0, 0)` ascending along `axis`
-    ///   as a naive right-handed parametrization would suggest. If you need the exact start point
+    ///   as a naive right-handed parametrization would suggest, and `leftHanded: true` reverses
+    ///   the winding again from that start. If you need the exact start point
     ///   or tangent (for example to place a profile for `Shape.pipeShell`), measure it from the
     ///   wire itself rather than computing it analytically:
     ///
@@ -1159,6 +1206,9 @@ extension Wire {
     ///
     /// ```swift
     /// let spring = Wire.helix(radius: 5, pitch: 2, turns: 10)
+    ///
+    /// // The same spring wound the other way round the axis.
+    /// let leftHandedSpring = Wire.helix(radius: 5, pitch: 2, turns: 10, leftHanded: true)
     /// ```
     public static func helix(
         origin: SIMD3<Double> = .zero,
@@ -1166,14 +1216,15 @@ extension Wire {
         radius: Double,
         pitch: Double,
         turns: Double,
-        clockwise: Bool = false
+        clockwise: Bool = false,
+        leftHanded: Bool = false
     ) -> Wire? {
         guard radius > 0, pitch > 0, turns > 0 else { return nil }
         guard
             let handle = OCCTWireCreateHelix(
                 origin.x, origin.y, origin.z,
                 axis.x, axis.y, axis.z,
-                radius, pitch, turns, clockwise
+                radius, pitch, turns, clockwise, leftHanded
             )
         else { return nil }
         return Wire(handle: handle)
@@ -1190,13 +1241,19 @@ extension Wire {
     ///   - endRadius: Radius at the end
     ///   - pitch: Distance between consecutive turns
     ///   - turns: Number of turns
-    ///   - clockwise: Winding direction (default: false = counter-clockwise)
+    ///   - clockwise: Which way the helix runs along `axis`, not its hand; see
+    ///     ``helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)``. `false` (the default)
+    ///     descends along `axis` from `origin`, `true` ascends. Both settings are right-handed.
+    ///   - leftHanded: `true` builds the left-handed helix, the mirror image of the right-handed
+    ///     one with the same other arguments (default: `false`, right-handed).
     /// - Returns: A tapered helical wire, or nil on failure
     ///
     /// ## Example
     ///
     /// ```swift
     /// let cone = Wire.helixTapered(startRadius: 10, endRadius: 2, pitch: 3, turns: 5)
+    /// let leftHandedCone = Wire.helixTapered(
+    ///     startRadius: 10, endRadius: 2, pitch: 3, turns: 5, leftHanded: true)
     /// ```
     public static func helixTapered(
         origin: SIMD3<Double> = .zero,
@@ -1205,14 +1262,15 @@ extension Wire {
         endRadius: Double,
         pitch: Double,
         turns: Double,
-        clockwise: Bool = false
+        clockwise: Bool = false,
+        leftHanded: Bool = false
     ) -> Wire? {
         guard startRadius > 0, endRadius > 0, pitch > 0, turns > 0 else { return nil }
         guard
             let handle = OCCTWireCreateHelixTapered(
                 origin.x, origin.y, origin.z,
                 axis.x, axis.y, axis.z,
-                startRadius, endRadius, pitch, turns, clockwise
+                startRadius, endRadius, pitch, turns, clockwise, leftHanded
             )
         else { return nil }
         return Wire(handle: handle)
@@ -1243,6 +1301,18 @@ extension Wire {
     ///
     /// When called without `maxPoints`, automatically allocates a buffer
     /// large enough for all discretized points (no truncation).
+    ///
+    /// The points run in the direction the wire traverses the edge, so one edge's last point is
+    /// the next edge's first. For a reversed edge (see ``Shape/wireEdgeOrientations(face:)``)
+    /// that is against the parameter of the edge's curve.
+    ///
+    /// ```swift
+    /// let wire = Wire.join([
+    ///     Wire.line(from: SIMD3(0, 0, 0), to: SIMD3(10, 0, 0))!,
+    ///     Wire.line(from: SIMD3(10, 10, 0), to: SIMD3(10, 0, 0))!,
+    /// ])!
+    /// print(wire.orderedEdgePoints(at: 1) ?? [])  // (10, 0, 0) then (10, 10, 0)
+    /// ```
     ///
     /// - Parameters:
     ///   - index: 0-based edge index in traversal order

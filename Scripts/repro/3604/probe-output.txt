@@ -1,0 +1,312 @@
+# box-edge: 1 edges, open, volume 1000.000
+box-edge   reference: Add(1,seed)                       per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   empty list                                   per-edge=refuse contour=refuse SIGNAL 11
+box-edge   Add(1) on edge 0 only                        per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, radius 1 on edge 0                    per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, radius 1 at vertex 0                  per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, radius 1 at vertex 1                  per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=1                per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=2                per-edge=pass   contour=pass   done vol=994.948 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=0                per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=1                per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=2                per-edge=pass   contour=pass   done vol=994.948 solids=1 valid=1
+box-edge   reset, vertex 0=1, vertex 1=0                per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 1=1                per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 1=2                per-edge=refuse contour=pass   done vol=991.416 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 1=0                per-edge=refuse contour=refuse not done
+box-edge   reset, vertex 1=1, vertex 1=1                per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 1=2                per-edge=refuse contour=pass   done vol=991.416 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 1=0                per-edge=refuse contour=refuse not done
+box-edge   reset, vertex 1=1, vertex 0=1                per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 0=2                per-edge=pass   contour=pass   done vol=994.948 solids=1 valid=1
+box-edge   reset, vertex 1=1, vertex 0=0                per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   reset, foreign vertex=1                      per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   reset, foreign vertex=1, vertex 0=2          per-edge=refuse contour=refuse done vol=980.332 solids=1 valid=1
+box-edge   reset, foreign vertex=2, edge 0=1            per-edge=pass   contour=pass   done vol=999.921 solids=1 valid=0
+box-edge   Add(1), foreign vertex=3                     per-edge=pass   contour=pass   done vol=999.963 solids=1 valid=0
+box-edge   Add(0,seed)                                  per-edge=refuse contour=refuse not done
+box-edge   reset, radius 0 at vertex 0                  per-edge=refuse contour=refuse not done
+box-edge   Add(1,0,seed)                                per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   Add(0,1,seed)                                per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   reset, edge 0=1, vertex 1=0                  per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   Add(-1,seed)                                 per-edge=refuse contour=refuse not done
+box-edge   reset, radius -1 at vertex 0                 per-edge=refuse contour=refuse not done
+box-edge   Add(1,-1,seed)                               per-edge=pass   contour=pass   done vol=999.554 solids=1 valid=0
+box-edge   Add(-1,1,seed)                               per-edge=pass   contour=pass   done vol=999.554 solids=1 valid=0
+box-edge   reset, edge 0=1, vertex 1=-1                 per-edge=pass   contour=pass   done vol=999.554 solids=1 valid=0
+box-edge   Add(nan,seed)                                per-edge=refuse contour=refuse not done
+box-edge   reset, radius nan at vertex 0                per-edge=refuse contour=refuse not done
+box-edge   Add(1,nan,seed)                              per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   Add(nan,1,seed)                              per-edge=refuse contour=refuse not done
+box-edge   reset, edge 0=1, vertex 1=nan                per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   Add(inf,seed)                                per-edge=pass   contour=pass   not done
+box-edge   reset, radius inf at vertex 0                per-edge=refuse contour=pass   not done
+box-edge   Add(1,inf,seed)                              per-edge=pass   contour=pass   not done
+box-edge   Add(inf,1,seed)                              per-edge=pass   contour=pass   not done
+box-edge   reset, edge 0=1, vertex 1=inf                per-edge=pass   contour=pass   not done
+box-edge   Add(1e+300,seed)                             per-edge=pass   contour=pass   not done
+box-edge   reset, radius 1e+300 at vertex 0             per-edge=refuse contour=pass   not done
+box-edge   Add(1,1e+300,seed)                           per-edge=pass   contour=pass   not done
+box-edge   Add(1e+300,1,seed)                           per-edge=pass   contour=pass   not done
+box-edge   reset, edge 0=1, vertex 1=1e+300             per-edge=pass   contour=pass   not done
+box-edge   reset, foreign EDGE=1                        per-edge=pass   contour=pass   done vol=997.854 solids=1 valid=1
+box-edge   Add(1), foreign EDGE=3                       per-edge=pass   contour=pass   done vol=989.040 solids=1 valid=1
+box-edge   reset, two radii (1,2) on edge 1 of contour  per-edge=pass   contour=pass   done vol=994.948 solids=1 valid=1
+box-edge   reset, two radii (0,1) on edge 1 of contour  per-edge=pass   contour=pass   done vol=999.240 solids=1 valid=1
+box-edge   reset, two radii (0,0) on edge 1 of contour  per-edge=refuse contour=refuse not done
+box-edge   Simulate, reset, radius 1 at vertex 0        per-edge=refuse contour=pass   done vol=997.854 solids=1 valid=1
+# closed-8: 8 edges, closed, volume 7725.310
+closed-8   reference: Add(1,seed)                       per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   empty list                                   per-edge=refuse contour=refuse SIGNAL 11
+closed-8   Add(1) on edge 0 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 0                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 1 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 1                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 2 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 2                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 3 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 3                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 4 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 4                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 5 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 5                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 6 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 6                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1) on edge 7 only                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 on edge 7                    per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 0                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 1                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 2                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 3                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 4                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 5                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 6                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 7                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, radius 1 at vertex 8                  per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 0=1, vertex 8=1                per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 0=1, vertex 8=2                per-edge=refuse contour=pass   done vol=7664.941 solids=1 valid=1
+closed-8   reset, vertex 0=1, vertex 8=0                per-edge=refuse contour=refuse not done
+closed-8   reset, vertex 0=1, vertex 4=1                per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 0=1, vertex 4=2                per-edge=refuse contour=pass   done vol=7689.293 solids=1 valid=1
+closed-8   reset, vertex 0=1, vertex 4=0                per-edge=refuse contour=pass   not done
+closed-8   reset, vertex 1=1, vertex 4=1                per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 1=1, vertex 4=2                per-edge=refuse contour=pass   done vol=7691.799 solids=1 valid=1
+closed-8   reset, vertex 1=1, vertex 4=0                per-edge=refuse contour=pass   not done
+closed-8   reset, vertex 4=1, vertex 8=1                per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 4=1, vertex 8=2                per-edge=refuse contour=pass   done vol=7689.293 solids=1 valid=1
+closed-8   reset, vertex 4=1, vertex 8=0                per-edge=refuse contour=pass   done vol=7719.576 solids=1 valid=1
+closed-8   reset, vertex 4=1, vertex 5=1                per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, vertex 4=1, vertex 5=2                per-edge=refuse contour=pass   done vol=7697.934 solids=1 valid=1
+closed-8   reset, vertex 4=1, vertex 5=0                per-edge=refuse contour=pass   not done
+closed-8   reset, foreign vertex=1                      per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   reset, foreign vertex=1, vertex 0=2          per-edge=refuse contour=refuse not done
+closed-8   reset, foreign vertex=2, edge 0=1            per-edge=refuse contour=pass   not done
+closed-8   Add(1), foreign vertex=3                     per-edge=refuse contour=pass   not done
+closed-8   Add(0,seed)                                  per-edge=refuse contour=refuse not done
+closed-8   reset, radius 0 at vertex 0                  per-edge=refuse contour=refuse not done
+closed-8   Add(1,0,seed)                                per-edge=refuse contour=pass   not done
+closed-8   Add(0,1,seed)                                per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 1=0                    per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 4=0                    per-edge=refuse contour=pass   not done
+closed-8   reset, edge 1=1, edge 0=0                    per-edge=refuse contour=pass   not done
+closed-8   reset, edge 7=1, edge 0=0                    per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, vertex 4=0                  per-edge=refuse contour=pass   not done
+closed-8   Add(-1,seed)                                 per-edge=refuse contour=refuse not done
+closed-8   reset, radius -1 at vertex 0                 per-edge=refuse contour=refuse not done
+closed-8   Add(1,-1,seed)                               per-edge=refuse contour=pass   not done
+closed-8   Add(-1,1,seed)                               per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 1=-1                   per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 4=-1                   per-edge=refuse contour=pass   not done
+closed-8   reset, edge 1=1, edge 0=-1                   per-edge=refuse contour=pass   not done
+closed-8   reset, edge 7=1, edge 0=-1                   per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, vertex 4=-1                 per-edge=refuse contour=pass   not done
+closed-8   Add(nan,seed)                                per-edge=refuse contour=refuse not done
+closed-8   reset, radius nan at vertex 0                per-edge=refuse contour=refuse not done
+closed-8   Add(1,nan,seed)                              per-edge=refuse contour=pass   done vol=7709.918 solids=1 valid=1
+closed-8   Add(nan,1,seed)                              per-edge=refuse contour=refuse not done
+closed-8   reset, edge 0=1, edge 1=nan                  per-edge=refuse contour=pass   done vol=7709.918 solids=1 valid=1
+closed-8   reset, edge 0=1, edge 4=nan                  per-edge=refuse contour=pass   done vol=7709.917 solids=1 valid=1
+closed-8   reset, edge 1=1, edge 0=nan                  per-edge=refuse contour=refuse not done
+closed-8   reset, edge 7=1, edge 0=nan                  per-edge=refuse contour=refuse not done
+closed-8   reset, edge 0=1, vertex 4=nan                per-edge=refuse contour=pass   done vol=7709.917 solids=1 valid=1
+closed-8   Add(inf,seed)                                per-edge=refuse contour=pass   not done
+closed-8   reset, radius inf at vertex 0                per-edge=refuse contour=pass   not done
+closed-8   Add(1,inf,seed)                              per-edge=refuse contour=pass   not done
+closed-8   Add(inf,1,seed)                              per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 1=inf                  per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 4=inf                  per-edge=refuse contour=pass   not done
+closed-8   reset, edge 1=1, edge 0=inf                  per-edge=refuse contour=pass   not done
+closed-8   reset, edge 7=1, edge 0=inf                  per-edge=pass   contour=pass   not done
+closed-8   reset, edge 0=1, vertex 4=inf                per-edge=refuse contour=pass   not done
+closed-8   Add(1e+300,seed)                             per-edge=refuse contour=pass   not done
+closed-8   reset, radius 1e+300 at vertex 0             per-edge=refuse contour=pass   not done
+closed-8   Add(1,1e+300,seed)                           per-edge=refuse contour=pass   not done
+closed-8   Add(1e+300,1,seed)                           per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 1=1e+300               per-edge=refuse contour=pass   not done
+closed-8   reset, edge 0=1, edge 4=1e+300               per-edge=refuse contour=pass   not done
+closed-8   reset, edge 1=1, edge 0=1e+300               per-edge=refuse contour=pass   not done
+closed-8   reset, edge 7=1, edge 0=1e+300               per-edge=pass   contour=pass   not done
+closed-8   reset, edge 0=1, vertex 4=1e+300             per-edge=refuse contour=pass   not done
+closed-8   reset, foreign EDGE=1                        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+closed-8   Add(1), foreign EDGE=3                       per-edge=refuse contour=pass   not done
+closed-8   reset, two radii (1,2) on edge 1 of contour  per-edge=refuse contour=pass   done vol=7686.327 solids=1 valid=1
+closed-8   reset, two radii (0,1) on edge 1 of contour  per-edge=refuse contour=pass   not done
+closed-8   reset, two radii (0,0) on edge 1 of contour  per-edge=refuse contour=refuse not done
+closed-8   Simulate, reset, radius 1 at vertex 0        per-edge=refuse contour=pass   done vol=7709.916 solids=1 valid=1
+# open-5: 5 edges, open, volume 7862.655
+open-5     reference: Add(1,seed)                       per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     empty list                                   per-edge=refuse contour=refuse SIGNAL 11
+open-5     Add(1) on edge 0 only                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 on edge 0                    per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     Add(1) on edge 1 only                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 on edge 1                    per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     Add(1) on edge 2 only                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 on edge 2                    per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     Add(1) on edge 3 only                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 on edge 3                    per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     Add(1) on edge 4 only                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 on edge 4                    per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 0                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 1                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 2                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 3                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 4                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, radius 1 at vertex 5                  per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 5=1                per-edge=pass   contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 5=2                per-edge=pass   contour=pass   done vol=7834.624 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 5=0                per-edge=pass   contour=pass   done vol=7858.388 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 3=1                per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 3=2                per-edge=refuse contour=pass   done vol=7825.858 solids=1 valid=1
+open-5     reset, vertex 0=1, vertex 3=0                per-edge=refuse contour=pass   done vol=7860.416 solids=1 valid=1
+open-5     reset, vertex 1=1, vertex 3=1                per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 1=1, vertex 3=2                per-edge=refuse contour=pass   done vol=7831.492 solids=1 valid=1
+open-5     reset, vertex 1=1, vertex 3=0                per-edge=refuse contour=pass   done vol=7857.821 solids=1 valid=1
+open-5     reset, vertex 3=1, vertex 5=1                per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 3=1, vertex 5=2                per-edge=refuse contour=pass   done vol=7845.177 solids=1 valid=1
+open-5     reset, vertex 3=1, vertex 5=0                per-edge=refuse contour=pass   not done
+open-5     reset, vertex 3=1, vertex 4=1                per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, vertex 3=1, vertex 4=2                per-edge=refuse contour=pass   done vol=7838.736 solids=1 valid=1
+open-5     reset, vertex 3=1, vertex 4=0                per-edge=refuse contour=pass   done vol=7854.895 solids=1 valid=1
+open-5     reset, foreign vertex=1                      per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     reset, foreign vertex=1, vertex 0=2          per-edge=refuse contour=refuse done vol=7790.506 solids=1 valid=1
+open-5     reset, foreign vertex=2, edge 0=1            per-edge=refuse contour=pass   not done
+open-5     Add(1), foreign vertex=3                     per-edge=refuse contour=pass   done vol=7834.333 solids=1 valid=1
+open-5     Add(0,seed)                                  per-edge=refuse contour=refuse not done
+open-5     reset, radius 0 at vertex 0                  per-edge=refuse contour=refuse not done
+open-5     Add(1,0,seed)                                per-edge=refuse contour=pass   done vol=7856.991 solids=1 valid=1
+open-5     Add(0,1,seed)                                per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 1=0                    per-edge=refuse contour=pass   done vol=7861.693 solids=1 valid=1
+open-5     reset, edge 0=1, edge 2=0                    per-edge=refuse contour=pass   done vol=7858.744 solids=1 valid=1
+open-5     reset, edge 1=1, edge 0=0                    per-edge=refuse contour=pass   done vol=8717.029 solids=1 valid=0
+open-5     reset, edge 4=1, edge 0=0                    per-edge=refuse contour=pass   done vol=8710.264 solids=1 valid=0
+open-5     reset, edge 0=1, vertex 3=0                  per-edge=refuse contour=pass   done vol=7857.821 solids=1 valid=1
+open-5     Add(-1,seed)                                 per-edge=refuse contour=refuse not done
+open-5     reset, radius -1 at vertex 0                 per-edge=refuse contour=refuse not done
+open-5     Add(1,-1,seed)                               per-edge=refuse contour=pass   not done
+open-5     Add(-1,1,seed)                               per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 1=-1                   per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 2=-1                   per-edge=refuse contour=pass   not done
+open-5     reset, edge 1=1, edge 0=-1                   per-edge=refuse contour=pass   not done
+open-5     reset, edge 4=1, edge 0=-1                   per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, vertex 3=-1                 per-edge=refuse contour=pass   not done
+open-5     Add(nan,seed)                                per-edge=refuse contour=refuse not done
+open-5     reset, radius nan at vertex 0                per-edge=refuse contour=refuse not done
+open-5     Add(1,nan,seed)                              per-edge=refuse contour=pass   done vol=7850.667 solids=1 valid=1
+open-5     Add(nan,1,seed)                              per-edge=refuse contour=refuse not done
+open-5     reset, edge 0=1, edge 1=nan                  per-edge=refuse contour=pass   done vol=7850.668 solids=1 valid=1
+open-5     reset, edge 0=1, edge 2=nan                  per-edge=refuse contour=pass   done vol=7850.668 solids=1 valid=1
+open-5     reset, edge 1=1, edge 0=nan                  per-edge=refuse contour=refuse not done
+open-5     reset, edge 4=1, edge 0=nan                  per-edge=refuse contour=refuse not done
+open-5     reset, edge 0=1, vertex 3=nan                per-edge=refuse contour=pass   done vol=7850.667 solids=1 valid=1
+open-5     Add(inf,seed)                                per-edge=refuse contour=pass   not done
+open-5     reset, radius inf at vertex 0                per-edge=refuse contour=pass   not done
+open-5     Add(1,inf,seed)                              per-edge=refuse contour=pass   not done
+open-5     Add(inf,1,seed)                              per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 1=inf                  per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 2=inf                  per-edge=refuse contour=pass   not done
+open-5     reset, edge 1=1, edge 0=inf                  per-edge=refuse contour=pass   not done
+open-5     reset, edge 4=1, edge 0=inf                  per-edge=pass   contour=pass   not done
+open-5     reset, edge 0=1, vertex 3=inf                per-edge=refuse contour=pass   not done
+open-5     Add(1e+300,seed)                             per-edge=refuse contour=pass   not done
+open-5     reset, radius 1e+300 at vertex 0             per-edge=refuse contour=pass   not done
+open-5     Add(1,1e+300,seed)                           per-edge=refuse contour=pass   not done
+open-5     Add(1e+300,1,seed)                           per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 1=1e+300               per-edge=refuse contour=pass   not done
+open-5     reset, edge 0=1, edge 2=1e+300               per-edge=refuse contour=pass   not done
+open-5     reset, edge 1=1, edge 0=1e+300               per-edge=refuse contour=pass   not done
+open-5     reset, edge 4=1, edge 0=1e+300               per-edge=pass   contour=pass   not done
+open-5     reset, edge 0=1, vertex 3=1e+300             per-edge=refuse contour=pass   not done
+open-5     reset, foreign EDGE=1                        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+open-5     Add(1), foreign EDGE=3                       per-edge=refuse contour=pass   done vol=7833.368 solids=1 valid=1
+open-5     reset, two radii (1,2) on edge 1 of contour  per-edge=refuse contour=pass   done vol=7820.113 solids=1 valid=1
+open-5     reset, two radii (0,1) on edge 1 of contour  per-edge=refuse contour=pass   done vol=7852.591 solids=1 valid=1
+open-5     reset, two radii (0,0) on edge 1 of contour  per-edge=refuse contour=refuse not done
+open-5     Simulate, reset, radius 1 at vertex 0        per-edge=refuse contour=pass   done vol=7850.666 solids=1 valid=1
+# circle: 1 edges, closed, volume 3141.593
+circle     reference: Add(1,seed)                       per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     empty list                                   per-edge=refuse contour=refuse SIGNAL 11
+circle     Add(1) on edge 0 only                        per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, radius 1 on edge 0                    per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, radius 1 at vertex 0                  per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, radius 1 at vertex 1                  per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 0=1, vertex 1=1                per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 0=1, vertex 1=2                per-edge=refuse contour=pass   done vol=3090.067 solids=1 valid=1
+circle     reset, vertex 0=1, vertex 1=0                per-edge=refuse contour=refuse not done
+circle     reset, vertex 0=1, vertex 1=1                per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 0=1, vertex 1=2                per-edge=refuse contour=pass   done vol=3090.067 solids=1 valid=1
+circle     reset, vertex 0=1, vertex 1=0                per-edge=refuse contour=refuse not done
+circle     reset, vertex 1=1, vertex 1=1                per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 1=2                per-edge=refuse contour=pass   done vol=3090.067 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 1=0                per-edge=refuse contour=refuse not done
+circle     reset, vertex 1=1, vertex 1=1                per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 1=2                per-edge=refuse contour=pass   done vol=3090.067 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 1=0                per-edge=refuse contour=refuse not done
+circle     reset, vertex 1=1, vertex 0=1                per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 0=2                per-edge=refuse contour=pass   done vol=3090.067 solids=1 valid=1
+circle     reset, vertex 1=1, vertex 0=0                per-edge=refuse contour=refuse not done
+circle     reset, foreign vertex=1                      per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, foreign vertex=1, vertex 0=2          per-edge=refuse contour=refuse not done
+circle     reset, foreign vertex=2, edge 0=1            per-edge=pass   contour=pass   not done
+circle     Add(1), foreign vertex=3                     per-edge=pass   contour=pass   not done
+circle     Add(0,seed)                                  per-edge=refuse contour=refuse not done
+circle     reset, radius 0 at vertex 0                  per-edge=refuse contour=refuse not done
+circle     Add(1,0,seed)                                per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(0,1,seed)                                per-edge=pass   contour=pass   not done
+circle     reset, edge 0=1, vertex 1=0                  per-edge=pass   contour=pass   not done
+circle     Add(-1,seed)                                 per-edge=refuse contour=refuse not done
+circle     reset, radius -1 at vertex 0                 per-edge=refuse contour=refuse not done
+circle     Add(1,-1,seed)                               per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(-1,1,seed)                               per-edge=pass   contour=pass   not done
+circle     reset, edge 0=1, vertex 1=-1                 per-edge=pass   contour=pass   not done
+circle     Add(nan,seed)                                per-edge=refuse contour=refuse not done
+circle     reset, radius nan at vertex 0                per-edge=refuse contour=refuse not done
+circle     Add(1,nan,seed)                              per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(nan,1,seed)                              per-edge=refuse contour=refuse not done
+circle     reset, edge 0=1, vertex 1=nan                per-edge=refuse contour=refuse not done
+circle     Add(inf,seed)                                per-edge=pass   contour=pass   not done
+circle     reset, radius inf at vertex 0                per-edge=refuse contour=pass   not done
+circle     Add(1,inf,seed)                              per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(inf,1,seed)                              per-edge=pass   contour=pass   not done
+circle     reset, edge 0=1, vertex 1=inf                per-edge=pass   contour=pass   not done
+circle     Add(1e+300,seed)                             per-edge=pass   contour=pass   not done
+circle     reset, radius 1e+300 at vertex 0             per-edge=refuse contour=pass   not done
+circle     Add(1,1e+300,seed)                           per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(1e+300,1,seed)                           per-edge=pass   contour=pass   not done
+circle     reset, edge 0=1, vertex 1=1e+300             per-edge=pass   contour=pass   not done
+circle     reset, foreign EDGE=1                        per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     Add(1), foreign EDGE=3                       per-edge=pass   contour=pass   done vol=3028.370 solids=1 valid=1
+circle     reset, two radii (1,2) on edge 1 of contour  per-edge=pass   contour=pass   done vol=3128.410 solids=1 valid=1
+circle     reset, two radii (0,1) on edge 1 of contour  per-edge=pass   contour=pass   not done
+circle     reset, two radii (0,0) on edge 1 of contour  per-edge=refuse contour=refuse not done
+circle     Simulate, reset, radius 1 at vertex 0        per-edge=refuse contour=pass   done vol=3128.410 solids=1 valid=1
+two        both Add(1)                                  per-edge=pass   contour=pass   done vol=995.708 solids=1 valid=1
+two        second reset                                 per-edge=refuse contour=refuse SIGNAL 11
+two        second reset, vertex radius                  per-edge=refuse contour=pass   done vol=995.708 solids=1 valid=1
+two        second Add(0)                                per-edge=refuse contour=refuse not done
+two        second Add(-1)                               per-edge=refuse contour=refuse not done
+two        second Add(nan)                              per-edge=refuse contour=refuse not done
+# vertex arrangements
+box-edge   vertices=2 states=32 given-but-not-found=0 found-but-not-given=0
+closed-8   vertices=8 states=131072 given-but-not-found=0 found-but-not-given=0
+open-5     vertices=6 states=8192 given-but-not-found=0 found-but-not-given=0
+circle     vertices=1 states=8 given-but-not-found=0 found-but-not-given=0

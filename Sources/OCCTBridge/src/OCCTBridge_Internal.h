@@ -3045,6 +3045,9 @@ public:
   // Holds the contours and settings as they are now.
   Maker& config() const { return *myConfig; }
 
+  // The shape every maker is made from.
+  const TopoDS_Shape& shape() const { return myShape; }
+
   // Reports the result, the faults and the history: the maker that last built, or config() before
   // any build and after reset().
   Maker& report() const { return myBuilt ? *myBuilt : *myConfig; }
@@ -3078,6 +3081,26 @@ public:
       throw;
     }
     myCalls.push_back(std::move(theCall));
+  }
+
+  // Like change(), for a call that answers whether it did anything. One that did not is not
+  // recorded, and it must have left the maker as it found it. Answers the call's answer.
+  bool changeIf(std::function<bool(Maker&)> theCall)
+  {
+    renew();
+    bool aDone = false;
+    try
+    {
+      aDone = theCall(*myConfig);
+    }
+    catch (...)
+    {
+      myConfig = replay();
+      throw;
+    }
+    if (aDone)
+      myCalls.push_back([theCall = std::move(theCall)](Maker& aMaker) { theCall(aMaker); });
+    return aDone;
   }
 
   // Remove(), which forgets what ran the contour: one that is added again is a new contour.
@@ -3541,6 +3564,43 @@ inline bool occtFilletEdgeInContourInRange(const BRepFilletAPI_MakeFillet& fille
 {
   return occtBlendEdgeInContourInRange(fillet, contourIndex, edgeIndex);
 }
+
+// === #3608: the face a chamfer measures from ===
+//
+// BRepFilletAPI_MakeChamfer::Add and AddDA take the face "where Dis1 is measured", and use it only
+// if it is one of the two faces of the edge given: any other face silently becomes the first face
+// of the edge in the edge-face map (ChFi3d_Builder_1.cxx, PerformElement), so the first distance
+// can land on the opposite side and nothing says so. SetDists, SetDist and SetDistAngle take a face
+// on any edge of the contour and throw for the rest ("the face is not common to any of edges of the
+// contour", ChFi3d_ChBuilder.cxx), which is OCCT's own rule for a reference face of a contour, and
+// the one applied here. Implemented in OCCTBridge_Modeling_Chamfer.mm; measured by
+// Scripts/repro/3608/.
+
+// What to do with a chamfer add that names a face.
+enum class OCCTChamferAdd
+{
+  Refuse,  // the face is on no side of the edge's contour: add nothing, report failure
+  Present, // the edge is already in a contour that measures exactly this: OCCT would do nothing
+  Add      // call Add or AddDA with `addFace`
+};
+
+// `shape` is the shape `chamfer` was made from, and is not changed. `addFace` is set only for Add:
+// the face of `edge` on the side of `face`, which is `face` itself when it is one of the edge's
+// two.
+OCCTChamferAdd occtChamferPlanTwoDists(const BRepFilletAPI_MakeChamfer& chamfer,
+                                       const TopoDS_Shape&              shape,
+                                       const TopoDS_Edge&               edge,
+                                       const TopoDS_Face&               face,
+                                       double                           dist1,
+                                       double                           dist2,
+                                       TopoDS_Face&                     addFace);
+OCCTChamferAdd occtChamferPlanDistAngle(const BRepFilletAPI_MakeChamfer& chamfer,
+                                        const TopoDS_Shape&              shape,
+                                        const TopoDS_Edge&               edge,
+                                        const TopoDS_Face&               face,
+                                        double                           dist,
+                                        double                           angle,
+                                        TopoDS_Face&                     addFace);
 
 // === #505: the precondition BRepFilletAPI_MakeFillet's edge-keyed radius laws never check ===
 //

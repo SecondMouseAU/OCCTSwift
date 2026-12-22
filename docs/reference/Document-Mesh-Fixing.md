@@ -1138,6 +1138,7 @@ Create an edge from a 3D curve over its full natural domain.
 public static func edgeFromCurve(_ curve: Curve3D) -> Shape?
 ```
 
+- **Returns:** The edge, or `nil` on failure, including for an arc of a circle or ellipse shorter than 1e-9 rad, which OCCT would build as the whole curve.
 - **OCCT:** `BRepBuilderAPI_MakeEdge(Handle(Geom_Curve))` (via `OCCTMakeEdgeFromCurve`).
 
 ---
@@ -1185,6 +1186,7 @@ Create an edge from a 2D parametric curve on a surface (full domain).
 public static func edgeOnSurface(pcurve: Curve2D, surface: Surface) -> Shape?
 ```
 
+- **Returns:** The edge, or `nil` on failure, including for an arc of a circle or ellipse shorter than 1e-9 rad, which OCCT would build as the whole curve.
 - **OCCT:** `BRepBuilderAPI_MakeEdge(Handle(Geom2d_Curve), Handle(Geom_Surface))` (via `OCCTMakeEdgeOnSurface`).
 
 ---
