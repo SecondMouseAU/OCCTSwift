@@ -343,10 +343,8 @@ static double shapeVolumeDefault(const TopoDS_Shape& s)
 // call, to show that the loop copies BRepGProp.cxx's face by face sum.
 static bool g_forceDefaultRule = false;
 
-// Any Eps below 1 selects the per-span rule; 0.001 is the value OCCT's XDE code passes. On the
-// thread solids the sum is already converged at it: Eps = 1e-8 returns the same volume to 1e-9 at
-// two to three times the cost.
-constexpr double kSpanAwareEps = 0.001;
+// Any Eps below 1 selects the per-span rule, and any below 0.001 the verified one.
+constexpr double kSpanAwareEps = 1e-4;
 
 // True when BRepGProp_Face asks for more Gauss points along a parameter of this face's BSpline or
 // Bezier surface than math::GaussPointsMax() can give, so that the default rule is truncated on it.
@@ -982,7 +980,7 @@ int main(int argc, char** argv)
       bool         flagged = false;
       const double t0 = now();
       const double fixedV = fixedVolume(hole, &flagged);
-      std::printf("   with the fix (clamped faces span-aware)  %14.4f  %+8.4f%% vs prediction  (%.2fs cpu, clamped face found: %d)\n",
+      std::printf("   with the fix (clamped faces, Eps 1e-4)  %14.4f  %+8.4f%% vs prediction  (%.2fs cpu, clamped face found: %d)\n",
                   fixedV, 100.0 * (fixedV - pred) / pred, now() - t0, (int)flagged);
       replicaCheck(hole, "hole");
     }

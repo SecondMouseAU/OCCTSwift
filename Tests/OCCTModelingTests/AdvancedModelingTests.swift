@@ -159,9 +159,12 @@ struct AdvancedModelingTests {
         #expect(pipe.isValid)
         #expect(pipe.shapeType == .solid)
         // Corrected Frenet gives 445.03 here (the section area times the spine's length); Frenet
-        // gives 436.40 because this S-curve has an inflection, so the volume also names the mode.
+        // gives 435.70 because this S-curve has an inflection, so the volume also names the mode.
+        // The sweep's one BSpline face asks for more Gauss points than the default rule can give,
+        // which read 436.40 here, 0.16% above the integral that resolves the face and above the
+        // volume of the triangulation as it is refined (#3625).
         let volume = try #require(pipe.volume)
-        #expect(abs(volume - 436.39600453178826) < 1e-6)
+        #expect(abs(volume - 435.6981488943944) < 1e-6)
     }
 
     @Test("Pipe shell with corrected Frenet mode")

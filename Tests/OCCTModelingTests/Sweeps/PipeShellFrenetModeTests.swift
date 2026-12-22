@@ -92,7 +92,7 @@ struct Issue598PipeShellFrenetModeTests {
         #expect(
             !vEnum.isApproximatelyEqual(to: vCorrected, tolerance: 1e-6),
             ".frenet (\(vEnum)) must not match the corrected-Frenet sweep (\(vCorrected))")
-        #expect(vEnum.isApproximatelyEqual(to: 177.347557, tolerance: 1e-5))
+        #expect(vEnum.isApproximatelyEqual(to: 177.119424, tolerance: 1e-5))
     }
 
     @Test(

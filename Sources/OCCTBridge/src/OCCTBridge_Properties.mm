@@ -110,22 +110,28 @@
 // +0.9% at 31 times, +2.0% at 42 times.
 //
 // The remedy is OCCT's own: the Eps overload of BRepGProp_Vinert::Perform splits a face at its knot
-// spans, which is how XDEDRAW_Props.cxx computes every XDE volume and centroid
-// (`BRepGProp::VolumeProperties(aShape, G, 0.001, true)`, V8_0_2 lines 243, 707 and 851). It is
-// applied here to the faces whose request was clamped, and to no others, rather than to the whole
-// shape, because it is the wrong rule for a face with no knots to split at: a prism over a 3-petal
-// BSpline outline reads -0.001% under the default rule and +3.7% under Eps = 1e-3
-// (Scripts/repro/3625/flower.mm). A shape with no clamped BSpline face takes OCCT's own call, so
-// its result is unchanged to the last bit.
+// spans. XDEDRAW_Props.cxx computes every XDE volume and centroid with it at Eps = 0.001
+// (V8_0_2 lines 243, 707 and 851), and this uses a tighter Eps than that for a reason measured on a
+// pipe-shell face: at 0.001 and above BRepGProp_Gauss makes one pass over the spans and checks
+// nothing (isVerifyComputation is false), and that pass read 435.41 where the converged volume is
+// 435.70 on one sweep, and 176.42 where it is 177.11 on another (-0.39%, against +0.13% for the
+// default rule). Below 0.001 each span's error is estimated against a higher-order rule and the
+// span is split until it is under Eps: 1e-4 and every smaller value returned the same volume to
+// 5e-5 on every shape measured, and a Gauss-Kronrod integral agrees with it.
 //
-// Cost, process CPU time on the thread solids above: 0.03 to 0.06 s for the default rule, 0.5 to
-// 0.9 s for this one.
+// It is applied to the faces whose request was clamped, and to no others, rather than to the whole
+// shape, because it is the wrong rule for a face with no knots to split at: a prism over a 3-petal
+// BSpline outline reads -0.001% under the default rule and +3.7% under Eps = 1e-3, and an
+// extrusion's volume is wrong under either (Scripts/repro/3625/flower.mm, #3628). A shape with no
+// clamped BSpline face takes OCCT's own call, so its result is unchanged to the last bit.
+//
+// Cost, process CPU time on the thread solids above: 0.03 to 0.06 s for the default rule, 1.0 to
+// 1.8 s for this one. On a pipe-shell sweep of four BSpline faces it is the cheaper of the two,
+// 0.003 to 0.011 s against 0.02 to 0.04 s, since the default rule spends 61 points on every face.
 namespace
 {
-// Any Eps below 1 selects the per-span rule; 0.001 is the value OCCT's XDE code passes. On the
-// thread solids the sum is already converged at it: Eps = 1e-8 returns the same volume to 1e-9 at
-// two to three times the cost.
-constexpr double kSpanAwareEps = 0.001;
+// Any Eps below 1 selects the per-span rule, and any below 0.001 the verified one.
+constexpr double kSpanAwareEps = 1e-4;
 
 // True when BRepGProp_Face asks for more Gauss points along a parameter of this face's BSpline or
 // Bezier surface than math::GaussPointsMax() can give, so that the default rule is truncated on it.

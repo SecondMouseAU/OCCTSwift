@@ -621,8 +621,8 @@ public func inertiaProperties() -> InertiaProperties?
 - **OCCT:** `BRepGProp::VolumeProperties` with `OnlyClosed = true` plus a `Mass()` test (via
   `OCCTShapeInertiaProperties`). A BSpline face whose Gauss order OCCT's own formula asks for beyond
   its 61-point cap, such as the thread surface of `threadedHole`, is integrated per knot span instead
-  (the `Eps` overload, as OCCT's XDE volume code calls it), because the default rule read a thread up
-  to 2.2% off (#3625).
+  (the error-verified `Eps` overload, at 1e-4), because the default rule read a thread up to 2.2% off
+  and a pipe-shell sweep up to 0.5% off (#3625).
 - **Every field is an artefact outside the volume domain, not merely a zero** (#609): the centre of
   mass is the shape's location origin, the principal axes are the identity basis that `math_Jacobi`
   returns for a zero matrix, and both symmetry flags read `true` because all three moments are equal
