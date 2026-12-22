@@ -756,8 +756,8 @@ into one `nil` ([#1067](https://github.com/SecondMouseAU/OCCTSwift/issues/1067))
 #### Helix Curves
 | Swift API | OCCT Class |
 |-----------|------------|
-| `Wire.helix(radius:pitch:turns:)` | `HelixBRep_BuilderHelix` |
-| `Wire.helixTapered(startRadius:endRadius:pitch:turns:)` | `HelixBRep_BuilderHelix` |
+| `Wire.helix(radius:pitch:turns:leftHanded:)` | `HelixBRep_BuilderHelix` |
+| `Wire.helixTapered(startRadius:endRadius:pitch:turns:leftHanded:)` | `HelixBRep_BuilderHelix` |
 
 #### KD-Tree Spatial Queries
 | Swift API | OCCT Class |

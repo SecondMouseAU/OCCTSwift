@@ -556,7 +556,8 @@ OCCTWireRef OCCTWireCreateHelix(double originX,
                                 double radius,
                                 double pitch,
                                 double turns,
-                                bool   clockwise)
+                                bool   clockwise,
+                                bool   leftHanded)
 {
   try
   {
@@ -565,6 +566,14 @@ OCCTWireRef OCCTWireCreateHelix(double originX,
     if (!clockwise)
       dir.Reverse();
     gp_Ax3 axis(origin, dir);
+    // HelixBRep_BuilderHelix::Perform reads the hand from the placement: it passes
+    // gp_Ax3::Direct() on as HelixGeom_HelixCurve's "clockwise" flag, and that class writes
+    // y = +r sin t for true (right-handed) and y = -r sin t for false (left-handed). Reversing
+    // the axis above keeps the placement right-handed, which is why `clockwise` never changed the
+    // hand. YReverse keeps the axis and the X direction, so the start point and the axis are
+    // those of the right-handed helix with the same arguments.
+    if (leftHanded)
+      axis.YReverse();
 
     double diameter = radius * 2.0;
 
@@ -603,7 +612,8 @@ OCCTWireRef OCCTWireCreateHelixTapered(double originX,
                                        double endRadius,
                                        double pitch,
                                        double turns,
-                                       bool   clockwise)
+                                       bool   clockwise,
+                                       bool   leftHanded)
 {
   try
   {
@@ -612,6 +622,10 @@ OCCTWireRef OCCTWireCreateHelixTapered(double originX,
     if (!clockwise)
       dir.Reverse();
     gp_Ax3 axis(origin, dir);
+    // The same hand rule as OCCTWireCreateHelix: a left-handed placement is what makes the
+    // builder write the helix mirrored, the taper is unaffected.
+    if (leftHanded)
+      axis.YReverse();
 
     double startDiam = startRadius * 2.0;
     double endDiam   = endRadius * 2.0;
