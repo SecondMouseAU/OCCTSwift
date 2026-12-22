@@ -20,6 +20,15 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Wire.helix` and `Wire.helixTapered` take `leftHanded`, so a left-handed helix can be built (#3618)
+
+`clockwise` never chose the hand of the helix: it reverses the axis the helix is built on, so `clockwise: false` descends from the origin and `clockwise: true` ascends, and both are right-handed. There was no way to ask for a left-handed helix, which a left-hand thread, spring, worm or helical gear needs, and the doc called the descending result counter-clockwise. `Wire.helix(origin:axis:radius:pitch:turns:clockwise:leftHanded:)` and `Wire.helixTapered(origin:axis:startRadius:endRadius:pitch:turns:clockwise:leftHanded:)` now take `leftHanded: Bool = false`. `leftHanded: true` gives the mirror image of the right-handed helix with the same other arguments: the same start point, axis and length, winding the other way round the axis, so the angle about the axis and the height move in opposite senses. It combines with `clockwise`. A call that does not pass it returns exactly the wire it returned before, and the `clockwise` doc now says what it does. The bridge functions `OCCTWireCreateHelix` and `OCCTWireCreateHelixTapered` take the new flag as a last argument.
+
+```swift
+let right = Wire.helix(radius: 5, pitch: 2, turns: 10)
+let left  = Wire.helix(radius: 5, pitch: 2, turns: 10, leftHanded: true)
+```
+
 ### `threadedHole` cuts the internal basic profile, so a tapped hole has the thread's pitch diameter (#3620)
 
 The groove `threadedHole` cut for the ISO and Unified forms used the flats of an external thread, `P/4` wide at the major diameter and `7P/8` at the minor diameter. The internal basic profile (ISO 68-1 and ISO 724, ASME B1.1) has `P/8` and `3P/4`, so the hole's pitch diameter was about `0.2 P` above `D2` (M6: 5.544 mm against 5.350) and the groove removed about 26% more material per millimetre than the standard profile. The groove now has the basic profile's widths and 30 degree flanks, and the hole's pitch diameter is `D2` (measured to 0.0001 mm on M2 to M24 and the UNC sizes tested, 0.008 mm on M30). The screw-swept cutter also keeps the profile's own flank angle through its bleed (it measured 28.8 degrees for 60 degree forms).
