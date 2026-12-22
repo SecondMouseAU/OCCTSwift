@@ -1198,6 +1198,8 @@ extension Shape {
         nSections: Int
     ) -> Bool {
         let turns = length / spec.pitch
+        // An internal thread, or arguments that describe no cut, answer true: this gate only ever
+        // refuses a result, and refusing on bad arguments would reject a cut nothing was wrong with.
         guard apexSign < 0, turns > 0, nSections > 0, starts >= 1,
             let axis = normalizedVectorOrNil(axisDirection)
         else { return true }
@@ -1265,7 +1267,10 @@ extension Shape {
         // mouth is scaled by `1 / c` instead, so its chords clear the blank at mid-chord too; an
         // internal mouth is left alone, its chords sag into the bore, where scaling it up would
         // lift it into the wall at the section planes and close the groove off from the bore.
-        let chord = ruled ? cos(Double.pi / max(3, Double(nSections) / turns)) : 1
+        // The density used here has a floor of 6 a turn: below it the mouth scale runs away (2.0 at
+        // 3 a turn), and a loft of fewer chords than that is no helix whatever the corners are
+        // scaled to. The 300-section cap bounds the boolean's time, not the geometry's soundness.
+        let chord = ruled ? cos(Double.pi / max(6, Double(nSections) / turns)) : 1
         let apexScale = 2 / (1 + chord)
         let mouthScale = apexSign < 0 ? 1 / chord : 1
 
@@ -1279,7 +1284,10 @@ extension Shape {
             // apexSign −1 (external): apex inward, mouth bleeds outward past the shaft surface.
             // apexSign +1 (internal): apex outward into the bore wall, mouth bleeds inward.
             let rootR = (hr - apexSign * bleed) * mouthScale
-            let crestR = (hr + apexSign * depth) * apexScale
+            // The apex moves by at most half the thread depth: on a fine thread of large diameter
+            // the radial scale alone would carry an external apex out through the blank's surface.
+            let apexR = hr + apexSign * depth
+            let crestR = apexR * min(apexScale, 1 + 0.5 * depth / abs(apexR))
             let radial = cos(theta) * radial0 + sin(theta) * tangential0
             let axisPt = axisOrigin + z * axis
             let p0 = axisPt + rootR * radial - outerHalf * axis  // mouth − (wide, at surface)

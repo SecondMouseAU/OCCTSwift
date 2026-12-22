@@ -120,6 +120,26 @@ struct FacetedThreadCutTests {
         }
     }
 
+    @Test("a fine external faceted cutter at the section cap still reaches into the blank")
+    func longExternalCutterKeepsItsApexInside() throws {
+        // M30x1 over 50 turns is 6 sections a turn at the 300-section cap. The radial scale for
+        // that density, 1.07, would carry the apex corner (radius 14.4) out to 15.4, through the
+        // blank's surface at 15, and the cutter would reach nothing at a section plane; the apex
+        // is held to half the thread depth of the move.
+        let spec = try #require(ThreadSpec.parse("M30x1"))
+        let helix = spec.nominalDiameter / 2
+        let turns = 50.0
+        let tool = try #require(
+            cutter(spec, apexSign: -1, helixRadius: helix, turns: turns, perTurn: 6))
+        for index in [150.0, 151.0, 152.0] {
+            let f = index / 300
+            let probe = point(spec, turns: turns, fraction: f, radius: helix - 0.25 * spec.cutDepth)
+            #expect(
+                tool.classifyPoint(probe) == .inside,
+                "section \(index) of 300: no cutter a quarter of the thread depth down")
+        }
+    }
+
     /// A 1:16 cone blank `length` long, as the issue builds it, threaded as 1/2-14 NPT.
     private func nptShaft(length: Double) -> (shaft: Shape, spec: ThreadSpec, blank: Shape)? {
         guard let spec = ThreadSpec.parse("1/2-14 NPT") else { return nil }
@@ -165,7 +185,8 @@ struct FacetedThreadCutTests {
         }
         #expect(open(built.shaft, apexSign: -1), "the built thread has an open groove")
         #expect(!open(built.blank, apexSign: -1), "an uncut blank is skin all the way across")
-        // An internal thread has no skin to find: its chords sag into the bore.
+        // An internal thread has no skin to find: its chords sag into the bore. This is the gate's
+        // shortcut for it, which answers true without classifying anything.
         #expect(open(built.blank, apexSign: 1))
     }
 
