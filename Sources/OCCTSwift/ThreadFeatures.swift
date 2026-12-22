@@ -1054,9 +1054,11 @@ extension Shape {
                 phase(s), handed, nAnalytic
             ).map { Shape(handle: $0) }
         }
-        // Faceted fallback density (~14 sections/turn): enough for a usable cut, not so many that
-        // the long-thread boolean slows to a crawl.
-        let nScrew = min(220, max(20, Int((turns * 14).rounded())))
+        // Faceted fallback density (~20 sections/turn, capped so a long thread's boolean does not
+        // slow to a crawl). A ruled loft joins the sections by chords, which sag by
+        // `r (1 - cos(pi / n))` for `n` sections a turn, 2.5% of the radius at 14 and 8% at the 7.6
+        // a long thread gets from a cap of 220; the cutter shares what is left over (#3621).
+        let nScrew = min(300, max(20, Int((turns * 20).rounded())))
         // Smooth internal density (#219): the `ruled:false` loft self-intersects in a degenerate
         // band around ~14 sections/turn (axial step per section ≪ the groove's axial half-width, so
         // consecutive sections overlap many-deep and the BSpline pinches → a no-op boolean → faceted
@@ -1137,11 +1139,30 @@ extension Shape {
             }
             return nil
         }
+        // The faceted fallback. An external one is also checked for a covered groove: the volume
+        // gate cannot see a skin across the mouth, which leaves the volume right to 0.01%, so
+        // `threadGrooveMouthIsOpen` probes the mouth, and a denser cutter is tried once if it is not.
+        func facetedCut() -> Shape? {
+            for n in [nScrew, min(600, nScrew * 3 / 2)] {
+                guard let c = threadResult({ screwLoftCutter($0, ruled: true, nSections: n) })
+                else {
+                    return nil
+                }
+                if !isSoundCut(c)
+                    || Shape.threadGrooveMouthIsOpen(
+                        in: c, axisOrigin: axisOrigin, axisDirection: axis, spec: spec,
+                        length: length, starts: starts, apexSign: apexSign,
+                        helixRadius: helixRadius, nSections: n)
+                {
+                    return c
+                }
+            }
+            return nil
+        }
         let candidate =
             isSoundCut(analytic)
             ? analytic
-            : smoothInternalCut()
-                ?? threadResult { screwLoftCutter($0, ruled: true, nSections: nScrew) }
+            : smoothInternalCut() ?? facetedCut()
         guard let threaded = candidate, isSoundCut(threaded) else { return nil }
 
         switch runout {
@@ -1159,6 +1180,49 @@ extension Shape {
         }
     }
 
+    /// Whether the groove's mouth is open in an externally threaded `result`: a point just inside
+    /// the blank's surface, on the groove's axis half way between two sections of the faceted
+    /// cutter, is not material.
+    ///
+    /// A faceted cutter whose chords dip below the blank surface between sections leaves a skin
+    /// across the groove, and a skin removes the same volume as the groove it covers to 0.01%, so
+    /// the bounding box and volume checks pass it (#3621). Only `.inside` counts as a skin: a
+    /// point the classifier cannot place is not evidence of one. An internal thread has none to
+    /// find, its chords sagging into the bore, and answers true.
+    ///
+    /// - Parameters match the cut: the axis, the spec, the threaded `length`, the `starts`, the
+    ///   cutter's `helixRadius` and its `nSections`.
+    static func threadGrooveMouthIsOpen(
+        in result: Shape, axisOrigin: SIMD3<Double>, axisDirection: SIMD3<Double>,
+        spec: ThreadSpec, length: Double, starts: Int, apexSign: Double, helixRadius: Double,
+        nSections: Int
+    ) -> Bool {
+        let turns = length / spec.pitch
+        guard apexSign < 0, turns > 0, nSections > 0, starts >= 1,
+            let axis = normalizedVectorOrNil(axisDirection)
+        else { return true }
+        let radial0 = orthonormalRadial(axis: axis)
+        let tangential0 = normalizedVector(crossProduct(axis, radial0))
+        let handed: Double = spec.leftHanded ? -1 : 1
+        let taper = spec.taperRatio / 2
+        let inset = 0.1 * spec.cutDepth
+        for s in 0..<starts {
+            let phase = 2 * Double.pi * Double(s) / Double(starts)
+            for fraction in [0.3, 0.5, 0.7] {
+                // Half way between two section planes, where the chords sag furthest.
+                let f = ((fraction * Double(nSections)).rounded(.down) + 0.5) / Double(nSections)
+                let theta = handed * (phase + 2 * Double.pi * turns * f)
+                let z = spec.pitch * turns * f
+                let radius = helixRadius - taper * z - inset
+                let radial = cos(theta) * radial0 + sin(theta) * tangential0
+                if result.classifyPoint(axisOrigin + z * axis + radius * radial) == .inside {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
     /// Screw-motion cutter (the path for internal threads, non-cylinder targets, and any non-60°-V
     /// form): sweep the V-groove cross-section through a pure screw motion (rotate about the axis +
     /// translate along it) and loft the closely-spaced sections.
@@ -1174,7 +1238,7 @@ extension Shape {
     /// and a faceted trapezoidal approximation for asymmetric/rounded forms (buttress, knuckle) and
     /// custom profiles, the *external* smooth build reproduces those exactly; the cut path trades a
     /// little fidelity for a robust boolean.
-    fileprivate static func screwSweptThreadCutter(
+    static func screwSweptThreadCutter(
         axisOrigin: SIMD3<Double>, axis: SIMD3<Double>,
         radial0: SIMD3<Double>, tangential0: SIMD3<Double>,
         spec: ThreadSpec, turns: Double, apexSign: Double, helixRadius: Double,
@@ -1192,6 +1256,19 @@ extension Shape {
         // radius shrinks by taperRatio/2 per unit of axial length. Parallel forms: taper = 0.
         let taper = spec.taperRatio / 2
 
+        // A ruled loft joins the sections by straight chords, so a corner's helix of radius r
+        // becomes a polygon whose chords pass at `r cos(pi / n)` half way between two sections
+        // (`n` sections a turn): the groove 2.5% shallow at 14 a turn, 8% at 7.6, and an external
+        // mouth that fell short of the blank by more than `bleed` left a skin across the groove
+        // (#3621). The apex corners are scaled so the error is shared, `+d` at the section planes
+        // and `-d` at mid-chord with `d = (1 - c) / (1 + c)`, `c` the chord factor. An external
+        // mouth is scaled by `1 / c` instead, so its chords clear the blank at mid-chord too; an
+        // internal mouth is left alone, its chords sag into the bore, where scaling it up would
+        // lift it into the wall at the section planes and close the groove off from the bore.
+        let chord = ruled ? cos(Double.pi / max(3, Double(nSections) / turns)) : 1
+        let apexScale = 2 / (1 + chord)
+        let mouthScale = apexSign < 0 ? 1 / chord : 1
+
         var sections: [Wire] = []
         sections.reserveCapacity(nSections + 1)
         for i in 0...nSections {
@@ -1201,8 +1278,8 @@ extension Shape {
             let hr = helixRadius - taper * z
             // apexSign −1 (external): apex inward, mouth bleeds outward past the shaft surface.
             // apexSign +1 (internal): apex outward into the bore wall, mouth bleeds inward.
-            let rootR = hr - apexSign * bleed
-            let crestR = hr + apexSign * depth
+            let rootR = (hr - apexSign * bleed) * mouthScale
+            let crestR = (hr + apexSign * depth) * apexScale
             let radial = cos(theta) * radial0 + sin(theta) * tangential0
             let axisPt = axisOrigin + z * axis
             let p0 = axisPt + rootR * radial - outerHalf * axis  // mouth − (wide, at surface)

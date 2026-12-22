@@ -162,7 +162,12 @@ OCCT ships no "thread feature" primitive, so this package builds one two ways, t
    variants (see `screwSweptThreadCutter` below); a sound cut is verified geometrically (stays
    within the blank's optimal bounding box, removes some but not most of the volume) rather than by
    trusting `BRepCheck`, since a long faceted thread can trip a benign facet self-intersection while
-   still being dimensionally correct and STEP-exportable (#193).
+   still being dimensionally correct and STEP-exportable (#193). The faceted cutter is lofted at
+   about 20 sections a turn (at most 300) with its corners scaled so the chord sag is shared (plus
+   or minus `(1 - c) / (1 + c)` of the radius, `c = cos(pi / n)`, 0.6% at 20 a turn), and an
+   external faceted cut is also probed for a skin across the groove mouth, which leaves the volume
+   right to 0.01% and so passes the checks above: a denser cutter is tried once, and the cut
+   returns nil if the mouth is still covered (#3621).
 
 Both paths clock the thread from the same angular datum: the perpendicular to `axisDirection` that
 OCCT's own `gp_Ax2(gp_Pnt, gp_Dir)` picks as its Y direction, obtained from the module-wide
