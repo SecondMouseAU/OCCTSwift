@@ -36,7 +36,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   - `axisDirection`: unit vector along the shaft axis (normalised internally).
   - `spec`: thread form and dimensions.
   - `length`: threaded length in mm (default: `2 * spec.nominalDiameter`).
-  - `starts`: number of thread starts (1 for standard fasteners; >1 for lead screws). Multi-start forces the boolean cut path.
+  - `starts`: number of thread starts (1 for standard fasteners; >1 for lead screws). The lead is `starts * spec.pitch` and the starts sit `360 / starts` degrees apart about the axis; each start keeps the profile's own groove, so the volume removed per mm of length does not change with the number of starts.
   - `runout`: thread termination style at each end (see `RunoutStyle`).
   - `build`: construction path selector; `.auto` (default) and `.direct` use the smooth direct build for single-start coaxial cylinders. `.boolean` was **removed** as a case in v2.0.0, having been deprecated in #254; a legacy `"boolean"` JSON key still decodes, resolving to `.direct`. See `ThreadBuild`.
 - **Returns:** Threaded shape, or `nil` on sweep / boolean failure. Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
@@ -74,7 +74,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
   - `axisDirection`: unit vector along the bore, pointing into the solid material.
   - `spec`: thread specification.
   - `depth`: axial length of the threaded region in mm (default: `2 * spec.nominalDiameter`).
-  - `starts`: number of thread starts.
+  - `starts`: number of thread starts. The lead is `starts * spec.pitch`, the starts sit `360 / starts` degrees apart about the axis, and every start is checked to have been cut (#3622); a hole whose starts the boolean cannot all cut answers `nil`. Each groove keeps the profile's own width, so the volume removed per mm of depth is that of a single-start thread of the same pitch.
   - `runout`: thread termination style.
 - **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure.
 - **OCCT:** `OCCTShapeBuildThreadCutter` (analytic helicoid bridge, ISO-68/Unified only), `Shape.screwSweptThreadCutter` (fallback), `Shape.subtracting`.
@@ -162,7 +162,11 @@ OCCT ships no "thread feature" primitive, so this package builds one two ways, t
    variants (see `screwSweptThreadCutter` below); a sound cut is verified geometrically (stays
    within the blank's optimal bounding box, removes some but not most of the volume) rather than by
    trusting `BRepCheck`, since a long faceted thread can trip a benign facet self-intersection while
-   still being dimensionally correct and STEP-exportable (#193).
+   still being dimensionally correct and STEP-exportable (#193). A multi-start cut advances each
+   cutter's helix by `lead = starts * pitch` per turn and rotates its copies by `360 / starts`, and
+   the result is probed start by start (a point mid-groove on each helix must be void), since the
+   boolean can ignore one of several disjoint cutters and still report success; a candidate with a
+   missing start is rejected and the next cutter variant is tried (#3622).
 
 Both paths clock the thread from the same angular datum: the perpendicular to `axisDirection` that
 OCCT's own `gp_Ax2(gp_Pnt, gp_Dir)` picks as its Y direction, obtained from the module-wide

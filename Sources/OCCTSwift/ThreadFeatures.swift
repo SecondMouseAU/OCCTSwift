@@ -603,6 +603,9 @@ extension Shape {
     ///   - spec: Thread specification.
     ///   - depth: Axial length of the threaded region (nil → 2 * nominal diameter).
     ///   - starts: Number of thread starts (1 for standard fasteners; >1 for multi-start / lead screws).
+    ///     The lead is `starts * spec.pitch` and the starts are spaced `360 / starts` degrees apart
+    ///     about the axis, so the groove profile, and the volume removed per mm of depth, are those
+    ///     of a single-start thread of the same pitch; only the helix is steeper.
     ///   - runout: How the thread terminates at its ends.
     /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure.
     public func threadedHole(
@@ -1019,7 +1022,14 @@ extension Shape {
         helixRadius: Double
     ) -> Shape? {
         guard starts >= 1, length > 0 else { return nil }
-        let turns = length / spec.pitch
+        // An N-start thread advances `lead = N * pitch` per turn (the lead of a multi-start thread
+        // is the starts times the pitch, the same relation the direct rod build uses), and its N
+        // helices sit 2 pi / N apart about the axis. Each groove keeps the profile's own pitch for
+        // its WIDTH; only the helix, and so the turn count, follows the lead. Using `pitch` here
+        // built N single-start helices offset by pitch / N, which overlap into one wide groove
+        // (#3622).
+        let lead = Double(starts) * spec.pitch
+        let turns = length / lead
         guard turns > 0 else { return nil }
 
         guard let axis = normalizedVectorOrNil(axisDirection) else { return nil }
@@ -1049,7 +1059,7 @@ extension Shape {
             OCCTShapeBuildThreadCutter(
                 axisOrigin.x, axisOrigin.y, axisOrigin.z,
                 axis.x, axis.y, axis.z, radial0.x, radial0.y, radial0.z,
-                spec.pitch, turns, apexSign, helixRadius,
+                lead, turns, apexSign, helixRadius,
                 spec.cutDepth, outerHalf, apexHalf, bleed,
                 phase(s), handed, nAnalytic
             ).map { Shape(handle: $0) }
@@ -1068,7 +1078,7 @@ extension Shape {
             Shape.screwSweptThreadCutter(
                 axisOrigin: axisOrigin, axis: axis,
                 radial0: radial0, tangential0: tangential0,
-                spec: spec, turns: turns, apexSign: apexSign,
+                spec: spec, lead: lead, turns: turns, apexSign: apexSign,
                 helixRadius: helixRadius, phase: phase(s),
                 handed: handed, nSections: nSections, ruled: ruled)
         }
@@ -1085,7 +1095,34 @@ extension Shape {
                 guard let f = combined.union(c) else { return nil }
                 combined = f
             }
-            return self.subtracting(combined)
+            guard let result = self.subtracting(combined) else { return nil }
+            return (0..<starts).allSatisfy { startIsCut($0, in: result) } ? result : nil
+        }
+
+        // The boolean can ignore ONE of N disjoint cutters and still report success: the result is
+        // a thread with N - 1 grooves, and `isSoundCut` accepts it because the volume still drops
+        // (measured on Tr16x4, two starts: the removed volume was exactly one groove's worth, and
+        // `subtracting` that cutter alone left the volume unchanged; recutting it from the grooved
+        // blank, and nudging the cutter or the blank, did not help, #3622). So a multi-start
+        // thread is checked start by start: a point on that start's helix, half way down the
+        // groove, must be void in the result wherever the blank is solid. A candidate with a
+        // missing start is rejected, and the next one (smooth loft, then faceted loft) is tried.
+        // `.inside` is the only answer taken as proof of a missing groove; a classifier that
+        // cannot decide is not read as one.
+        func startIsCut(_ s: Int, in result: Shape) -> Bool {
+            guard starts > 1 else { return true }
+            let rMid = helixRadius + apexSign * spec.cutDepth / 2
+            for f in [0.35, 0.65] {
+                let theta = handed * (phase(s) + 2 * Double.pi * turns * f)
+                let z = lead * turns * f
+                let radius = rMid - spec.taperRatio / 2 * z
+                let probe =
+                    axisOrigin + z * axis
+                    + radius * (cos(theta) * radial0 + sin(theta) * tangential0)
+                guard self.classify(point: probe) == .inside else { continue }
+                if result.classify(point: probe) == .inside { return false }
+            }
+            return true
         }
 
         // A sound thread cut stays within the blank (a cut only removes material) and removes
@@ -1174,10 +1211,15 @@ extension Shape {
     /// and a faceted trapezoidal approximation for asymmetric/rounded forms (buttress, knuckle) and
     /// custom profiles, the *external* smooth build reproduces those exactly; the cut path trades a
     /// little fidelity for a robust boolean.
+    ///
+    /// `lead` is the axial advance per turn of the helix (`starts * pitch`); the groove's own width
+    /// still comes from `spec.pitch`. The two differ for a multi-start thread, where the N cutters
+    /// are this helix rotated by `phase = 2 pi s / N`, which is the same helix shifted by `s * pitch`
+    /// along the axis (#3622).
     fileprivate static func screwSweptThreadCutter(
         axisOrigin: SIMD3<Double>, axis: SIMD3<Double>,
         radial0: SIMD3<Double>, tangential0: SIMD3<Double>,
-        spec: ThreadSpec, turns: Double, apexSign: Double, helixRadius: Double,
+        spec: ThreadSpec, lead: Double, turns: Double, apexSign: Double, helixRadius: Double,
         phase: Double, handed: Double, nSections: Int, ruled: Bool
     ) -> Shape? {
         let depth = spec.cutDepth
@@ -1197,7 +1239,7 @@ extension Shape {
         for i in 0...nSections {
             let f = Double(i) / Double(nSections)
             let theta = handed * (phase + 2 * Double.pi * turns * f)
-            let z = pitch * turns * f
+            let z = lead * turns * f
             let hr = helixRadius - taper * z
             // apexSign −1 (external): apex inward, mouth bleeds outward past the shaft surface.
             // apexSign +1 (internal): apex outward into the bore wall, mouth bleeds inward.
