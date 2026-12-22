@@ -1299,6 +1299,11 @@ public var isValid: Bool { get }
   analyzer's own fault). OCCT's checker calls both invalid where it manages to answer at all, so the
   refusal agrees with the kernel rather than standing in for it. Every `Exporter` write method reaches
   this property first, so an export of either shape throws `ExportError.invalidShape`.
+- **Not checked:** area. A face bounded by two coincident edges (two arcs, or two lines run
+  opposite ways), and a face whose hole is two coincident arcs, pass `BRepCheck_Analyzer`, which
+  looks for coincident edges only between two lines run the same way.
+  `isSelfIntersecting(timeout:)` returns `true` for each of them and `isValidForBoolean` returns
+  `false`.
 - **Example:**
   ```swift
   guard let box = Shape.box(width: 10, height: 10, depth: 10),

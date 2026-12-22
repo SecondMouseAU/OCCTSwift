@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### An arc shorter than 1e-9 rad is no longer built as the whole circle (#3606)
+
+`Wire.arc(center:radius:startAngle:endAngle:normal:)`, `Wire.fromCurve2D`, `Shape.edgeFromCurve(_:)` and `Shape.edgeOnSurface(pcurve:surface:)` return `nil` for a circle or ellipse arc shorter than 1e-9 rad. OCCT reads parameters that close as a whole period, so all four built the whole curve. The documentation of the angle-based arc factories now says that an `endAngle` below `startAngle` gives the rest of the circle, not a clockwise arc, and that of `Shape.isValid` says that it does not refuse a face that encloses no area between coincident edges.
+
 ### Sketch profiles can be built from exact lines, arcs and circles, with holes (#3598)
 
 `Sketch.buildExactProfile(in:graph:)` returns a `SketchProfile`, an outer wire and its hole wires made of straight and circle edges, and `SketchProfile.face()` builds the planar face. Extruding that face gives cylindrical faces and the exact volume, where `buildProfile(in:graph:)` cuts every curve into chords and returns one polygon. Elements are joined where their ends meet, listed in any order and drawn either way, and an arc whose `endAngle` is below its `startAngle` stays the clockwise arc it names. An open or branching chain, loops that do not make one face, and elements with no size give `nil`. `buildProfile(in:graph:)` is unchanged.

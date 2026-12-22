@@ -202,13 +202,26 @@ public final class Wire: @unchecked Sendable {
     /// - Parameters:
     ///   - center: Center point of the arc
     ///   - radius: Radius of the arc
-    ///   - startAngle: Starting angle in radians (0 = positive X direction)
+    ///   - startAngle: Starting angle in radians
     ///   - endAngle: Ending angle in radians
     ///   - normal: Normal vector defining the arc plane (default: Z-up)
-    /// - Returns: A wire consisting of a single arc edge, or nil if creation fails
+    /// - Returns: A wire consisting of a single arc edge, or nil if `radius <= 0`, the angles are
+    ///   equal or differ by less than 1e-9 rad, or creation fails
     ///
-    /// The arc is created in a plane perpendicular to the normal vector.
-    /// Angles are measured from the X-axis direction rotated into the plane.
+    /// The arc is created in a plane perpendicular to the normal vector. Angle 0 is on the X axis
+    /// OCCT picks for that normal (`gp_Ax2`): +X for a normal of +Z, -X for -Z, and +Z for +X
+    /// or +Y.
+    ///
+    /// The arc always runs from `startAngle` to `endAngle` counter-clockwise about `normal`.
+    /// An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the rest of
+    /// the circle, so 90 degrees to 0 is 270 degrees long. For an arc in a chosen direction use
+    /// ``arc(start:midpoint:end:)``. A difference of more than a full turn is reduced to its
+    /// remainder, and whole turns give the full circle.
+    ///
+    /// ```swift
+    /// let long = Wire.arc(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
+    /// print(long.length ?? 0)  // 23.56: three quarters of the circle
+    /// ```
     ///
     /// ## Example: Quarter Circle for Track Curve
     ///
@@ -579,7 +592,8 @@ public final class Wire: @unchecked Sendable {
     ///   - origin: The 3D origin of the plane (where the 2D origin maps to).
     ///   - normal: The outward normal of the plane (default Z axis = XY plane).
     ///   - xAxis: The direction in 3D that the 2D X axis maps to (default X axis).
-    /// - Returns: A 3D wire on the given plane, or `nil` on failure.
+    /// - Returns: A 3D wire on the given plane, or `nil` on failure, including for an arc of a
+    ///   circle or ellipse shorter than 1e-9 rad, which OCCT would build as the whole curve.
     /// - Note: Resolves GitHub issue #39.
     ///
     /// ## Example: Arc on XY plane at Z=5

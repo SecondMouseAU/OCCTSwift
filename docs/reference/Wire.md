@@ -179,10 +179,12 @@ public static func arc(
 ) -> Wire?
 ```
 
-Angles are in radians, measured from the X direction rotated into the plane defined by `normal`. The arc sweeps from `startAngle` to `endAngle` in the direction implied by `normal` (right-hand rule).
+Angles are in radians. Angle 0 is on the X axis OCCT picks for `normal` (`gp_Ax2`): +X for a normal of +Z, -X for -Z, and +Z for +X or +Y. The arc always runs from `startAngle` to `endAngle` counter-clockwise about `normal` (right-hand rule).
+
+An `endAngle` below `startAngle` is therefore **not** a clockwise arc: it is the rest of the circle, so 90 degrees to 0 is 270 degrees long. For an arc in a chosen direction use `arc(start:midpoint:end:)`. A difference of more than a full turn is reduced to its remainder, and whole turns give the full circle.
 
 - **Parameters:** `center`, arc centre; `radius`, arc radius (must be > 0); `startAngle`/`endAngle`, angular bounds in radians; `normal`, plane normal (default Z-up).
-- **Returns:** Single-arc-edge wire, or `nil` if `radius ≤ 0` or angles are coincident.
+- **Returns:** Single-arc-edge wire, or `nil` if `radius ≤ 0`, or the angles are equal or differ by less than 1e-9 rad.
 - **OCCT:** `Geom_Circle` + `Geom_TrimmedCurve` + `BRepBuilderAPI_MakeEdge` + `BRepBuilderAPI_MakeWire`.
 - **Example:**
   ```swift
@@ -421,7 +423,7 @@ Lifts the exact parametric representation of a `Curve2D` into 3D space, preservi
   - `origin`: where the 2D origin maps in 3D.
   - `normal`: outward normal of the plane (default: Z axis = XY plane).
   - `xAxis`: 3D direction the 2D X axis maps to (default: X axis).
-- **Returns:** 3D wire on the specified plane, or `nil` on failure.
+- **Returns:** 3D wire on the specified plane, or `nil` on failure, including for an arc of a circle or ellipse shorter than 1e-9 rad, which OCCT would build as the whole curve.
 - **OCCT:** `BRepBuilderAPI_MakeEdge(Geom2d_Curve, Geom_Plane)` + `BRepLib::BuildCurves3d` + `BRepBuilderAPI_MakeWire`.
 - **Example:**
   ```swift
