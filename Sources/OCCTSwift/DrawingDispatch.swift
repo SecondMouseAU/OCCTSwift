@@ -205,10 +205,9 @@ internal func collectDrawing(
         drawing.hiddenEdges, layer: "HIDDEN",
         translate: translate, scale: scale,
         deflection: sink.deflection, into: sink)
-    collectProjectedEdges(
-        drawing.outlineEdges, layer: "OUTLINE",
-        translate: translate, scale: scale,
-        deflection: sink.deflection, into: sink)
+    // No `outlineEdges` pass: `visibleEdges` and `hiddenEdges` already hold the visible and
+    // hidden silhouettes, so staging that set too wrote each silhouette twice, and drew a
+    // hidden one continuous over its dashed copy. #3638.
     // Annotations/dimensions are comparatively low-volume and their dispatchers need to stay
     // format-agnostic (shared with `addDimension`'s single-value entry point), so they go
     // through the (now-cached) closure bundle.
@@ -235,7 +234,7 @@ internal func collectDrawing(
 /// in a drawing, #800 review).
 ///
 /// Shared by every `collectDrawing` call for the
-/// visible/hidden/outline edge passes — previously three (PDF/SVG/DXF) independently
+/// visible/hidden edge passes — previously three (PDF/SVG/DXF) independently
 /// hand-written copies of the identical loop. #795.
 private func collectProjectedEdges(
     _ compound: Shape?, layer: String,

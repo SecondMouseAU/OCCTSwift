@@ -127,20 +127,20 @@ public enum EdgeType: UInt32 {
 }
 ```
 
-- `.visible`: sharp and smooth edges not obscured by other geometry (`VCompound` + `Rg1LineVCompound`).
-- `.hidden`: edges behind other geometry (`HCompound` + `Rg1LineHCompound`).
-- `.outline`: silhouette / outline edges (`OutLineVCompound` / `OutLineHCompound`).
+- `.visible`: sharp, smooth and silhouette edges not obscured by other geometry (`VCompound` + `Rg1LineVCompound` + `OutLineVCompound`).
+- `.hidden`: sharp, smooth and silhouette edges behind other geometry (`HCompound` + `Rg1LineHCompound` + `OutLineHCompound`).
+- `.outline`: silhouette / outline edges only (`OutLineVCompound` / `OutLineHCompound`), a subset of the two sets above.
 - **OCCT:** `HLRBRep_HLRToShape` / `HLRBRep_PolyHLRToShape` compound accessors, selected via `OCCTEdgeType` in `OCCTDrawingGetEdges`.
 
 ---
 
 #### `Drawing.EdgeType.visible`
 
-Sharp and smooth edges not obscured by other geometry (`VCompound` + `Rg1LineVCompound`).
+Sharp, smooth and silhouette edges not obscured by other geometry (`VCompound` + `Rg1LineVCompound` + `OutLineVCompound`).
 
 #### `Drawing.EdgeType.hidden`
 
-Edges behind other geometry (`HCompound` + `Rg1LineHCompound`).
+Edges behind other geometry (`HCompound` + `Rg1LineHCompound` + `OutLineHCompound`).
 
 #### `Drawing.EdgeType.outline`
 
