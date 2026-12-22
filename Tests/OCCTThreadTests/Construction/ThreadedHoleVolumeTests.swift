@@ -68,30 +68,20 @@ struct ThreadedHoleVolumeTests {
     }
 
     @Test("An M10 left-handed hole (13 turns) reads the volume its triangulation encloses")
-    func leftHandedM10() {
-        guard let hole = tappedHole("M10", leftHanded: true) else {
-            Issue.record("no M10 hole")
-            return
-        }
+    func leftHandedM10() throws {
+        let hole = try #require(tappedHole("M10", leftHanded: true), "no M10 hole")
         expectBSplineThreadFaces(hole)
-        guard let volume = hole.volume, let triangulated = tessellatedVolume(hole) else {
-            Issue.record("no volume")
-            return
-        }
+        let volume = try #require(hole.volume, "the M10 hole has no volume")
+        let triangulated = try #require(tessellatedVolume(hole), "the M10 hole did not mesh")
         #expect(abs(volume - triangulated) / triangulated < 0.005)
     }
 
     @Test("An M30 hole (17 turns) reads the volume its triangulation encloses")
-    func rightHandedM30() {
-        guard let hole = tappedHole("M30", leftHanded: false) else {
-            Issue.record("no M30 hole")
-            return
-        }
+    func rightHandedM30() throws {
+        let hole = try #require(tappedHole("M30", leftHanded: false), "no M30 hole")
         expectBSplineThreadFaces(hole)
-        guard let volume = hole.volume, let triangulated = tessellatedVolume(hole) else {
-            Issue.record("no volume")
-            return
-        }
+        let volume = try #require(hole.volume, "the M30 hole has no volume")
+        let triangulated = try #require(tessellatedVolume(hole), "the M30 hole did not mesh")
         #expect(abs(volume - triangulated) / triangulated < 0.005)
     }
 }

@@ -64,7 +64,9 @@ struct Issue222Envelope {
         let v0 = try #require(rod.volume, "stock volume was nil")
         let v1 = try #require(t.volume, "threaded volume was nil")
         #expect(abs(v0 - 4523.89342) < 1e-4, "stock volume \(v0) is not the measured 4523.89342")
-        #expect(abs(v1 - 3772.20068) < 1e-4, "threaded volume \(v1) is not the measured 3772.20068")
+        // 3772.20068 before #3625: the default Gauss rule's value for the rod's BSpline thread faces.
+        // The span-aware integral reads 2.5e-6 below it.
+        #expect(abs(v1 - 3772.191306) < 1e-4, "threaded volume \(v1) is not the measured 3772.191306")
         #expect(v1 < v0, "no material removed, not a real thread")
     }
 

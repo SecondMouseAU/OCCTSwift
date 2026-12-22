@@ -848,7 +848,7 @@ int main(int argc, char** argv)
     survey(s, rest[0].c_str(), t, "tessellated 0.01/0.1");
     return 0;
   }
-  if (mode == "refpoints" || mode == "variants" || mode == "quick" || mode == "survey" || mode == "sections" || mode == "turns" || mode == "perface" || mode == "faces")
+  if (mode == "predicate" || mode == "refpoints" || mode == "variants" || mode == "quick" || mode == "survey" || mode == "sections" || mode == "turns" || mode == "perface" || mode == "faces")
   {
     const Case* c = rest.empty() ? nullptr : findCase(rest[0].c_str());
     if (!c)
@@ -856,7 +856,26 @@ int main(int argc, char** argv)
       std::printf("unknown case\n");
       return 2;
     }
-    if (mode == "refpoints")
+    if (mode == "predicate")
+    {
+      // What the clamped-face test costs next to the integral it guards: it runs once per call on
+      // every shape, and a second time per face on the shapes that take the new rule.
+      const Dims   d    = dimsOf(*c);
+      TopoDS_Shape hole = buildHole(*c, d, 0);
+      int          faces = 0;
+      for (TopExp_Explorer ex(hole, TopAbs_FACE); ex.More(); ex.Next())
+        ++faces;
+      const int    reps = 200;
+      const double t0   = now();
+      bool         any  = false;
+      for (int i = 0; i < reps; ++i)
+        for (TopExp_Explorer ex(hole, TopAbs_FACE); ex.More(); ex.Next()) // every face, no early exit
+          any = occtVolumeRuleIsClamped(TopoDS::Face(ex.Current())) || any;
+      const double per = (now() - t0) / reps;
+      std::printf("== predicate %s: %d faces, clamped face found %d, %.6f s to test every face once (%.1f us a face)\n",
+                  c->name, faces, (int)any, per, 1e6 * per / faces);
+    }
+    else if (mode == "refpoints")
     {
       const Dims d = dimsOf(*c);
       refPoints(buildHole(*c, d, 0), c->name);
