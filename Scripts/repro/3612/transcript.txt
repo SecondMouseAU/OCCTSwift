@@ -1,0 +1,87 @@
+=== 1. Which argument pair starts at startAngle, ends at endAngle, runs clockwise?
+Circle r=5, a=pi/2 (0,5), b=0 (5,0): clockwise quarter is length 7.853982, ccw is 23.561945
+Geom_Circle, startAngle=+1.5708 endAngle=+0.0000
+  (a, b, true)  default              first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+5.0000,-0.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+4.712389 start=(+5.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=cw
+  (b, a, false) swapped, STEP way    first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+5.0000,+0.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+1.570796 start=(+5.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=ccw
+Geom_Circle, startAngle=+0.0000 endAngle=+1.5708
+  (a, b, true)  default              first=+0.000000 last=+1.570796 start=(+5.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=ccw
+  (a, b, false) Sense=false only     first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+5.0000,+0.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+4.712389 start=(+5.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=cw
+  (b, a, true)  swapped only         first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+5.0000,-0.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=ccw
+Geom_Ellipse 10x5, startAngle=+0.0000 endAngle=+1.5708
+  (a, b, true)  default              first=+0.000000 last=+1.570796 start=(+10.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=ccw
+  (a, b, false) Sense=false only     first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+10.0000,+0.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+4.712389 start=(+10.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=cw
+  (b, a, true)  swapped only         first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+10.0000,-0.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=ccw
+Geom2d_Circle, startAngle=+1.5708 endAngle=+0.0000
+  (a, b, true)  default              first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+5.0000,-0.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+4.712389 start=(+5.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=cw
+  (b, a, false) swapped, STEP way    first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+5.0000,+0.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+1.570796 start=(+5.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=ccw
+Geom2d_Circle, startAngle=+0.0000 endAngle=+1.5708
+  (a, b, true)  default              first=+0.000000 last=+1.570796 start=(+5.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=ccw
+  (a, b, false) Sense=false only     first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+5.0000,+0.0000) mid=(+3.5355,+3.5355) len=7.853982 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+4.712389 start=(+5.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=cw
+  (b, a, true)  swapped only         first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+5.0000,-0.0000) mid=(-3.5355,-3.5355) len=23.561945 travel=ccw
+Geom2d_Ellipse 10x5, startAngle=+1.5708 endAngle=+0.0000
+  (a, b, true)  default              first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+10.0000,-0.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+4.712389 start=(+10.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=cw
+  (b, a, false) swapped, STEP way    first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+10.0000,+0.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+1.570796 start=(+10.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=ccw
+Geom2d_Ellipse 10x5, startAngle=+0.0000 endAngle=+1.5708
+  (a, b, true)  default              first=+0.000000 last=+1.570796 start=(+10.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=ccw
+  (a, b, false) Sense=false only     first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+10.0000,+0.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+4.712389 start=(+10.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=cw
+  (b, a, true)  swapped only         first=+1.570796 last=+6.283185 start=(+0.0000,+5.0000) end=(+10.0000,-0.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=ccw
+
+=== 2. Angles outside one period, and a whole turn (the swapped Sense=false form is the one tested)
+Geom_Circle, startAngle=+7.0000 endAngle=+0.5000
+  (a, b, true)  default              first=+0.716815 last=+6.783185 start=(+3.7695,+3.2849) end=(+4.3879,+2.3971) mid=(-4.1028,-2.8578) len=30.331853 travel=ccw
+  (a, b, false) Sense=false only     first=-0.500000 last=+5.566371 start=(+4.3879,+2.3971) end=(+3.7695,+3.2849) mid=(-4.1028,-2.8578) len=30.331853 travel=cw
+  (b, a, false) swapped, STEP way    first=+5.566371 last=+5.783185 start=(+3.7695,+3.2849) end=(+4.3879,+2.3971) mid=(+4.1028,+2.8578) len=1.084073 travel=cw
+  (b, a, true)  swapped only         first=+0.500000 last=+0.716815 start=(+4.3879,+2.3971) end=(+3.7695,+3.2849) mid=(+4.1028,+2.8578) len=1.084073 travel=ccw
+Geom_Circle, startAngle=-1.0000 endAngle=-2.0000
+  (a, b, true)  default              first=+5.283185 last=+10.566371 start=(+2.7015,-4.2074) end=(-2.0807,-4.5465) mid=(-0.3537,+4.9875) len=26.415927 travel=ccw
+  (a, b, false) Sense=false only     first=-4.283185 last=+1.000000 start=(-2.0807,-4.5465) end=(+2.7015,-4.2074) mid=(-0.3537,+4.9875) len=26.415927 travel=cw
+  (b, a, false) swapped, STEP way    first=+1.000000 last=+2.000000 start=(+2.7015,-4.2074) end=(-2.0807,-4.5465) mid=(+0.3537,-4.9875) len=5.000000 travel=cw
+  (b, a, true)  swapped only         first=+4.283185 last=+5.283185 start=(-2.0807,-4.5465) end=(+2.7015,-4.2074) mid=(+0.3537,-4.9875) len=5.000000 travel=ccw
+Geom_Circle, startAngle=+0.0000 endAngle=+6.2832
+  (a, b, true)  default              first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+Geom_Circle, startAngle=+6.2832 endAngle=+0.0000
+  (a, b, true)  default              first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+Geom_Circle, startAngle=+0.0000 endAngle=+12.5664
+  (a, b, true)  default              first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+  (a, b, false) Sense=false only     first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, false) swapped, STEP way    first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,+0.0000) mid=(-5.0000,-0.0000) len=31.415927 travel=cw
+  (b, a, true)  swapped only         first=+0.000000 last=+6.283185 start=(+5.0000,+0.0000) end=(+5.0000,-0.0000) mid=(-5.0000,+0.0000) len=31.415927 travel=ccw
+Geom_Circle, startAngle=+0.5000 endAngle=+7.7832
+  (a, b, true)  default              first=+0.500000 last=+1.500000 start=(+4.3879,+2.3971) end=(+0.3537,+4.9875) mid=(+2.7015,+4.2074) len=5.000000 travel=ccw
+  (a, b, false) Sense=false only     first=+4.783185 last=+5.783185 start=(+0.3537,+4.9875) end=(+4.3879,+2.3971) mid=(+2.7015,+4.2074) len=5.000000 travel=cw
+  (b, a, false) swapped, STEP way    first=-0.500000 last=+4.783185 start=(+4.3879,+2.3971) end=(+0.3537,+4.9875) mid=(-2.7015,-4.2074) len=26.415927 travel=cw
+  (b, a, true)  swapped only         first=+1.500000 last=+6.783185 start=(+0.3537,+4.9875) end=(+4.3879,+2.3971) mid=(-2.7015,-4.2074) len=26.415927 travel=ccw
+
+=== 3. Equal angles
+  equal angles, Sense=false: throws Geom_TrimmedCurve::U1 == U2
+
+=== 4. Sweeps below Precision::PConfusion (1e-9): the trimmed curve, and the edge BRepBuilderAPI_MakeEdge makes of it
+  r=1000 from 1 rad, clockwise (swapped, Sense=false): startAngle=1, endAngle=1-sweep
+  sweep 2e-09: last-first=2e-09 curveLen=2.00000017e-09 edgeDone=1 edgeLen=2.00000017e-06
+  sweep 9e-10: last-first=9e-10 curveLen=9.00000074e-10 edgeDone=1 edgeLen=6283.18531
+  sweep 5e-10: last-first=5e-10 curveLen=5.00000041e-10 edgeDone=1 edgeLen=6283.18531
+  sweep 1.01e-10: last-first=1.01e-10 curveLen=1.01000097e-10 edgeDone=1 edgeLen=6283.18531
+
+=== 5. The edge built from the clockwise curve: start and end vertex, length, orientation
+  edge first vertex (-0.0000,+5.0000) last vertex (+5.0000,+0.0000) len=7.853982 orientation=0
+
+=== 6. GC_MakeArcOfEllipse(elips, a, b, Sense), the call Curve3D.arcOfEllipse(counterclockwise:) makes
+  (el, 0, pi/2, true)                first=+0.000000 last=+1.570796 start=(+10.0000,+0.0000) end=(+0.0000,+5.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=ccw
+  (el, 0, pi/2, false)               first=+4.712389 last=+6.283185 start=(-0.0000,+5.0000) end=(+10.0000,+0.0000) mid=(+7.0711,+3.5355) len=12.110560 travel=cw
+  (el, pi/2, 0, false)               first=+0.000000 last=+4.712389 start=(+10.0000,+0.0000) end=(-0.0000,+5.0000) mid=(-7.0711,-3.5355) len=36.331681 travel=cw

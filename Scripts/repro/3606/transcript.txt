@@ -1,0 +1,16 @@
+# Output of run.sh with the bridge as it was before the fix, the build lines removed.
+--- 1. r=5, 90 deg to 0 (the clockwise quarter would be 7.853981633974)
+Wire.arc 23.561944901923447
+Curve2D.arcOfCircle 23.561944901923447
+--- 2. r=1000, from 1 rad: curve length, then the length of the edge built from it
+sweep 2e-09 curve 1.999999943436137e-06 fromCurve2D 1.999999943436137e-06 Wire.arc 1.999999943436137e-06 edgeFromCurve(ellipse) 1.8035153919844105e-06
+sweep 9e-10 curve 9.000000744663339e-07 fromCurve2D 6283.185308079586 Wire.arc 6283.185308079586 edgeFromCurve(ellipse) 5105.399773491197
+sweep 5e-10 curve 5.000000413701855e-07 fromCurve2D 6283.185307679586 Wire.arc 6283.185307679586 edgeFromCurve(ellipse) 5105.399773130495
+sweep 1.01e-10 curve 1.0100009717461944e-07 fromCurve2D 6283.185307280586 Wire.arc 6283.185307280586 edgeFromCurve(ellipse) 5105.399772770694
+sweep 5e-11 curve 5.000000413701855e-08 fromCurve2D 6283.185307229585 Wire.arc nil edgeFromCurve(ellipse) 5105.399772724703
+--- 3. faces enclosing no area between coincident edges
+two lines, opposite ways isValid true area 0.0 isSelfIntersecting true isValidForBoolean false
+two lines, same way isValid false area 0.0 isSelfIntersecting true isValidForBoolean false
+two arcs isValid true area 0.0 isSelfIntersecting true isValidForBoolean false
+two lines as a hole isValid false area 399.99999999999994 isSelfIntersecting true isValidForBoolean false
+two arcs as a hole isValid true area 399.99999999999994 isSelfIntersecting true isValidForBoolean false
