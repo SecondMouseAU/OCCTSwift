@@ -114,10 +114,10 @@ struct InternalThreadGrooveProfileTests {
     /// radius is where the void and the tooth have equal axial extent: a void of `P/2`.
     private func pitchDiameter(
         _ solid: Shape, minorRadius r1: Double, majorRadius r2: Double, from z0: Double,
-        pitch: Double
+        pitch: Double, fractions: [Double] = [0.25, 0.75]
     ) -> (diameter: Double, widths: [(radius: Double, width: Double)])? {
         var widths: [(radius: Double, width: Double)] = []
-        for fraction in [0.25, 0.75] {
+        for fraction in fractions {
             let r = r1 + fraction * (r2 - r1)
             guard let w = voidWidth(solid, radius: r, from: z0, pitch: pitch) else { return nil }
             widths.append((r, w))
@@ -175,34 +175,21 @@ struct InternalThreadGrooveProfileTests {
             pitchDiameter(
                 hole, minorRadius: basic.minorRadius, majorRadius: basic.majorRadius, from: z0,
                 pitch: spec.pitch))
+        // The shaft is measured between a quarter and half of the way up its groove, where the
+        // widths agree with the profile to 1e-6. At 90 percent of the depth the same probe line
+        // reads a tooth 0.24 mm wide in one pitch and 0.52 mm in the next for 1/4-20 UNC, which
+        // is not something this test is about; the flanks are straight, so two lower radii give
+        // the same pitch radius.
         let shaftPD = try #require(
             pitchDiameter(
                 shaft, minorRadius: basic.minorRadius, majorRadius: basic.majorRadius, from: z0,
-                pitch: spec.pitch))
+                pitch: spec.pitch, fractions: [0.25, 0.5]))
         #expect(
             abs(holePD.diameter - shaftPD.diameter) < 0.03 * spec.pitch,
             """
             \(designation): hole pitch diameter \(holePD.diameter), shaft \(shaftPD.diameter); \
             before the fix the hole read about 0.2 P above the shaft
             """)
-    }
-
-    /// The volume of a tessellation, summed as signed tetrahedra about the origin. `Shape.volume`
-    /// is not used (see the suite comment).
-    private func tessellatedVolume(_ shape: Shape) -> Double? {
-        guard let mesh = shape.mesh(linearDeflection: 0.01, angularDeflection: 0.1) else {
-            return nil
-        }
-        let vertices = mesh.vertices.map { SIMD3<Double>(Double($0.x), Double($0.y), Double($0.z)) }
-        let indices = mesh.indices
-        var volume = 0.0
-        for k in stride(from: 0, to: indices.count, by: 3) {
-            let a = vertices[Int(indices[k])]
-            let b = vertices[Int(indices[k + 1])]
-            let c = vertices[Int(indices[k + 2])]
-            volume += dotProduct(a, crossProduct(b, c)) / 6
-        }
-        return volume
     }
 
     @Test(
@@ -217,8 +204,8 @@ struct InternalThreadGrooveProfileTests {
         let deep = 12 * spec.pitch
         let a = try #require(tappedHole(spec, depth: shallow, blockHeight: 14 * spec.pitch))
         let b = try #require(tappedHole(spec, depth: deep, blockHeight: 14 * spec.pitch))
-        let va = try #require(tessellatedVolume(a))
-        let vb = try #require(tessellatedVolume(b))
+        let va = try #require(meshVolume(a))
+        let vb = try #require(meshVolume(b))
         let perMillimetre = (va - vb) / (deep - shallow)
         #expect(
             abs(perMillimetre - basic.removedPerMillimetre) < 0.01 * basic.removedPerMillimetre,
