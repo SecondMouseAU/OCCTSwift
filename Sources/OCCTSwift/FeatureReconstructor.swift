@@ -895,6 +895,22 @@ extension FeatureReconstructor {
     /// with `kind`-discriminated entries. The full schema mirrors the part_graph.py contract of a
     /// private repository; this is a starting surface for JSON-driven dispatch, to be extended
     /// as the schema stabilises.
+    ///
+    /// `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three
+    /// numbers, and each point of `profile_points_2d` needs two. Numbers past those are ignored.
+    ///
+    /// ```swift
+    /// let json = #"{"features": [{"id": "h", "kind": "hole", "axis_point": [0, 0], "#
+    ///     + #""axis_direction": [0, 0, 1], "diameter": 4}]}"#
+    /// do {
+    ///     _ = try FeatureReconstructor.buildJSON(Data(json.utf8))
+    /// } catch DecodingError.dataCorrupted(let context) {
+    ///     print(context.debugDescription)  // axis_point needs 3 numbers, got 2
+    /// }
+    /// ```
+    ///
+    /// - Throws: `DecodingError` if the envelope is malformed, a recognised kind is missing a
+    ///   required field, or a coordinate array is too short. One refused entry refuses the list.
     public static func buildJSON(
         _ data: Data,
         inputBody: Shape? = nil
@@ -963,6 +979,36 @@ private struct FeatureEntry: Decodable {
         case edgeSelector = "edges"
     }
 
+    /// The first three numbers of the array at `key`, which must hold at least that many.
+    private static func vector3(
+        in c: KeyedDecodingContainer<CodingKeys>, forKey key: CodingKeys
+    ) throws -> SIMD3<Double> {
+        let v = try c.decode([Double].self, forKey: key)
+        guard v.count >= 3 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: c,
+                debugDescription: "\(key.stringValue) needs 3 numbers, got \(v.count)")
+        }
+        return SIMD3(v[0], v[1], v[2])
+    }
+
+    /// The first two numbers of each point of `profile_points_2d`, which must hold at least that
+    /// many.
+    private static func profilePoints(
+        in c: KeyedDecodingContainer<CodingKeys>
+    ) throws -> [SIMD2<Double>] {
+        let key = CodingKeys.profilePoints2D
+        return try c.decode([[Double]].self, forKey: key).enumerated().map { index, point in
+            guard point.count >= 2 else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: key, in: c,
+                    debugDescription:
+                        "\(key.stringValue)[\(index)] needs 2 numbers, got \(point.count)")
+            }
+            return SIMD2(point[0], point[1])
+        }
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let kind = try c.decode(String.self, forKey: .kind)
@@ -970,40 +1016,36 @@ private struct FeatureEntry: Decodable {
 
         switch kind {
         case "revolve":
-            let pts = try c.decode([[Double]].self, forKey: .profilePoints2D).map {
-                SIMD2($0[0], $0[1])
-            }
-            let axisOrigin = try c.decode([Double].self, forKey: .axisOrigin)
-            let axisDir = try c.decode([Double].self, forKey: .axisDirection)
+            let pts = try Self.profilePoints(in: c)
+            let axisOrigin = try Self.vector3(in: c, forKey: .axisOrigin)
+            let axisDir = try Self.vector3(in: c, forKey: .axisDirection)
             let angle = try c.decodeIfPresent(Double.self, forKey: .angleDeg) ?? 360
             self.spec = .revolve(
                 .init(
                     profilePoints2D: pts,
-                    axisOrigin: SIMD3(axisOrigin[0], axisOrigin[1], axisOrigin[2]),
-                    axisDirection: SIMD3(axisDir[0], axisDir[1], axisDir[2]),
+                    axisOrigin: axisOrigin,
+                    axisDirection: axisDir,
                     angleDeg: angle, id: id))
         case "extrude":
-            let pts = try c.decode([[Double]].self, forKey: .profilePoints2D).map {
-                SIMD2($0[0], $0[1])
-            }
-            let origin = try c.decode([Double].self, forKey: .planeOrigin)
-            let normal = try c.decode([Double].self, forKey: .planeNormal)
+            let pts = try Self.profilePoints(in: c)
+            let origin = try Self.vector3(in: c, forKey: .planeOrigin)
+            let normal = try Self.vector3(in: c, forKey: .planeNormal)
             let length = try c.decode(Double.self, forKey: .length)
             self.spec = .extrude(
                 .init(
                     profilePoints2D: pts,
-                    planeOrigin: SIMD3(origin[0], origin[1], origin[2]),
-                    planeNormal: SIMD3(normal[0], normal[1], normal[2]),
+                    planeOrigin: origin,
+                    planeNormal: normal,
                     length: length, id: id))
         case "hole":
-            let axisPoint = try c.decode([Double].self, forKey: .axisPoint)
-            let axisDir = try c.decode([Double].self, forKey: .axisDirection)
+            let axisPoint = try Self.vector3(in: c, forKey: .axisPoint)
+            let axisDir = try Self.vector3(in: c, forKey: .axisDirection)
             let d = try c.decode(Double.self, forKey: .diameter)
             let depth = try c.decodeIfPresent(Double.self, forKey: .depth)
             self.spec = .hole(
                 .init(
-                    axisPoint: SIMD3(axisPoint[0], axisPoint[1], axisPoint[2]),
-                    axisDirection: SIMD3(axisDir[0], axisDir[1], axisDir[2]),
+                    axisPoint: axisPoint,
+                    axisDirection: axisDir,
                     diameter: d, depth: depth, id: id))
         case "thread":
             let holeRef = try c.decode(String.self, forKey: .holeRef)

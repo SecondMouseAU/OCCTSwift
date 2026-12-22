@@ -141,8 +141,8 @@ struct StressShapeDivideSurfacelessFaceGuardTests {
     func divideFaceRefuses() throws {
         // ShapeUpgrade_FaceDivide::Perform() with no ShapeUpgrade_ShapeDivide above it, so not even
         // the OCC_CATCH_SIGNALS at ShapeUpgrade_ShapeDivide.cxx:190 is on the stack: measured, this
-        // one dies either way, with SIGSEGV where no handler is installed and with OCCT's own
-        // "*** Abort *** an exception was raised, but no catch was found" plus exit(1) where one is.
+        // one dies either way, by SIGSEGV whether or not the bridge has installed OCCT's handlers
+        // (#3584; before that, OCCT's "no catch was found" plus exit(1) where it had).
         #expect(try Self.bareFaceFixture().divideFace() == nil)
         #expect(try Self.faceControl().divideFace() != nil)
     }
