@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### An arc shorter than 1e-9 rad is no longer built as the whole circle (#3606)
+
+`Wire.arc(center:radius:startAngle:endAngle:normal:)`, `Wire.fromCurve2D`, `Shape.edgeFromCurve(_:)` and `Shape.edgeOnSurface(pcurve:surface:)` return `nil` for a circle or ellipse arc shorter than 1e-9 rad. OCCT reads parameters that close as a whole period, so all four built the whole curve. The documentation of the angle-based arc factories now says that an `endAngle` below `startAngle` gives the rest of the circle, not a clockwise arc, and that of `Shape.isValid` says that it does not refuse a face that encloses no area between coincident edges.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
