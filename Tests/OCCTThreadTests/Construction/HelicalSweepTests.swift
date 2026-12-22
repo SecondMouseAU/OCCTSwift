@@ -82,10 +82,12 @@ struct Issue185HelicalSweepTests {
     @Test("helicalSweep still builds the worm it built before Wire.helix took leftHanded")
     func helicalSweepIsUnchanged() throws {
         let rib = try #require(wormRib())
-        // (clockwise, volume, min corner, max corner) of the swept solid.
+        // (clockwise, volume, min corner, max corner) of the swept solid. The first volume was
+        // 615.22606089575243 until `Shape.volume` began integrating a BSpline face of many knot
+        // spans to a checked error (#3625); the second did not move. The corners did not move.
         let expected: [(Bool, Double, SIMD3<Double>, SIMD3<Double>)] = [
             (
-                false, 615.22606089575243,
+                false, 615.2240852580667,
                 SIMD3(-6.0011167187929253, -6.798899465056305, -14.674600730828805),
                 SIMD3(6.4889337599644996, 6.7972217622298761, 2.8307964267949264)
             ),
