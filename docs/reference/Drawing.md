@@ -1245,7 +1245,13 @@ public static func render(_ angle: ProjectionAngle,
                           into writer: DrawingWriter)
 ```
 
-The symbol is approximately 30 × 15 mm. First-angle: truncated-cone view on the left, circle on the right. Third-angle: circle on the left, truncated-cone on the right.
+The outlines fill a 23 × 10 mm box. The truncated cone is 10 mm long with ends 5 mm and 10 mm
+across, and the end view is two concentric circles of the same two diameters, 3 mm from the cone.
+First-angle: cone on the left, circles on the right. Third-angle: circles on the left, cone on the
+right. The small end of the cone is on the left in both (ISO 5456-2:1996, figures 4 and 7).
+
+Three centre lines, on layer `"CENTER"`, extend 1 mm past the outlines: the cone's axis and the
+crossing pair on the circles.
 
 Three overloads, one per writer type, sharing one internal implementation (#1180) -- previously
 `DXFWriter`-only, so `Sheet.render(into:)` could emit the symbol onto a PDF/SVG sheet's DXF writer
@@ -1256,7 +1262,7 @@ same pattern and for the same reason as `Sheet.render(into: DrawingWriter)` abov
 - **Parameters:**
   - `angle`: `.first` (ISO) or `.third` (ANSI).
   - `origin`: bottom-left origin of the symbol bounding box in drawing coordinates.
-  - `writer`: the `DXFWriter`, `PDFWriter`, `SVGWriter`, or `DrawingWriter` to emit lines and circles into (layer `"TEXT"`).
+  - `writer`: the `DXFWriter`, `PDFWriter`, `SVGWriter`, or `DrawingWriter` to emit lines and circles into (outlines on layer `"TEXT"`, centre lines on `"CENTER"`).
 - **Note:** Pure-Swift; no OCCT bridge call. Called automatically by `Sheet.render(into:)`.
 - **Example:**
   ```swift
