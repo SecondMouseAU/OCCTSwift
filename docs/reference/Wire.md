@@ -974,7 +974,9 @@ Returns the discretised 3D points of an edge by its ordered traversal index.
 public func orderedEdgePoints(at index: Int, maxPoints: Int? = nil) -> [SIMD3<Double>]?
 ```
 
-When `maxPoints` is `nil`, allocates a buffer sized to all discretised points (no truncation). When provided, limits the returned array to `maxPoints` elements.
+When `maxPoints` is `nil`, allocates a buffer sized to all discretised points (no truncation). When provided, limits the returned array to the first `maxPoints` elements.
+
+The points run in the direction the wire traverses the edge, so one edge's last point is the next edge's first. For a reversed edge (see `Shape.wireEdgeOrientations(face:)`) that is against the parameter of the edge's curve. Reversed edges are ordinary: each face of a box has two.
 
 - **Parameters:** `index`, 0-based edge index; `maxPoints`, optional output capacity, honoured within `1...Sampling.maximumSampleCount` (10,000,000); outside that range the result is `nil` (#558).
 - **Returns:** Array of 3D points along the edge, or `nil` if the index is out of range or the edge is degenerate.

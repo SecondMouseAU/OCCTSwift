@@ -24,6 +24,28 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 `Sketch.buildExactProfile(in:graph:)` returns a `SketchProfile`, an outer wire and its hole wires made of straight and circle edges, and `SketchProfile.face()` builds the planar face. Extruding that face gives cylindrical faces and the exact volume, where `buildProfile(in:graph:)` cuts every curve into chords and returns one polygon. Elements are joined where their ends meet, listed in any order and drawn either way, and an arc whose `endAngle` is below its `startAngle` stays the clockwise arc it names. An open or branching chain, loops that do not make one face, and elements with no size give `nil`. `buildProfile(in:graph:)` is unchanged.
 
+### `FilletBuilder.simulate(contour:)` no longer crashes on a contour with no radius (#3590)
+
+`resetContour(_:)` leaves a contour with no radius, and `simulate(contour:)` on it ended the process with a segmentation fault. It now runs nothing on such a contour, so the surface counts and stripe status answer as they did before the call.
+
+### `FilletBuilder.build()` builds a contour that has a radius on only part of it (#3604)
+
+`build()` answered `nil` for a tangent chain given one radius, which is what adding one edge of the chain does, for a contour given its radius at a vertex, and for a cleared contour given a radius on one edge again. It now builds them. A contour with no radius, or with a constant radius that is not positive, is still answered `nil`.
+
+`setRadius(_:contour:edge:)` and `setRadius(_:contour:vertex:)` now return `false`, and change nothing, for an edge or a vertex the contour does not hold. They returned `true`, and the radius was written elsewhere on the contour, which could change the solid without any report.
+
+### `Wire.orderedEdgePoints(at:)` follows the wire through reversed edges (#3607)
+
+A reversed edge's points came back in the order of its curve, end to start, so chaining the edges' points did not trace the wire. They now run in the direction the wire traverses the edge. `Shape.face(from:boundary:)`, which projects these points when the boundary does not lie on the surface, no longer returns an invalid face for a boundary with reversed edges.
+
+### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
+
+A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
+
+### A crash outside OCCT ends the process by its signal, and SIGINT, SIGHUP and SIGQUIT keep the host's action (#3584)
+
+After a call that installs OCCT's signal handlers (booleans, meshing, sweeps, volume and a few others), a SIGSEGV, SIGBUS, SIGILL, SIGFPE or SIGSYS anywhere in the process, including in code that has nothing to do with OCCT, printed "an exception was raised, but no catch was found" and left through `exit(1)`: no crash report was written, and static destructors ran under live threads. Such a signal now goes to the action the process had before, so the process ends by the signal, the system writes its report, and a crash handler installed before the first such call receives it. A fault inside one of OCCT's own guarded blocks still becomes an OCCT exception. A process that relied on exit status 1 for such a crash now sees the signal (139 for SIGSEGV in a shell). The same call also took SIGINT, SIGHUP and SIGQUIT: Ctrl-C no longer ended the process, and SIGHUP and SIGQUIT ended it with exit status 1. The action the process had for each before the call is now put back, so a bridge call does not change what the host does with them: the default action ends the process by the signal (130, 129 and 131 in a shell), a handler the host installed runs, and `SIG_IGN` stays ignored.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
