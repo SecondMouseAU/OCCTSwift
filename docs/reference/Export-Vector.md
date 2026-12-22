@@ -165,6 +165,12 @@ Per-layer ISO 128-20 stroke weights: 0.5 mm (VISIBLE, OUTLINE, BORDER, TITLE), 0
 dash patterns automatically. A layer of any other name (`SECTION`, or your own) is drawn too, at
 0.25 mm, solid, after the layers listed here.
 
+Text is shown in Helvetica with `/WinAnsiEncoding`, one byte to a character (ISO 32000-1 Annex D).
+The drafting characters WinAnsi lacks that this library writes are drawn by a Type 3 font defined
+in the file, with a `/ToUnicode` map so they extract as themselves: `⌀`, the `GDTSymbol.glyph`
+characters `⌒ ⌓ ⊥ ∥ ∠ ⌖ ⊙ ◎ ↗`, and `Ⓜ Ⓛ`. Any other character outside WinAnsi makes
+`write(to:)` throw `PDFError.writeFailed`, naming its code point, and no file is written.
+
 ```swift
 public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink
 ```

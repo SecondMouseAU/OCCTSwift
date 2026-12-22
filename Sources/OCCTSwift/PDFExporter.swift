@@ -4,7 +4,8 @@ import OCCTPlatform
 //
 // Pure-Swift PDF writer — no UIKit / AppKit / Core Graphics dependency. Produces
 // a flat, single-page PDF 1.4 file with exploded LINE + cubic-Bézier curve
-// geometry plus Helvetica text. Suitable for humans (print, review) where DXF
+// geometry plus Helvetica text, with a small symbol font of its own for the drafting
+// characters Helvetica lacks (see PDFTextEncoding.swift). Suitable for humans (print, review) where DXF
 // serves engineering-tool exchange.
 //
 // Coordinate model:
@@ -171,6 +172,20 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     // MARK: - PDF 1.4 serialization
 
+    /// Write the staged entities as a one page PDF 1.4 file.
+    ///
+    /// Text is shown in Helvetica with `WinAnsiEncoding`. The diameter sign, the ISO 1101 symbols
+    /// that `GDTSymbol.glyph` returns and the circled M and L are drawn by a font the file defines.
+    ///
+    /// - Parameter url: where to write the file.
+    /// - Throws: `PDFError.writeFailed` when a text holds a character neither font can show (no
+    ///   file is written), or when the file cannot be written.
+    ///
+    /// ```swift
+    /// let writer = PDFWriter()
+    /// writer.addText("\u{2300}10 \u{00D7} 45\u{00B0}", at: SIMD2(20, 40))
+    /// try writer.write(to: URL(fileURLWithPath: NSTemporaryDirectory() + "label.pdf"))
+    /// ```
     public func write(to url: URL) throws {
         // Assemble objects as Data, tracking byte offsets for the xref table.
         var body = Data()
@@ -183,6 +198,11 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         appendAscii("%PDF-1.4\n")
         body.append(contentsOf: [0x25, 0xE2, 0xE3, 0xCF, 0xD3])
         newline()
+
+        // Built first: it says whether the symbol font is needed, and it refuses text that
+        // cannot be shown before anything is written.
+        let (content, usesSymbols) = try buildContentStream()
+        let symbolFont = usesSymbols ? " /F2 6 0 R" : ""
 
         func addObject(_ objectId: Int, body objectBody: String) {
             offsets.append(body.count)
@@ -197,11 +217,10 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
                 << /Type /Page /Parent 2 0 R \
                 /MediaBox [0 0 \(formatMM(pageSize.x)) \(formatMM(pageSize.y))] \
                 /Contents 4 0 R \
-                /Resources << /Font << /F1 5 0 R >> >> >>
+                /Resources << /Font << /F1 5 0 R\(symbolFont) >> >> >>
                 """.replacingLiteral("\n", with: ""))
 
         // Object 4: content stream.
-        let content = buildContentStream()
         let contentData = content.data(using: .utf8) ?? Data()
         offsets.append(body.count)
         appendAscii("4 0 obj\n<< /Length \(contentData.count) >>\nstream\n")
@@ -212,6 +231,11 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
             5,
             body:
                 "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+        if usesSymbols {
+            for (i, object) in PDFTextEncoding.symbolFontObjects(firstObject: 6).enumerated() {
+                addObject(6 + i, body: object)
+            }
+        }
 
         // xref table.
         let xrefOffset = body.count
@@ -232,8 +256,9 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     /// Build the content stream — this is the PDF painting program that
     /// renders all staged entities in layer order.
-    private func buildContentStream() -> String {
+    private func buildContentStream() throws -> (content: String, usesSymbols: Bool) {
         var s = ""
+        var usesSymbols = false
         // CTM: map mm → pts so all geometry/line widths/text heights stay in mm.
         let mmToPt = 72.0 / 25.4
         s += "q\n"
@@ -251,17 +276,18 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         for layer in DrawingEntityBuffer.styledLayers {
             // TEXT is painted after the other layers' geometry, so its strokes and its text
             // go out together.
-            let text = layer == "TEXT" ? emitLayerText(layer: layer) : ""
+            let text = layer == "TEXT" ? try emitLayerText(layer: layer, &usesSymbols) : ""
             paint(layer, emitLayerGeometry(layer: layer) + text)
         }
         for layer in DrawingEntityBuffer.styledLayers where layer != "TEXT" {
-            paint(layer, emitLayerText(layer: layer))
+            paint(layer, try emitLayerText(layer: layer, &usesSymbols))
         }
         for layer in entityBuffer.unstyledLayers {
-            paint(layer, emitLayerGeometry(layer: layer) + emitLayerText(layer: layer))
+            let text = try emitLayerText(layer: layer, &usesSymbols)
+            paint(layer, emitLayerGeometry(layer: layer) + text)
         }
         s += "Q\n"
-        return s
+        return (s, usesSymbols)
     }
 
     private static func stylePreamble(for layer: String) -> String {
@@ -303,17 +329,25 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
     }
 
     /// Text emission is separate because text uses the BT/ET operators.
-    private func emitLayerText(layer: String) -> String {
+    private func emitLayerText(layer: String, _ usesSymbols: inout Bool) throws -> String {
         var s = ""
         for t in entityBuffer.texts where t.layer == layer {
             let rad = t.rotationDeg * .pi / 180
             let cosR = cos(rad)
             let sinR = sin(rad)
-            let pdfString = PDFWriter.escapeString(t.text)
-            s += "BT\n/F1 \(formatMM(t.height)) Tf\n"
+            let runs = try PDFTextEncoding.runs(for: t.text)
+            func font(_ run: PDFTextRun) -> String {
+                "/F\(run.isSymbol ? 2 : 1) \(formatMM(t.height)) Tf\n"
+            }
+            if runs.contains(where: \.isSymbol) { usesSymbols = true }
+            s += "BT\n" + font(runs[0])
             s +=
                 "\(formatMM(cosR)) \(formatMM(sinR)) \(formatMM(-sinR)) \(formatMM(cosR)) \(formatMM(t.position.x)) \(formatMM(t.position.y)) Tm\n"
-            s += "(\(pdfString)) Tj\nET\n"
+            // `Tj` advances the text position by what it showed, so later runs follow on.
+            for (i, run) in runs.enumerated() {
+                s += (i == 0 ? "" : font(run)) + "\(run.literal) Tj\n"
+            }
+            s += "ET\n"
         }
         return s
     }
@@ -321,7 +355,7 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
     // MARK: - PDF path builders
 
     /// Four cubic Bézier segments approximating a full circle.
-    private static func circlePath(centre: SIMD2<Double>, radius: Double) -> String {
+    static func circlePath(centre: SIMD2<Double>, radius: Double) -> String {
         let k = 0.5522847498 * radius
         let cx = centre.x
         let cy = centre.y
@@ -340,7 +374,7 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     /// Arc from startDeg to endDeg, split into cubic-Bézier chunks of at
     /// most 90° each.
-    private static func arcPath(
+    static func arcPath(
         centre: SIMD2<Double>, radius: Double,
         startDeg: Double, endDeg: Double
     ) -> String {
@@ -374,22 +408,5 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         }
         s += "S\n"
         return s
-    }
-
-    private static func escapeString(_ s: String) -> String {
-        var out = ""
-        out.reserveCapacity(s.count)
-        for c in s {
-            switch c {
-            case "(", ")", "\\":
-                out.append("\\")
-                out.append(c)
-            case "\n": out.append("\\n")
-            case "\r": out.append("\\r")
-            case "\t": out.append("\\t")
-            default: out.append(c)
-            }
-        }
-        return out
     }
 }
