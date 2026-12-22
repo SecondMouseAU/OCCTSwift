@@ -976,12 +976,16 @@ public final class Shape: @unchecked Sendable {
 
     /// Chamfer specific edges with two different distances (asymmetric).
     ///
-    /// Each entry specifies an edge, a reference face adjacent to that edge,
-    /// and two distances. `dist1` is measured on the reference face side,
-    /// `dist2` on the opposite side.
+    /// Each entry specifies an edge, a reference face, and two distances. `dist1` is measured on
+    /// the side of the reference face, `dist2` on the opposite side. The face is one of the edge's
+    /// two faces, or a face beside another edge of the chain of tangent edges the chamfer runs
+    /// along.
     ///
     /// - Parameter edges: Array of (edgeIndex, faceIndex, dist1, dist2) tuples
-    /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid (#3200)
+    /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid
+    ///   (#3200), a face on neither side of the chain or on both (#3608), an entry whose edge OCCT
+    ///   makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain
+    ///   that ask for different chamfers, the second of which OCCT would ignore.
     public func chamferedTwoDistances(
         _ edges: [(edgeIndex: Int, faceIndex: Int, dist1: Double, dist2: Double)]
     ) -> Shape? {
@@ -996,12 +1000,16 @@ public final class Shape: @unchecked Sendable {
 
     /// Chamfer specific edges with distance + angle.
     ///
-    /// Each entry specifies an edge, a reference face adjacent to that edge,
-    /// a distance measured on the reference face, and a chamfer angle in degrees
-    /// (must be between 0 and 90, exclusive).
+    /// Each entry specifies an edge, a reference face, a distance measured on the side of that
+    /// face, and a chamfer angle in degrees (must be between 0 and 90, exclusive). The face is one
+    /// of the edge's two faces, or a face beside another edge of the chain of tangent edges the
+    /// chamfer runs along.
     ///
     /// - Parameter edges: Array of (edgeIndex, faceIndex, distance, angleDegrees) tuples
-    /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid (#3200)
+    /// - Returns: Chamfered shape, or nil on failure, including a result `BRepCheck` reports invalid
+    ///   (#3200), a face on neither side of the chain or on both (#3608), an entry whose edge OCCT
+    ///   makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain
+    ///   that ask for different chamfers.
     public func chamferedDistAngle(
         _ edges: [(edgeIndex: Int, faceIndex: Int, distance: Double, angleDegrees: Double)]
     ) -> Shape? {
@@ -1216,6 +1224,12 @@ public final class Shape: @unchecked Sendable {
     ///   `isValid == true` never implies "this is a solid" or "this does not overlap itself"; use
     ///   ``isValidSolid`` for the former and ``isSelfIntersecting(timeout:)`` for the latter
     ///   (#702).
+    ///
+    /// - Note: Nor does it measure area. A face bounded by two coincident edges (two arcs, or two
+    ///   lines run opposite ways), and a face whose hole is two coincident arcs, pass
+    ///   `BRepCheck_Analyzer`, which looks for coincident edges only between two lines run the
+    ///   same way. ``isSelfIntersecting(timeout:)`` returns `true` for each of them and
+    ///   ``isValidForBoolean`` returns `false`.
     ///
     /// ```swift
     /// // A box missing one face, wrapped as a "solid" with no fixing, then healed: the open

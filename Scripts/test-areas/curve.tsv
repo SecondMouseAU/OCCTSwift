@@ -101,6 +101,7 @@ Tests/OCCTCurveTests/Issue506ArcLengthBridgeContractTests.swift	Tests/OCCTCurveT
 Tests/OCCTCurveTests/Issue539NearestPointOnCurveTests.swift	Tests/OCCTCurveTests/Projection/NearestPointOnCurveTests.swift	Projection	-	the nearest point is on the curve, not on its basis
 Tests/OCCTCurveTests/Issue548NonFiniteLengthBoundTests.swift	Tests/OCCTCurveTests/ArcLength/NonFiniteLengthBoundTests.swift	ArcLength	-	NaN and infinite arc-length bounds report failure
 Tests/OCCTCurveTests/Issue554Conic3dDegenerateTests.swift	Tests/OCCTCurveTests/Conics/Conic3dDegenerateTests.swift	Conics	-	3D ellipse, hyperbola and parabola arcs with degenerate dimensions
+Tests/OCCTCurveTests/Conics/SliverArcTests.swift	Tests/OCCTCurveTests/Conics/SliverArcTests.swift	Conics	-	arcs with a sweep too small for OCCT to trim are refused, not read as a full circle
 Tests/OCCTCurveTests/Issue558SamplingCountBoundsTests.swift	Tests/OCCTCurveTests/Sampling/SamplingCountBoundsTests.swift	Sampling	-	every sampling entry point bounds the count a caller supplies
 Tests/OCCTCurveTests/Issue600OutOfDomainRangeTests.swift	Tests/OCCTCurveTests/ArcLength/OutOfDomainRangeTests.swift	ArcLength	-	an out-of-domain range measures the curve, not its extrapolation
 Tests/OCCTCurveTests/Issue603SingleSpanQuadratureTests.swift	Tests/OCCTCurveTests/ArcLength/ArcLengthQuadratureTests.swift	ArcLength	-	arc length of ellipse, parabola and hyperbola over wide ranges
@@ -127,3 +128,4 @@ Tests/OCCTCurveTests/SurfToAnaSurfTests.swift	Tests/OCCTSurfaceTests/Conversion/
 Tests/OCCTCurveTests/TopTransCurveTransitionTests.swift	Tests/OCCTCurveTests/Curve3DCore/TopTransCurveTransitionTests.swift	Curve3DCore	-	TopTrans_CurveTransition via Shape.curveTransition (weak fit)
 Tests/OCCTCurveTests/UniformAbscissaTests.swift	Tests/OCCTCurveTests/Sampling/UniformAbscissaTests.swift	Sampling	-	GCPnts_UniformAbscissa
 Tests/OCCTCurveTests/WireEdgePolylineTests.swift	Tests/OCCTCurveTests/Sampling/WireEdgePolylineTests.swift	Sampling	-	Wire.edgePolyline returns the points of each edge (weak fit)
+Tests/OCCTCurveTests/Conics/ArcClockwiseTests.swift	Tests/OCCTCurveTests/Conics/ArcClockwiseTests.swift	Conics	-	the clockwise option on Wire.arc, Curve2D.arcOfCircle and arcOfEllipse: same ends, other way round

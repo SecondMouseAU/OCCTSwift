@@ -1,0 +1,13 @@
+rounded box: volume 965.6637
+tangent edge: 2 faces in the edge-face map
+only the tangent edge:
+  Add(1,2,e,f)                                 Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  AddDA(1,30,e,f)                              Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  Add(1,e)                                     Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+a good edge on its own, then the same with the tangent edge added too:
+  Add(1,2,good,f)                              Contour(e)=0 NbContours=1 Build done, volume 931.1917, valid 1
+  Add(1,2,good,f); Add(1,2,tangent,f)          Contour(e)=0 NbContours=1 Build done, volume 931.1917, valid 1
+  AddDA(1,30,good,f); AddDA(1,30,tangent,f)    Contour(e)=0 NbContours=1 Build done, volume 955.7125, valid 1
+an edge of another box:
+  Add(1,e)                                     Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  Add(1,e) on the rim; Add(1,foreign)          Contour(e)=0 NbContours=1 Build done, volume 948.4277, valid 1

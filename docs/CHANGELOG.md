@@ -20,6 +20,34 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A chamfer measures from the face you name, or refuses it, and an add that did nothing is refused (#3608, #3614, #3615)
+
+`ChamferBuilder.addEdge(_:face:...)`, `Shape.chamferedTwoDistances(_:)` and `Shape.chamferedDistAngle(_:)` silently measured the first distance from the edge's first face when given any other face, which on a chain of tangent edges could be the opposite side. A face beside another edge of the chain is now measured from, and a face on neither side is refused (`false` or `nil`), as is a second add on the same edge that asks for something else. `ChamferBuilder.setDistances` no longer exchanges the two distances after an add that named the edge's other face, or on an open chain. `ChamferBuilder.setDistAngle` answers `false` for a face on the other side of the contour, which OCCT accepts and then ignores. `ChamferBuilder.addEdge` (all three forms), `Shape.chamferedTwoDistances(_:)` and `Shape.chamferedDistAngle(_:)` also refuse an edge OCCT makes no contour of, one between tangent faces or one the shape does not hold, which they used to report as added while the edge stayed sharp (#3614). `ChamferBuilder.addEdge(_:distance:)` answers `true` for an edge already in a contour only when the contour already measures that distance on both sides, where OCCT dropped the second request and the bridge answered `true` (#3615). Input that used to return a shape can now be refused; pass a face of the edge.
+
+### `clockwise:` option on `Wire.arc`, `Curve2D.arcOfCircle` and `Curve2D.arcOfEllipse` ([#3612](https://github.com/SecondMouseAU/OCCTSwift/issues/3612))
+
+The angle-based arc factories always ran counter-clockwise from `startAngle` to `endAngle`, so an `endAngle` below `startAngle` was the rest of the circle and there was no way to ask for the clockwise arc between the same two angles. They now take `clockwise: Bool = false`. With it set the arc still starts at `startAngle` and ends at `endAngle` and runs the other way round: `Wire.arc(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0, clockwise: true)` is the 7.85-long quarter, where the default is the 23.56-long three quarters. The default is unchanged, so no existing call changes, and the sliver refusal from #3606 (a sweep under 1e-9 rad returns `nil`) holds in both senses.
+
+The option is OCCT's own: `Geom_TrimmedCurve` with `Sense = false` and the two angles swapped, which is how OCCT's STEP reader builds a trimmed curve whose `sense_agreement` is false. `Sense = false` alone would run the counter-clockwise arc's points from `endAngle` back to `startAngle`, which is what `Curve3D.arcOfEllipse(counterclockwise: false)` does and still does: that option is unchanged and its documentation now says so. The `Sketch` arc takes its direction from the sign of `endAngle - startAngle`; `clockwise: true` with 90 degrees to 0 is the arc a sketch makes of the same two angles.
+
+### An arc shorter than 1e-9 rad is no longer built as the whole circle (#3606)
+
+`Wire.arc(center:radius:startAngle:endAngle:normal:)`, `Wire.fromCurve2D`, `Shape.edgeFromCurve(_:)` and `Shape.edgeOnSurface(pcurve:surface:)` return `nil` for a circle or ellipse arc shorter than 1e-9 rad. OCCT reads parameters that close as a whole period, so all four built the whole curve. The documentation of the angle-based arc factories now says that an `endAngle` below `startAngle` gives the rest of the circle, not a clockwise arc, and that of `Shape.isValid` says that it does not refuse a face that encloses no area between coincident edges.
+
+### Sketch profiles can be built from exact lines, arcs and circles, with holes (#3598)
+
+`Sketch.buildExactProfile(in:graph:)` returns a `SketchProfile`, an outer wire and its hole wires made of straight and circle edges, and `SketchProfile.face()` builds the planar face. Extruding that face gives cylindrical faces and the exact volume, where `buildProfile(in:graph:)` cuts every curve into chords and returns one polygon. Elements are joined where their ends meet, listed in any order and drawn either way, and an arc whose `endAngle` is below its `startAngle` stays the clockwise arc it names. An open or branching chain, loops that do not make one face, and elements with no size give `nil`. `buildProfile(in:graph:)` is unchanged.
+
+### `FilletBuilder.simulate(contour:)` no longer crashes on a contour with no radius (#3590)
+
+`resetContour(_:)` leaves a contour with no radius, and `simulate(contour:)` on it ended the process with a segmentation fault. It now runs nothing on such a contour, so the surface counts and stripe status answer as they did before the call.
+
+### `FilletBuilder.build()` builds a contour that has a radius on only part of it (#3604)
+
+`build()` answered `nil` for a tangent chain given one radius, which is what adding one edge of the chain does, for a contour given its radius at a vertex, and for a cleared contour given a radius on one edge again. It now builds them. A contour with no radius, or with a constant radius that is not positive, is still answered `nil`.
+
+`setRadius(_:contour:edge:)` and `setRadius(_:contour:vertex:)` now return `false`, and change nothing, for an edge or a vertex the contour does not hold. They returned `true`, and the radius was written elsewhere on the contour, which could change the solid without any report.
+
 ### `Wire.orderedEdgePoints(at:)` follows the wire through reversed edges (#3607)
 
 A reversed edge's points came back in the order of its curve, end to start, so chaining the edges' points did not trace the wire. They now run in the direction the wire traverses the edge. `Shape.face(from:boundary:)`, which projects these points when the boundary does not lie on the surface, no longer returns an invalid face for a boundary with reversed edges.

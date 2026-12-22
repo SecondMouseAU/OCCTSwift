@@ -4,6 +4,7 @@ Tests/OCCTMiscTests/Issue2972DiagonalSteppedSeamTests.swift	Tests/OCCTMiscTests/
 Tests/OCCTMiscTests/Issue3019ConvexBendOnSplitFlangeTests.swift	Tests/OCCTMiscTests/SheetMetal/ConvexBendOnSplitFlangeTests.swift	SheetMetal	-	convex bend on a flange another bend split
 Tests/OCCTMiscTests/Issue3045SteppedConcaveBendTests.swift	Tests/OCCTMiscTests/SheetMetal/SteppedConcaveBendTests.swift	SheetMetal	-	stepped concave bend validity and volume
 Tests/OCCTMiscTests/Issue972LiftingTests.swift	Tests/OCCTMiscTests/Sketch/SketchLiftingTests.swift	Sketch	-	Placement.lift 2D-to-3D lifting shared by Sketch and Flange
+Tests/OCCTMiscTests/Sketch/SketchExactProfileTests.swift	Tests/OCCTMiscTests/Sketch/SketchExactProfileTests.swift	Sketch	-	exact line, arc and circle profiles with holes
 Tests/OCCTMiscTests/ConstructionContextConcurrencyTests.swift	Tests/OCCTMiscTests/ConstructionContext/ConstructionContextConcurrencyTests.swift	ConstructionContext	-	ConstructionContext cross-store atomicity and lazy-init race
 Tests/OCCTMiscTests/BridgeExceptionDiagnosticsTests.swift	Tests/OCCTMiscTests/Bridge/BridgeExceptionDiagnosticsTests.swift	Bridge	-	bridge exception capture reaching Swift with the OCCT type name and message
 Tests/OCCTMiscTests/Issue1009Matrix12GroupedTests.swift	Tests/OCCTMiscTests/Bridge/Matrix12GroupedReaderTests.swift	Bridge	-	one grouped 12-double matrix reader shared by Shape, Curve3D and Document call sites

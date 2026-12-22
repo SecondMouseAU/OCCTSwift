@@ -1,0 +1,135 @@
+box: edge 0 lies between faces()[0] (x=0, first in the edge-face map) and faces()[2] (y=0)
+ faces()[0] x=0 (on the edge)
+  Add(1,2,e,f)                             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  AddDA(1,30,e,f)                          d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDists(1,2,1,f)             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  Add(.5,e); SetDistAngle(1,30,1,f)        d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDist(1.5,1,f)              d(x=0)=1.5000 d(y=0)=1.5000 volume 988.7500 valid 1 first [x=0,]
+ faces()[1] x=10 (NOT on the edge)
+  Add(1,2,e,f)                             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  AddDA(1,30,e,f)                          d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDists(1,2,1,f)             call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(1,30,1,f)        call threw: the face is not common to any edges of the contour
+  Add(.5,e); SetDist(1.5,1,f)              call threw: the face is not common to any of edges of the contour
+ faces()[2] y=0 (on the edge)
+  Add(1,2,e,f)                             d(x=0)=2.0000 d(y=0)=1.0000 volume 990.0000 valid 1 first [y=0,]
+  AddDA(1,30,e,f)                          d(x=0)=0.5774 d(y=0)=1.0000 volume 997.1132 valid 1 first [y=0,]
+  Add(.5,e); SetDists(1,2,1,f)             d(x=0)=2.0000 d(y=0)=1.0000 volume 990.0000 valid 1 first [x=0,]
+  Add(.5,e); SetDistAngle(1,30,1,f)        d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDist(1.5,1,f)              d(x=0)=1.5000 d(y=0)=1.5000 volume 988.7500 valid 1 first [x=0,]
+ faces()[3] y=10 (NOT on the edge)
+  Add(1,2,e,f)                             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  AddDA(1,30,e,f)                          d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDists(1,2,1,f)             call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(1,30,1,f)        call threw: the face is not common to any edges of the contour
+  Add(.5,e); SetDist(1.5,1,f)              call threw: the face is not common to any of edges of the contour
+ faces()[4] z=0 (NOT on the edge)
+  Add(1,2,e,f)                             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  AddDA(1,30,e,f)                          d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDists(1,2,1,f)             call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(1,30,1,f)        call threw: the face is not common to any edges of the contour
+  Add(.5,e); SetDist(1.5,1,f)              call threw: the face is not common to any of edges of the contour
+ faces()[5] z=10 (NOT on the edge)
+  Add(1,2,e,f)                             d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [x=0,]
+  AddDA(1,30,e,f)                          d(x=0)=1.0000 d(y=0)=0.5774 volume 997.1132 valid 1 first [x=0,]
+  Add(.5,e); SetDists(1,2,1,f)             call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(1,30,1,f)        call threw: the face is not common to any edges of the contour
+  Add(.5,e); SetDist(1.5,1,f)              call threw: the face is not common to any of edges of the contour
+box: setters after an Add that named the SECOND face of the edge (y=0)
+  Add(1,2,e,B); SetDists(1,2,1,B)          d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [y=0,]
+  Add(1,2,e,B); SetDists(1,2,1,A)          d(x=0)=2.0000 d(y=0)=1.0000 volume 990.0000 valid 1 first [y=0,]
+  AddDA(1,30,e,B); SetDistAngle(1,30,1,B)  d(x=0)=0.5774 d(y=0)=1.0000 volume 997.1132 valid 1 first [y=0,]
+  AddDA(1,30,e,B); SetDistAngle(1,30,1,A)  d(x=0)=0.5774 d(y=0)=1.0000 volume 997.1132 valid 1 first [y=0,]
+  AddDA(1,30,e,B); SetDists(1,2,1,B)       d(x=0)=1.0000 d(y=0)=2.0000 volume 990.0000 valid 1 first [y=0,]
+rounded box: volume 965.6637, 10 faces
+ rim edge front, its faces: z=10, y=0
+  Add(.5,1,e,top)                          d(z=10)=0.5000 d(y=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,top)                       d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=0.5000 d(y=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,top)     d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,front)                        d(z=10)=1.0000 d(y=0)=0.5000 volume 957.0457 valid 1 first [y=0,curved,x=10,curved,y=10,curved,x=0,curved,]
+  AddDA(.5,30,e,front)                     d(z=10)=0.2887 d(y=0)=0.5000 volume 963.0684 valid 1 first [y=0,curved,x=10,curved,y=10,curved,x=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=1.0000 d(y=0)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,front)   d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,left)                         d(z=10)=0.5000 d(y=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,left)                      d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,left)         d(z=10)=1.0000 d(y=0)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,left)    d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,back)                         d(z=10)=0.5000 d(y=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,back)                      d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,back)         d(z=10)=1.0000 d(y=0)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,back)    d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,bottom)                       d(z=10)=0.5000 d(y=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,bottom)                    d(z=10)=0.5000 d(y=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,bottom)       call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(.5,30,1,bottom)  call threw: the face is not common to any edges of the contour
+ rim edge left, its faces: x=0, z=10
+  Add(.5,1,e,top)                          d(z=10)=0.5000 d(x=0)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,top)                       d(z=10)=0.5000 d(x=0)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=0.5000 d(x=0)=1.0000 volume 956.7839 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDistAngle(.5,30,1,top)     d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,1,e,front)                        d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  AddDA(.5,30,e,front)                     d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDistAngle(.5,30,1,front)   d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,1,e,left)                         d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  AddDA(.5,30,e,left)                      d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,left)         d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDistAngle(.5,30,1,left)    d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,1,e,back)                         d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  AddDA(.5,30,e,back)                      d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,back)         d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDistAngle(.5,30,1,back)    d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,1,e,bottom)                       d(z=10)=1.0000 d(x=0)=0.5000 volume 957.0457 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  AddDA(.5,30,e,bottom)                    d(z=10)=0.2887 d(x=0)=0.5000 volume 963.0684 valid 1 first [x=0,curved,y=10,curved,x=10,curved,y=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,bottom)       call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(.5,30,1,bottom)  call threw: the face is not common to any edges of the contour
+ rim edge back, its faces: z=10, y=10
+  Add(.5,1,e,top)                          d(z=10)=0.5000 d(y=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,top)                       d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=0.5000 d(y=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,top)     d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,front)                        d(z=10)=0.5000 d(y=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,front)                     d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=1.0000 d(y=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,front)   d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,left)                         d(z=10)=0.5000 d(y=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,left)                      d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,left)         d(z=10)=1.0000 d(y=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,left)    d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,back)                         d(z=10)=1.0000 d(y=10)=0.5000 volume 957.0457 valid 1 first [y=10,curved,x=10,curved,y=0,curved,x=0,curved,]
+  AddDA(.5,30,e,back)                      d(z=10)=0.2887 d(y=10)=0.5000 volume 963.0684 valid 1 first [y=10,curved,x=10,curved,y=0,curved,x=0,curved,]
+  Add(.5,e); SetDists(.5,1,1,back)         d(z=10)=1.0000 d(y=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,back)    d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,bottom)                       d(z=10)=0.5000 d(y=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,bottom)                    d(z=10)=0.5000 d(y=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,bottom)       call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(.5,30,1,bottom)  call threw: the face is not common to any edges of the contour
+ rim edge right, its faces: z=10, x=10
+  Add(.5,1,e,top)                          d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,top)                       d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,top)     d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,front)                        d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,front)                     d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=1.0000 d(x=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,front)   d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,left)                         d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,left)                      d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,left)         d(z=10)=1.0000 d(x=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,left)    d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,back)                         d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,back)                      d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,back)         d(z=10)=1.0000 d(x=10)=0.5000 volume 957.0457 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDistAngle(.5,30,1,back)    d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,1,e,bottom)                       d(z=10)=0.5000 d(x=10)=1.0000 volume 956.7839 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  AddDA(.5,30,e,bottom)                    d(z=10)=0.5000 d(x=10)=0.2887 volume 963.1003 valid 1 first [z=10,z=10,z=10,z=10,z=10,z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,bottom)       call threw: the face is not common to any of edges of the contour
+  Add(.5,e); SetDistAngle(.5,30,1,bottom)  call threw: the face is not common to any edges of the contour
+one upright edge rounded: the rim chain is open
+ edge front, first face in the edge-face map: z=10
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=1.0000 d(y=0)=0.5000 volume 986.7614 valid 1 first [z=10,z=10,z=10,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=0.5000 d(y=0)=1.0000 volume 986.6960 valid 1 first [z=10,z=10,z=10,]
+ edge left, first face in the edge-face map: x=0
+  Add(.5,e); SetDists(.5,1,1,top)          d(z=10)=1.0000 d(x=0)=0.5000 volume 986.7614 valid 1 first [y=0,curved,x=0,]
+  Add(.5,e); SetDists(.5,1,1,front)        d(z=10)=0.5000 d(x=0)=1.0000 volume 986.6960 valid 1 first [y=0,curved,x=0,]

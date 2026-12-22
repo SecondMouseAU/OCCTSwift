@@ -1136,13 +1136,23 @@ extension Curve3D {
     ///   - minorRadius: Minor radius of the ellipse
     ///   - startAngle: Start angle in radians
     ///   - endAngle: End angle in radians
-    ///   - counterclockwise: Arc direction (default: true)
+    ///   - counterclockwise: OCCT's `Sense` (default: true). `false` is not "clockwise from
+    ///     `startAngle`": it keeps the counter-clockwise arc's points and runs them from `endAngle`
+    ///     back to `startAngle`.
     /// - Returns: The elliptical arc curve, or `nil` on failure, including when the radii do not
     ///   describe an ellipse.
     ///
     /// `majorRadius` and `minorRadius` must both be `> 0` with `minorRadius <= majorRadius`, the
     /// same contract `ellipse(center:normal:majorRadius:minorRadius:)` enforces. A zero minor
     /// radius is rejected rather than collapsed onto the major axis.
+    ///
+    /// With `counterclockwise: false` the arc is the same set of points, traversed the other way:
+    /// 0 to 90 degrees on a 10 by 5 ellipse starts at (0, 5, 0), the point at `endAngle`, and ends
+    /// at (10, 0, 0). The factories that take a `clockwise:` option
+    /// (``Wire/arc(center:radius:startAngle:endAngle:normal:clockwise:)``,
+    /// ``Curve2D/arcOfCircle(center:radius:startAngle:endAngle:clockwise:)``) start at
+    /// `startAngle` and end at `endAngle` in both directions, so the two options are not the
+    /// same thing.
     ///
     /// ```swift
     /// let arc = Curve3D.arcOfEllipse(center: .zero, normal: SIMD3(0, 0, 1),
