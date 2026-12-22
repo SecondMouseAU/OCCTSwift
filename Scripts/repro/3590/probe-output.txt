@@ -1,0 +1,30 @@
+Add(1), Simulate                                   edges=1 radii=[1] Simulate returned, NbComputedSurfaces=1 status=0
+Add(1), Build                                      edges=1 radii=[1] Build returned, IsDone=1
+Add(1), Reset, Simulate                            edges=1 radii=[0] SIGNAL 11
+Add(1), Reset, Build                               edges=1 radii=[0] SIGNAL 11
+Add(1,2), Reset, Simulate                          edges=1 radii=[0] SIGNAL 11
+Add(1,2), Reset, Build                             edges=1 radii=[0] SIGNAL 11
+Add(E) only, Simulate                              edges=1 radii=[0] SIGNAL 11
+Add(E) only, Build                                 edges=1 radii=[0] SIGNAL 11
+Add(0), Simulate                                   edges=1 radii=[0] throws StartSol echec
+Add(0), Build                                      edges=1 radii=[0] Build returned, IsDone=0
+Add(-1), Simulate                                  edges=1 radii=[-1] throws 
+Add(-1), Build                                     edges=1 radii=[-1] Build returned, IsDone=0
+Add(1), Reset, SetRadius(1,edge), Simulate         edges=1 radii=[1] Simulate returned, NbComputedSurfaces=1 status=0
+Add(1), Reset, SetRadius(1,edge), Build            edges=1 radii=[1] Build returned, IsDone=1
+Add(1), Reset, SetRadius(1,first vertex), Simulate edges=1 radii=[0] Simulate returned, NbComputedSurfaces=1 status=0
+Add(1), Reset, SetRadius(1,first vertex), Build    edges=1 radii=[0] Build returned, IsDone=1
+Add(1), Reset, SetRadius(1,foreign vertex), Simulate edges=1 radii=[0] Simulate returned, NbComputedSurfaces=1 status=0
+Add(1), Reset, SetRadius(1,foreign vertex), Build  edges=1 radii=[0] Build returned, IsDone=1
+Add(1), SetRadius(3,foreign vertex), Simulate      edges=1 radii=[1] Simulate returned, NbComputedSurfaces=1 status=0
+Add(1), SetRadius(3,foreign vertex), Build         edges=1 radii=[1] Build returned, IsDone=1
+tangent: Add(1), Simulate                          edges=8 radii=[1 0 0 0 0 0 0 0] Simulate returned, NbComputedSurfaces=8 status=0
+tangent: Add(1), Build                             edges=8 radii=[1 0 0 0 0 0 0 0] Build returned, IsDone=1
+tangent: Add(1), Reset, Simulate                   edges=8 radii=[0 0 0 0 0 0 0 0] SIGNAL 11
+tangent: Add(1), Reset, Build                      edges=8 radii=[0 0 0 0 0 0 0 0] SIGNAL 11
+tangent: Add(1), Reset, SetRadius(1,one edge), Simulate edges=8 radii=[1 0 0 0 0 0 0 0] Simulate returned, NbComputedSurfaces=8 status=0
+tangent: Add(1), Reset, SetRadius(1,one edge), Build edges=8 radii=[1 0 0 0 0 0 0 0] Build returned, IsDone=1
+chamfer: Add(1), Simulate                          dist=1 Simulate returned, NbSurf=1
+chamfer: Add(1), Build                             dist=1 Build returned, IsDone=1
+chamfer: Add(1), Reset, Simulate                   dist=1 Simulate returned, NbSurf=1
+chamfer: Add(1), Reset, Build                      dist=1 Build returned, IsDone=1

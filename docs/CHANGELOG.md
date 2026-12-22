@@ -20,6 +20,16 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `FilletBuilder.simulate(contour:)` no longer crashes on a contour with no radius (#3590)
+
+`resetContour(_:)` leaves a contour with no radius, and `simulate(contour:)` on it ended the process with a segmentation fault. It now runs nothing on such a contour, so the surface counts and stripe status answer as they did before the call.
+
+### `FilletBuilder.build()` builds a contour that has a radius on only part of it (#3604)
+
+`build()` answered `nil` for a tangent chain given one radius, which is what adding one edge of the chain does, for a contour given its radius at a vertex, and for a cleared contour given a radius on one edge again. It now builds them. A contour with no radius, or with a constant radius that is not positive, is still answered `nil`.
+
+`setRadius(_:contour:edge:)` and `setRadius(_:contour:vertex:)` now return `false`, and change nothing, for an edge or a vertex the contour does not hold. They returned `true`, and the radius was written elsewhere on the contour, which could change the solid without any report.
+
 ### `Wire.orderedEdgePoints(at:)` follows the wire through reversed edges (#3607)
 
 A reversed edge's points came back in the order of its curve, end to start, so chaining the edges' points did not trace the wire. They now run in the direction the wire traverses the edge. `Shape.face(from:boundary:)`, which projects these points when the boundary does not lie on the surface, no longer returns an invalid face for a boundary with reversed edges.
