@@ -20,6 +20,12 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `clockwise:` option on `Wire.arc`, `Curve2D.arcOfCircle` and `Curve2D.arcOfEllipse` ([#3612](https://github.com/SecondMouseAU/OCCTSwift/issues/3612))
+
+The angle-based arc factories always ran counter-clockwise from `startAngle` to `endAngle`, so an `endAngle` below `startAngle` was the rest of the circle and there was no way to ask for the clockwise arc between the same two angles. They now take `clockwise: Bool = false`. With it set the arc still starts at `startAngle` and ends at `endAngle` and runs the other way round: `Wire.arc(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0, clockwise: true)` is the 7.85-long quarter, where the default is the 23.56-long three quarters. The default is unchanged, so no existing call changes, and the sliver refusal from #3606 (a sweep under 1e-9 rad returns `nil`) holds in both senses.
+
+The option is OCCT's own: `Geom_TrimmedCurve` with `Sense = false` and the two angles swapped, which is how OCCT's STEP reader builds a trimmed curve whose `sense_agreement` is false. `Sense = false` alone would run the counter-clockwise arc's points from `endAngle` back to `startAngle`, which is what `Curve3D.arcOfEllipse(counterclockwise: false)` does and still does: that option is unchanged and its documentation now says so. The `Sketch` arc takes its direction from the sign of `endAngle - startAngle`; `clockwise: true` with 90 degrees to 0 is the arc a sketch makes of the same two angles.
+
 ### CI: the macOS build and test job has 45 minutes, not 30 (#3597)
 
 `swift build + test (macOS)` could be cancelled at its limit on a slow runner, sometimes after its tests had passed: 6 of 80 attempts between 2026-11-25 and 2026-12-15 were. Successful runs in that time took 11 to 30 minutes.
