@@ -959,6 +959,12 @@ class GProp_GProps;
 // A sewn-but-unflagged closed shell counts, and a closed shell outside any solid counts, but six
 // geometrically coincident faces that were never sewn do not. Callers holding unsewn mesh geometry
 // must sew before asking for a volume.
+//
+// #3625: OCCT's default rule gives a face one Gauss rule capped at 61 points, which cannot resolve
+// a BSpline surface of hundreds of knot spans (the thread surface of a threadedHole read up to 2.2%
+// off). A shape holding such a face is integrated face by face with that face split at its knot
+// spans; every other shape takes OCCT's own call unchanged. The reasoning and the measurements are
+// at the definition.
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
 // Surface (area) properties. No `OnlyClosed` analogue exists or is needed: the area integral is

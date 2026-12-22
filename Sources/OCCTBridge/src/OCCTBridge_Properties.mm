@@ -64,13 +64,16 @@
 #include <gp_Pnt.hxx>
 #include <gp_Sphere.hxx>
 #include <gp_Vec.hxx>
+#include <gp_XYZ.hxx>
 #include <GProp_GProps.hxx>
 #include <GProp_PrincipalProps.hxx>
 #include <BRepAdaptor_CompCurve.hxx>
 #include <GCPnts_AbscissaPoint.hxx>
 
+#include <math.hxx>
 #include <TopAbs.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopoDS.hxx>
 #include <TopTools_ListOfShape.hxx>
 
@@ -81,9 +84,153 @@
 // when it wants the volume integral to refuse an open surface rather than estimate one. Neither
 // happened anywhere in the bridge before #605/#609.
 
+// === #3625: a BSpline face the default quadrature cannot resolve ===
+//
+// BRepGProp::VolumeProperties(S, props, OnlyClosed) integrates each face with ONE Gauss rule over
+// the face's whole parameter range. BRepGProp_Gauss::Compute asks BRepGProp_Face for
+// UIntegrationOrder and VIntegrationOrder, which for a BSpline surface is 2 * max(4, (degree + 1) *
+// (knot spans)), and then clamps the request to math::GaussPointsMax(), 61 points. It never splits
+// at the knots. A face of hundreds of spans gets 61 points where OCCT's own formula asked for
+// thousands, and the sum is wrong wherever the integrand oscillates across the face.
+//
+// The face that does it is the thread surface a boolean leaves behind. The analytic cutter of
+// OCCTShapeBuildThreadCutter is three BSpline faces of 320 to 400 spans each, which a threadedHole
+// keeps trimmed. Measured on the pinned kernel with no Swift in the loop
+// (Scripts/repro/3625/probe.mm): the formula asks 2560 to 3200 points of those faces and gets 61,
+// and the volume reads -1.65% (M30) and +2.16% (M10 left-handed) against the per-span integral,
+// which a triangulation, a Gauss-Kronrod integral and an independent prediction from the thread's
+// own profile all agree with. On the M10 solid the three BSpline faces account for the whole 99.5
+// cubic units between the two rules and every other face differs by less than 0.012. The sum also
+// depends on the point the face integrals are taken about, which a closed surface's volume must
+// not: the same faces summed about the axis give 4931.4 and about a point 5000 units away give
+// 132959.9, where the per-span sum stays at 4931.6 to 4931.7.
+//
+// The error is not monotone in size. Against the per-span integral, on one cross-section wound
+// through more turns each time: -0.03% at 6 times the cap, -0.13% at 13 times, -1.1% at 21 times,
+// +0.9% at 31 times, +2.0% at 42 times.
+//
+// The remedy is OCCT's own: the Eps overload of BRepGProp_Vinert::Perform splits a face at its knot
+// spans. XDEDRAW_Props.cxx computes every XDE volume and centroid with it at Eps = 0.001
+// (V8_0_2 lines 243, 707 and 851), and this uses a tighter Eps than that for a reason measured on a
+// pipe-shell face: at 0.001 and above BRepGProp_Gauss makes one pass over the spans and checks
+// nothing (isVerifyComputation is false), and that pass read 435.41 where the converged volume is
+// 435.70 on one sweep, and 176.42 where it is 177.11 on another (-0.39%, against +0.13% for the
+// default rule). Below 0.001 each span's error is estimated against a higher-order rule and the
+// span is split until it is under Eps: 1e-4 and every smaller value returned the same volume to
+// 5e-5 on every shape measured, and a Gauss-Kronrod integral agrees with it.
+//
+// It is applied to the faces whose request was clamped, and to no others, rather than to the whole
+// shape, because it is the wrong rule for a face with no knots to split at: a prism over a 3-petal
+// BSpline outline reads -0.001% under the default rule and +3.7% under Eps = 1e-3, and an
+// extrusion's volume is wrong under either (Scripts/repro/3625/flower.mm, #3628). A shape with no
+// clamped BSpline face takes OCCT's own call, so its result is unchanged to the last bit.
+//
+// Cost, process CPU time on the thread solids above: 0.03 to 0.06 s for the default rule, 1.0 to
+// 1.8 s for this one. On a pipe-shell sweep of four BSpline faces it is the cheaper of the two,
+// 0.003 to 0.011 s against 0.02 to 0.04 s, since the default rule spends 61 points on every face.
+namespace
+{
+// Any Eps below 1 selects the per-span rule, and any below 0.001 the verified one.
+constexpr double kSpanAwareEps = 1e-4;
+
+// True when BRepGProp_Face asks for more Gauss points along a parameter of this face's BSpline or
+// Bezier surface than math::GaussPointsMax() can give, so that the default rule is truncated on it.
+// Only those two surface types can exceed the cap: every other type's request is a constant.
+bool occtVolumeRuleIsClamped(const TopoDS_Face& face)
+{
+  TopLoc_Location            location;
+  const Handle(Geom_Surface) surface = BRep_Tool::Surface(face, location);
+  if (surface.IsNull())
+    return false;
+  const GeomAbs_SurfaceType type = BRepAdaptor_Surface(face, false).GetType();
+  if (type != GeomAbs_BSplineSurface && type != GeomAbs_BezierSurface)
+    return false;
+  BRepGProp_Face brepFace;
+  brepFace.Load(face);
+  const int cap = math::GaussPointsMax();
+  return brepFace.UIntegrationOrder() > cap || brepFace.VIntegrationOrder() > cap;
+}
+
+bool occtShapeHasClampedVolumeFace(const TopoDS_Shape& shape)
+{
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    if (occtVolumeRuleIsClamped(TopoDS::Face(faces.Current())))
+      return true;
+  }
+  return false;
+}
+
+// The sum BRepGProp::VolumeProperties(S, props, /*OnlyClosed*/ true) forms (volumeProperties and
+// volumePropertiesFaces in BRepGProp.cxx at V8_0_2): one framework seeded at the shape's location,
+// every closed shell integrated about its own reference point, the mean of its vertices, over its
+// FORWARD and REVERSED faces. The one difference is which rule integrates a clamped face.
+//
+// Returns false, leaving `props` to be recomputed by OCCT's own call, when the shape holds
+// something OCCT handles in a way this does not copy: a face with no surface (OCCT falls back to
+// its triangulation) or a shell with no vertex (OCCT takes a triangulation node as the reference
+// point).
+bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& props)
+{
+  gp_Pnt origin(0.0, 0.0, 0.0);
+  origin.Transform(shape.Location());
+  props = GProp_GProps(origin);
+
+  for (TopExp_Explorer shells(shape, TopAbs_SHELL); shells.More(); shells.Next())
+  {
+    const TopoDS_Shape& shell = shells.Current();
+    if (!BRep_Tool::IsClosed(shell))
+      continue;
+
+    gp_XYZ sum(0.0, 0.0, 0.0);
+    int    count = 0;
+    for (TopExp_Explorer vertices(shell, TopAbs_VERTEX); vertices.More(); vertices.Next(), ++count)
+      sum += BRep_Tool::Pnt(TopoDS::Vertex(vertices.Current())).XYZ();
+    if (count == 0)
+      return false;
+    const gp_Pnt reference(sum / count);
+
+    for (TopExp_Explorer faces(shell, TopAbs_FACE); faces.More(); faces.Next())
+    {
+      const TopoDS_Face&       face        = TopoDS::Face(faces.Current());
+      const TopAbs_Orientation orientation = face.Orientation();
+      TopLoc_Location          location;
+      if (BRep_Tool::Surface(face, location).IsNull())
+        return false;
+      if (orientation != TopAbs_FORWARD && orientation != TopAbs_REVERSED)
+        continue;
+
+      BRepGProp_Face brepFace;
+      brepFace.Load(face);
+      const bool       naturalRestriction = (face.NbChildren() == 0);
+      BRepGProp_Domain domain;
+      if (!naturalRestriction)
+        domain.Init(face);
+
+      BRepGProp_Vinert faceProps;
+      faceProps.SetLocation(reference);
+      if (occtVolumeRuleIsClamped(face))
+      {
+        if (naturalRestriction)
+          faceProps.Perform(brepFace, kSpanAwareEps);
+        else
+          faceProps.Perform(brepFace, domain, kSpanAwareEps);
+      }
+      else if (naturalRestriction)
+        faceProps.Perform(brepFace);
+      else
+        faceProps.Perform(brepFace, domain);
+      props.Add(faceProps);
+    }
+  }
+  return true;
+}
+} // namespace
+
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 {
-  BRepGProp::VolumeProperties(shape, props, /*OnlyClosed*/ true);
+  if (!occtShapeHasClampedVolumeFace(shape) || !occtClosedShellVolumeProperties(shape, props))
+    BRepGProp::VolumeProperties(shape, props, /*OnlyClosed*/ true);
   return props.Mass() != 0.0;
 }
 

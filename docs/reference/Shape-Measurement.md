@@ -619,7 +619,10 @@ public func inertiaProperties() -> InertiaProperties?
 - **Returns:** Inertia properties, or `nil` when the shape has no closed volume (a face, wire, edge,
   vertex or open shell) or computation fails.
 - **OCCT:** `BRepGProp::VolumeProperties` with `OnlyClosed = true` plus a `Mass()` test (via
-  `OCCTShapeInertiaProperties`).
+  `OCCTShapeInertiaProperties`). A BSpline face whose Gauss order OCCT's own formula asks for beyond
+  its 61-point cap, such as the thread surface of `threadedHole`, is integrated per knot span instead
+  (the error-verified `Eps` overload, at 1e-4), because the default rule read a thread up to 2.2% off
+  and a pipe-shell sweep up to 0.5% off (#3625).
 - **Every field is an artefact outside the volume domain, not merely a zero** (#609): the centre of
   mass is the shape's location origin, the principal axes are the identity basis that `math_Jacobi`
   returns for a zero matrix, and both symmetry flags read `true` because all three moments are equal
@@ -1682,7 +1685,8 @@ public var volumeInertia: VolumeInertia? { get }
 - **Returns:** Volume inertia result, or `nil` when the shape has no closed volume, or on error.
   See `inertiaProperties()` for why every field is an artefact rather than a zero there (#609).
 - **OCCT:** `BRepGProp::VolumeProperties` with `OnlyClosed = true` plus a `Mass()` test (via
-  `OCCTShapeVolumeInertia`).
+  `OCCTShapeVolumeInertia`), with the per-knot-span integration of `inertiaProperties()` for a BSpline
+  face the default rule cannot resolve (#3625).
 - **Example:**
   ```swift
   if let vi = solid.volumeInertia {
