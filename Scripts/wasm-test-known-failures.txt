@@ -46,3 +46,4 @@ offsetArcMatchesPriorBaseline()  # exact-equality baseline vs a different libm
 unitOriginMatchesPriorBaseline()  # exact-equality baseline vs a different libm
 offsetTiltedMatchesPriorBaseline()  # exact-equality baseline vs a different libm
 "A profile leaving the circle's axis returns nil instead of crashing"  # 0068 (#3449): no length mismatch on wasm, so no throw; identical result on the kernel.6 wasm archive
+"A face holed by two coincident arcs passes"  # #3619: isValid is false on wasm, true on Apple

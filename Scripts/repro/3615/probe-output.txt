@@ -1,0 +1,8 @@
+10 mm box, edge 0 (10 mm long). A symmetric chamfer of d removes 5 d^2 of volume.
+  Add(1,e)                                 NbContours=1; contour 1: symmetric distance 1.0000; volume removed 5.0000
+  Add(1,e); Add(3,e)                       NbContours=1; contour 1: symmetric distance 1.0000; volume removed 5.0000
+  Add(1,e); Add(1,2,e,f)                   NbContours=1; contour 1: symmetric distance 1.0000; volume removed 5.0000
+  Add(1,e); AddDA(2,30,e,f)                NbContours=1; contour 1: symmetric distance 1.0000; volume removed 5.0000
+  Add(1,2,e,f); Add(3,e)                   NbContours=1; contour 1: two distances 1.0000, 2.0000; volume removed 10.0000
+  AddDA(2,30,e,f); Add(3,e)                NbContours=1; contour 1: distance 2.0000, angle 30.0 deg; volume removed 11.5470
+  Add(1,e); Add(1,e)                       NbContours=1; contour 1: symmetric distance 1.0000; volume removed 5.0000

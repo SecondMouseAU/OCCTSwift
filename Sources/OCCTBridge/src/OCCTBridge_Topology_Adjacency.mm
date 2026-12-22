@@ -242,10 +242,14 @@ bool OCCTWireExplorerGetEdge(OCCTWireRef wire,
         TopoDS_Edge                 edge = exp.Current();
         BRepAdaptor_Curve           curve(edge);
         GCPnts_TangentialDeflection discretizer(curve, 0.01, 0.1);
-        int32_t                     numPoints = std::min(discretizer.NbPoints(), maxPoints);
+        const int32_t               allPoints = discretizer.NbPoints();
+        const int32_t               numPoints = std::min(allPoints, maxPoints);
+        // #3607: the points run the way the wire traverses the edge, which for a reversed edge is
+        // against the curve's parameter, as occtSampleWirePoints and BRepAdaptor_CompCurve read it.
+        const bool reversed = edge.Orientation() == TopAbs_REVERSED;
         for (int32_t i = 0; i < numPoints; i++)
         {
-          gp_Pnt pt            = discretizer.Value(i + 1);
+          gp_Pnt pt            = discretizer.Value(reversed ? allPoints - i : i + 1);
           outPoints[i * 3]     = pt.X();
           outPoints[i * 3 + 1] = pt.Y();
           outPoints[i * 3 + 2] = pt.Z();
