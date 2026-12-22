@@ -25,11 +25,12 @@ struct ThreadRunoutStyleTests {
     private let up = SIMD3<Double>(0, 0, 1)
 
     /// A thread as long as the rod, so the smooth direct build takes it (one loft, no boolean).
-    private func shaft(_ runout: RunoutStyle, length: Double = 6) -> Shape? {
+    private func shaft(_ runout: RunoutStyle, length: Double = 6, starts: Int = 1) -> Shape? {
         guard let blank = Shape.cylinder(radius: spec.nominalDiameter / 2, height: length)
         else { return nil }
         return blank.threadedShaft(
-            axisOrigin: .zero, axisDirection: up, spec: spec, length: length, runout: runout)
+            axisOrigin: .zero, axisDirection: up, spec: spec, length: length, starts: starts,
+            runout: runout)
     }
 
     /// A block bored through at the minor diameter, 3 mm longer than the thread.
@@ -125,6 +126,23 @@ struct ThreadRunoutStyleTests {
             #expect(got < previous - 5, "turns \(turns) removed \(got), no less than \(previous)")
             previous = got
         }
+    }
+
+    @Test("The ramp of a multi-start thread is turns times its lead, not times its pitch")
+    func taperedRampFollowsTheLead() throws {
+        let blank = try #require(Shape.cylinder(radius: spec.nominalDiameter / 2, height: 6))
+        // Two starts of pitch 1.5 advance 3 mm a turn: one turn of runout is a 3 mm ramp, which
+        // a single start would need two turns to match. The transverse section of n starts tiles
+        // the same annulus, so the single-start prediction applies to the ramp length alone.
+        let built = try #require(shaft(.tapered(turns: 1), starts: 2), "two starts returned nil")
+        #expect(built.isValid)
+        let got = try removed(built, from: blank)
+        let byLead = predictedRemoved(length: 6, rampLength: 1 * 2 * spec.pitch)
+        let byPitch = predictedRemoved(length: 6, rampLength: 1 * spec.pitch)
+        #expect(
+            abs(got - byLead) < 0.03 * byLead,
+            "two starts removed \(got), a ramp of one lead predicts \(byLead), one pitch \(byPitch)"
+        )
     }
 
     @Test("A tapered threaded hole removes the volume of a linear depth ramp")

@@ -1127,7 +1127,7 @@ extension Shape {
                 spec: spec, turns: turns, apexSign: apexSign,
                 helixRadius: helixRadius, phase: phase(s),
                 handed: handed, nSections: nSections, ruled: ruled,
-                runoutTurns: runoutTurns)
+                rampFraction: runoutTurns * Double(starts) * spec.pitch / length)
         }
 
         // Fuse the per-start cutters and subtract from the blank.
@@ -1234,7 +1234,7 @@ extension Shape {
         axisOrigin: SIMD3<Double>, axis: SIMD3<Double>,
         radial0: SIMD3<Double>, tangential0: SIMD3<Double>,
         spec: ThreadSpec, turns: Double, apexSign: Double, helixRadius: Double,
-        phase: Double, handed: Double, nSections: Int, ruled: Bool, runoutTurns: Double = 0
+        phase: Double, handed: Double, nSections: Int, ruled: Bool, rampFraction: Double = 0
     ) -> Shape? {
         let depth = spec.cutDepth
         let bleed = max(depth * 0.05, 1e-3)
@@ -1256,11 +1256,13 @@ extension Shape {
             let z = pitch * turns * f
             let hr = helixRadius - taper * z
             // Runout (#3623): the apex's depth falls linearly to `runoutFloor` of its full value over
-            // the last `runoutTurns` turns, ending at the cutter's far end (f = 1). The mouth stays
-            // at its full width, so the flanks flatten as the groove shallows, as in the direct build.
+            // the last `rampFraction` of the cutter's length, ending at its far end (f = 1). The
+            // ramp is `runoutTurns * lead` long (see `RunoutStyle.tapered`), so it is a fraction of
+            // the length however many starts the helix has. The mouth stays at its full width, so
+            // the flanks flatten as the groove shallows, as in the direct build.
             let depthHere =
-                runoutTurns > 0
-                ? depth * min(1, max(Shape.runoutFloor, turns * (1 - f) / runoutTurns)) : depth
+                rampFraction > 0
+                ? depth * min(1, max(Shape.runoutFloor, (1 - f) / rampFraction)) : depth
             // apexSign −1 (external): apex inward, mouth bleeds outward past the shaft surface.
             // apexSign +1 (internal): apex outward into the bore wall, mouth bleeds inward.
             let rootR = hr - apexSign * bleed
