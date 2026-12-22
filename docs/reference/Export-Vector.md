@@ -162,7 +162,8 @@ so you never convert units yourself.
 
 Per-layer ISO 128-20 stroke weights: 0.5 mm (VISIBLE, OUTLINE, BORDER, TITLE), 0.25 mm
 (HIDDEN, CENTER, DIMENSION, TEXT), 0.18 mm (HATCH). HIDDEN and CENTER layers carry dashed / chain
-dash patterns automatically.
+dash patterns automatically. A layer of any other name (`SECTION`, or your own) is drawn too, at
+0.25 mm, solid, after the layers listed here.
 
 ```swift
 public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink
@@ -483,7 +484,8 @@ arbitrary entities.
 
 Pure-Swift SVG 1.1 writer. Emits one `<g>` group per layer (VISIBLE, OUTLINE, BORDER, TITLE,
 HIDDEN, CENTER, DIMENSION, HATCH, TEXT) with per-layer `stroke-width` and `stroke-dasharray`
-attributes following ISO 128-20. Mathematical Y (up) is mapped to SVG screen Y (down) by a
+attributes following ISO 128-20. A layer of any other name gets its own group too, after those,
+at 0.25 mm, solid. Mathematical Y (up) is mapped to SVG screen Y (down) by a
 group-level `transform="translate(0,maxY) scale(1,-1)"`; each `<text>` carries its own
 counter-transform so glyphs read right-side up.
 

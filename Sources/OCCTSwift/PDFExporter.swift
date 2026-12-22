@@ -18,6 +18,8 @@ import OCCTPlatform
 //   HIDDEN / CENTER / DIMENSION / TEXT     → 0.25 mm
 //   HATCH                                  → 0.18 mm
 //
+// Any other layer name (a caller's own, or SECTION) is drawn too, at 0.25 mm, solid.
+//
 // Dashed-line patterns (layers without a native linestyle fall through to solid):
 //   HIDDEN  → 3 mm dash / 2 mm gap
 //   CENTER  → 8 mm dash / 2 mm gap / 2 mm dash / 2 mm gap (chain)
@@ -29,6 +31,27 @@ public enum PDFError: Error, LocalizedError {
         switch self {
         case .writeFailed(let msg): return "PDF write failed: \(msg)"
         }
+    }
+}
+
+/// Layer bookkeeping shared by the two writers that group their output by layer, PDF and SVG.
+extension DrawingEntityBuffer {
+    /// The layers that have a place in the painting order, in that order.
+    static let styledLayers = [
+        "VISIBLE", "OUTLINE", "BORDER", "TITLE",
+        "HIDDEN", "CENTER", "DIMENSION", "HATCH", "TEXT",
+    ]
+
+    /// Every other layer that holds an entity, sorted by name.
+    ///
+    /// They are painted after the styled ones, in the default style (`strokeWidthMM(for:)`, solid).
+    var unstyledLayers: [String] {
+        var names = Set(lines.map(\.layer))
+        names.formUnion(polylines.map(\.layer))
+        names.formUnion(circles.map(\.layer))
+        names.formUnion(arcs.map(\.layer))
+        names.formUnion(texts.map(\.layer))
+        return names.subtracting(DrawingEntityBuffer.styledLayers).sorted()
     }
 }
 
@@ -220,35 +243,22 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         s += "\(factor) 0 0 \(factor) 0 0 cm\n"
         s += "0 0 0 RG\n"
 
-        // Group entities by layer so we can set linewidth + dash once per group.
-        let groups: [(String, () -> String)] = [
-            ("VISIBLE", { self.emitLayerGeometry(layer: "VISIBLE") }),
-            ("OUTLINE", { self.emitLayerGeometry(layer: "OUTLINE") }),
-            ("BORDER", { self.emitLayerGeometry(layer: "BORDER") }),
-            ("TITLE", { self.emitLayerGeometry(layer: "TITLE") }),
-            ("HIDDEN", { self.emitLayerGeometry(layer: "HIDDEN") }),
-            ("CENTER", { self.emitLayerGeometry(layer: "CENTER") }),
-            ("DIMENSION", { self.emitLayerGeometry(layer: "DIMENSION") }),
-            ("HATCH", { self.emitLayerGeometry(layer: "HATCH") }),
-            ("TEXT", { self.emitLayerText(layer: "TEXT") }),
-        ]
-        // Also emit text on any non-"TEXT" layer (e.g., TITLE labels).
-        let nonTextLayers = [
-            "VISIBLE", "OUTLINE", "BORDER", "TITLE",
-            "HIDDEN", "CENTER", "DIMENSION", "HATCH",
-        ]
-
-        for (layer, emit) in groups {
-            let geom = emit()
-            if !geom.isEmpty {
-                s += PDFWriter.stylePreamble(for: layer) + geom
-            }
+        // Every layer holding anything is painted (#3644): the styled layers in their fixed
+        // order, then the text of those layers, then any other layer in the default style.
+        func paint(_ layer: String, _ body: String) {
+            if !body.isEmpty { s += PDFWriter.stylePreamble(for: layer) + body }
         }
-        for layer in nonTextLayers {
-            let txt = emitLayerText(layer: layer)
-            if !txt.isEmpty {
-                s += PDFWriter.stylePreamble(for: layer) + txt
-            }
+        for layer in DrawingEntityBuffer.styledLayers {
+            // TEXT is painted after the other layers' geometry, so its strokes and its text
+            // go out together.
+            let text = layer == "TEXT" ? emitLayerText(layer: layer) : ""
+            paint(layer, emitLayerGeometry(layer: layer) + text)
+        }
+        for layer in DrawingEntityBuffer.styledLayers where layer != "TEXT" {
+            paint(layer, emitLayerText(layer: layer))
+        }
+        for layer in entityBuffer.unstyledLayers {
+            paint(layer, emitLayerGeometry(layer: layer) + emitLayerText(layer: layer))
         }
         s += "Q\n"
         return s

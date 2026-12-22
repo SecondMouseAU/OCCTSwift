@@ -170,3 +170,65 @@ struct PDFWriterMatrixTests {
         #expect(cm.operands[2] == .number(0))
     }
 }
+
+@Suite("PDF and SVG writers keep every layer")
+struct VectorWriterLayerTests {
+    private func staged(_ writer: some DrawingWriter) {
+        writer.addLine(from: SIMD2(1, 2), to: SIMD2(3, 4), layer: "TEXT")
+        writer.addLine(from: SIMD2(5, 6), to: SIMD2(7, 8), layer: "SECTION")
+        writer.addPolyline(
+            [SIMD2(9, 10), SIMD2(11, 12), SIMD2(13, 14)], closed: false, layer: "Mine & <yours>")
+        writer.addCircle(centre: SIMD2(20, 20), radius: 2, layer: "SECTION")
+        writer.addText("on my layer", at: SIMD2(30, 30), height: 3.5, rotationDeg: 0, layer: "MINE")
+    }
+
+    @Test("Geometry and text on TEXT and on unlisted layers reach the PDF content stream")
+    func pdfLayers() throws {
+        let writer = PDFWriter()
+        staged(writer)
+        let ops = try PDFFile(writer).operations()
+        let starts = ops.filter { $0.name == "m" }.map { $0.operands }
+        for start in [[1.0, 2], [5, 6], [9, 10], [22, 20]] {
+            #expect(starts.contains(start.map { PDFToken.number($0) }), "no path at \(start)")
+        }
+        let shown = ops.filter { $0.name == "Tj" }.map { $0.operands }
+        #expect(shown == [[.string([UInt8]("on my layer".utf8))]])
+        // Default style for a layer the writer does not know: 0.25 mm, solid.
+        let section = try #require(
+            ops.firstIndex { $0.name == "m" && $0.operands == [.number(5), .number(6)] })
+        let width = try #require(ops[..<section].last { $0.name == "w" })
+        #expect(width.operands == [.number(0.25)])
+        let dash = try #require(ops[..<section].last { $0.name == "d" })
+        #expect(dash.operands == [.word("["), .word("]"), .number(0)])
+    }
+
+    @Test("The projection symbol, which is staged on TEXT, is drawn")
+    func projectionSymbol() throws {
+        let writer = PDFWriter()
+        ProjectionSymbol.render(.first, at: SIMD2(20, 20), into: writer)
+        let ops = try PDFFile(writer).operations()
+        // Counted from what was staged, so a change to the symbol's shape does not move it.
+        let staged = writer.entityCounts
+        #expect(staged.lines + staged.circles > 0)
+        #expect(
+            ops.filter { $0.name == "S" }.count
+                == staged.lines + staged.polylines + staged.circles + staged.arcs)
+    }
+
+    @Test("Unlisted layers reach the SVG, with the layer name escaped")
+    func svgLayers() throws {
+        let writer = SVGWriter()
+        staged(writer)
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("layers_\(UUID()).svg")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try writer.write(to: url)
+        let svg = try String(contentsOf: url, encoding: .utf8)
+        #expect(svg.contains("<g id=\"SECTION\" "))
+        #expect(svg.contains("<g id=\"Mine &amp; &lt;yours&gt;\" "))
+        #expect(svg.contains("<g id=\"MINE\" "))
+        #expect(svg.contains("<line x1=\"5.0000\" y1=\"6.0000\""))
+        #expect(svg.contains("<polyline points=\"9.0000,10.0000 "))
+        #expect(svg.contains(">on my layer</text>"))
+    }
+}
