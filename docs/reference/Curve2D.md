@@ -254,24 +254,39 @@ The circle is periodic with period `2π`. U=0 starts on the positive X axis of t
 
 ---
 
-### `Curve2D.arcOfCircle(center:radius:startAngle:endAngle:)`
+### `Curve2D.arcOfCircle(center:radius:startAngle:endAngle:clockwise:)`
 
 Creates a circular arc between two angles.
 
 ```swift
 public static func arcOfCircle(center: SIMD2<Double>, radius: Double,
-                               startAngle: Double, endAngle: Double) -> Curve2D?
+                               startAngle: Double, endAngle: Double,
+                               clockwise: Bool = false) -> Curve2D?
 ```
 
-- **Parameters:** `center`, circle centre; `radius`, radius (> 0); `startAngle`, start angle in radians; `endAngle`, end angle in radians.
-- **Returns:** Circular arc, or `nil` on failure.
+Angle 0 is on +X. By default the arc runs counter-clockwise from `startAngle` to `endAngle`, so an `endAngle` below `startAngle` is **not** a clockwise arc: it is the rest of the circle, and 90 degrees to 0 is 270 degrees long. With `clockwise: true` the same two angles give the other arc between the same two points: the arc still starts at `startAngle` and ends at `endAngle`, and runs the other way round, so 90 degrees to 0 is the 90 degree quarter. A difference of more than a full turn is reduced to its remainder, and whole turns give the full circle, in either direction. To pass through a chosen point instead, use `arcThrough(_:_:_:)`. An arc shorter than 1e-9 rad is a valid curve, but OCCT cannot make an edge of it, so `Wire.fromCurve2D` returns `nil` for one, in either direction.
+
+- **Parameters:** `center`, circle centre; `radius`, radius (> 0); `startAngle`, start angle in radians; `endAngle`, end angle in radians; `clockwise`, run clockwise instead of counter-clockwise (default `false`).
+- **Returns:** Circular arc, or `nil` if `radius ≤ 0` or the two angles are equal.
 - **OCCT:** `Geom2d_Circle` + `Geom2d_TrimmedCurve` (direct construction, no `GC_`/`GCE2d_` `Make`
   helper is used; corrected from a stale `GCE2d_MakeArcOfCircle` attribution by #809).
+  `clockwise: true` is `Geom2d_TrimmedCurve(circle, endAngle, startAngle, false)`: `Sense = false`
+  with the two parameters swapped, which is how OCCT's own STEP reader
+  (`StepToGeom::MakeTrimmedCurve`) builds a trimmed curve whose `sense_agreement` is false.
+  `Sense = false` alone would keep the counter-clockwise arc's points and run them from
+  `endAngle` back to `startAngle`.
 - **Example:**
   ```swift
   let arc = Curve2D.arcOfCircle(center: .zero, radius: 5,
                                  startAngle: 0, endAngle: .pi / 2)!
+
+  // 90 degrees to 0: three quarters counter-clockwise, or the quarter with clockwise: true.
+  let long = Curve2D.arcOfCircle(center: .zero, radius: 5, startAngle: .pi / 2, endAngle: 0)!
+  let quarter = Curve2D.arcOfCircle(center: .zero, radius: 5,
+                                    startAngle: .pi / 2, endAngle: 0, clockwise: true)!
+  print(long.length ?? 0, quarter.length ?? 0)   // 23.56 7.85
   ```
+- **Relation to other arcs:** A `Sketch` arc (`SketchElement.CurveKind.arc`) takes its direction from the sign of `endAngle - startAngle`, so there an `endAngle` below `startAngle` is a clockwise arc; `clockwise: true` with 90 degrees to 0 is the arc a sketch makes of the same two angles. `Curve3D.arcOfEllipse(...counterclockwise:)` is a different option: it passes OCCT's `Sense` straight through, and `counterclockwise: false` runs the counter-clockwise arc's points from `endAngle` back to `startAngle`, whereas `clockwise: true` here starts at `startAngle`.
 
 ---
 
@@ -319,24 +334,35 @@ public static func ellipse(center: SIMD2<Double>, majorRadius: Double,
 
 ---
 
-### `Curve2D.arcOfEllipse(center:majorRadius:minorRadius:rotation:startAngle:endAngle:)`
+### `Curve2D.arcOfEllipse(center:majorRadius:minorRadius:rotation:startAngle:endAngle:clockwise:)`
 
 Creates an elliptical arc between two angles.
 
 ```swift
 public static func arcOfEllipse(center: SIMD2<Double>, majorRadius: Double,
                                 minorRadius: Double, rotation: Double = 0,
-                                startAngle: Double, endAngle: Double) -> Curve2D?
+                                startAngle: Double, endAngle: Double,
+                                clockwise: Bool = false) -> Curve2D?
 ```
 
-- **Parameters:** `center`, centre; `majorRadius`, semi-major axis; `minorRadius`, semi-minor axis; `rotation`, major-axis rotation in radians (default 0); `startAngle`/`endAngle`, arc bounds in radians.
+By default the arc runs counter-clockwise from `startAngle` to `endAngle`, so an `endAngle` below `startAngle` is the rest of the ellipse, not a clockwise arc. With `clockwise: true` the same two angles give the other arc between the same two points: it still starts at `startAngle` and ends at `endAngle`. The angles are parameter angles measured from the major axis. The relation to `Sketch` arcs and to `Curve3D.arcOfEllipse(...counterclockwise:)` is the one `arcOfCircle` describes above.
+
+- **Parameters:** `center`, centre; `majorRadius`, semi-major axis; `minorRadius`, semi-minor axis; `rotation`, major-axis rotation in radians (default 0); `startAngle`/`endAngle`, arc bounds in radians; `clockwise`, run clockwise instead of counter-clockwise (default `false`).
 - **Returns:** Elliptical arc, or `nil` on failure.
 - **OCCT:** `Geom2d_Ellipse` + `Geom2d_TrimmedCurve` (direct construction, no `GC_`/`GCE2d_` `Make`
   helper is used; corrected from a stale `GCE2d_MakeArcOfEllipse` attribution by #809).
+  `clockwise: true` is `Geom2d_TrimmedCurve(ellipse, endAngle, startAngle, false)`, as for
+  `arcOfCircle`.
 - **Example:**
   ```swift
   let arc = Curve2D.arcOfEllipse(center: .zero, majorRadius: 10, minorRadius: 5,
                                   startAngle: 0, endAngle: .pi)
+
+  // Both run (10, 0) to (0, 5): 12.11 counter-clockwise, 36.33 clockwise.
+  let ccw = Curve2D.arcOfEllipse(center: .zero, majorRadius: 10, minorRadius: 5,
+                                  startAngle: 0, endAngle: .pi / 2)!
+  let cw = Curve2D.arcOfEllipse(center: .zero, majorRadius: 10, minorRadius: 5,
+                                 startAngle: 0, endAngle: .pi / 2, clockwise: true)!
   ```
 
 ---

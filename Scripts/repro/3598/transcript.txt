@@ -1,0 +1,40 @@
+# Output of run.sh, the two build lines removed.
+--- 1. clockwise quarter arc r=5 from 90 deg to 0 (expected length 7.853981633974)
+Wire.arc length 23.561944901923447
+fromCurve2D(Curve2D.arcOfCircle) length 23.561944901923447
+--- 2. flipped frame (normal -z, angles negated)
+type circle length 7.853981633974483 ends (start: SIMD3<Double>(-9.184850993605148e-16, 5.0, 0.0), end: SIMD3<Double>(5.0, 1.2246467991473533e-15, 0.0))
+ordered points first/last SIMD3<Double>(-9.184850993605148e-16, 5.0, 0.0) SIMD3<Double>(5.0, 1.2246467991473533e-15, 0.0)
+--- 3. three-point arc, r=5, small sweeps: length error
+sweep 1.0 three-point 0.0 frame 0.0
+sweep 0.01 three-point -3.469446951953614e-17 frame 4.163336342344337e-17
+sweep 0.0001 three-point 7.090682208055199e-17 frame -5.5077470362263625e-17
+sweep 1e-06 three-point -1.532790821351382e-16 frame -1.3377699555755518e-16
+--- 4. outer winding vs face normal
+ccw=true normal SIMD3<Double>(0.0, 0.0, 1.0) prism vol=200.000000000000 valid=true faces=6
+ccw=false normal SIMD3<Double>(-0.0, 0.0, -1.0) prism vol=200.000000000000 valid=true faces=6
+--- 5. validity of bad arrangements
+good hole -> valid=true
+two good holes -> valid=true
+hole outside -> valid=false
+hole crossing outer -> valid=false
+hole tangent to outer inside -> valid=false
+hole tangent to outer outside -> valid=false
+nested holes -> valid=false
+overlapping holes -> valid=false
+tangent holes -> valid=false
+identical holes -> valid=false
+hole equal to outer -> valid=false
+hole sharing an edge -> valid=false
+bowtie -> valid=false
+unequal bowtie -> valid=false
+self-touching at a vertex -> valid=false
+folded back -> valid=false
+--- 6. tiny sweeps through Curve2D.arcOfCircle, r = 1000: built length vs r*sweep
+2e-09 asked 2.0000000000000003e-06 built 1.999999943436137e-06
+5e-10 asked 5.000000000000001e-07 built 6283.185307679586
+--- 7. loops that enclose nothing
+two lines over each other -> valid=true area=0.0
+two arcs over each other -> valid=true area=2.4424906541753444e-14
+two lines as a hole -> valid=false area=400.0
+two arcs as a hole -> valid=true area=400.00000000000006

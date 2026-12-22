@@ -1015,6 +1015,27 @@ public func build() -> Shape?
 - **Note:** Check `hasResult` first when a partial result is acceptable.
 - **Calling it again:** each call builds on a new maker (see above), so a second call returns the
   same solid.
+- **Where a radius has to be:** somewhere on each contour, not on every edge. Adding one edge of a
+  tangent chain takes the whole chain and gives that edge the radius, which OCCT carries along the
+  rest (#3604). A contour with no radius, the state `resetContour(_:)` leaves (#3367), and a
+  constant radius that is not positive answer `nil` without running.
+
+  ```swift
+  let box = Shape.box(width: 10, height: 10, depth: 10)!
+  let upright = box.edges().filter {
+      let ends = $0.endpoints
+      return abs(ends.start.x - ends.end.x) < 1e-9 && abs(ends.start.y - ends.end.y) < 1e-9
+  }
+  let rounded = box.filleted(edges: upright, radius: 2)!   // the top rim is one tangent chain
+  let top = rounded.edges().map { $0.endpoints.start.z }.max()!
+  let rim = rounded.edges().first {
+      abs($0.endpoints.start.z - top) < 1e-9 && abs($0.endpoints.end.z - top) < 1e-9
+  }!
+  let builder = FilletBuilder(shape: rounded)!
+  builder.addEdge(rim, radius: 1)
+  print(builder.edgeCount(contour: 1))   // 8
+  print(builder.build() != nil)          // true
+  ```
 - **OCCT:** `BRepFilletAPI_MakeFillet::Shape` (via `OCCTFilletBuilderBuild`).
 
 ---
@@ -1232,34 +1253,74 @@ Add an edge with a symmetric chamfer distance.
 public func addEdge(_ edge: Edge, distance: Double) -> Bool
 ```
 
+- **Returns:** `false`, and adds nothing, when OCCT makes no contour of the edge: it joins tangent
+  faces, or the shape does not hold it (#3614). OCCT says nothing in either case, and a build then
+  leaves the edge sharp. An edge already in a contour, as one of its chain, is not added again: the
+  answer is `true` only when the contour already measures `distance` on both sides (#3615), where
+  OCCT dropped the second request and the bridge answered `true`.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` (via `OCCTChamferBuilderAddEdge`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let builder = ChamferBuilder(shape: box)!
+print(builder.addEdge(box.edges()[0], distance: 1))   // true
+print(builder.contourCount)                            // 1
+
+let other = Shape.box(width: 10, height: 10, depth: 10)!
+print(builder.addEdge(other.edges()[0], distance: 1)) // false: not an edge of `box`
+print(builder.addEdge(box.edges()[0], distance: 3))   // false: the contour measures 1
+print(builder.addEdge(box.edges()[0], distance: 1))   // true: what it already measures
+```
 
 ---
 
 ### `ChamferBuilder.addEdge(_:face:distance1:distance2:)`
 
-Add an edge with two distances (requires a face for orientation).
+Add an edge with two distances. `distance1` is measured on the side of the contour `face` is on.
 
 ```swift
 @discardableResult
 public func addEdge(_ edge: Edge, face: Face, distance1: Double, distance2: Double) -> Bool
 ```
 
-- **Parameters:** `face`, adjacent face that determines which side gets `distance1`.
+- **Parameters:** `face`, a face on the side that gets `distance1`: one of the edge's two faces, or
+  a face beside another edge of the chain of tangent edges the contour is built from.
+- **Returns:** `false`, and adds nothing, when `face` is on neither side of the contour, or on both
+  (#3608). OCCT's `Add` uses `face` only when it is one of the edge's two and otherwise silently
+  measures from the edge's first face, which could put `distance1` on the opposite side; the bridge
+  refuses such a face, and for a face of the chain gives OCCT the face of the edge on the same
+  side. Also `false` when OCCT makes no contour of the edge: it joins tangent faces, or the shape
+  does not hold it (#3614). An edge already in a contour is not added again: the answer is `true`
+  only when the contour already has these distances on these sides.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` with two distances (via `OCCTChamferBuilderAddEdgeTwoDists`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let edge = box.edges()[0]                                          // between faces()[0] and faces()[2]
+let builder = ChamferBuilder(shape: box)!
+let opposite = box.faces()[1]                                      // does not touch the edge
+print(builder.addEdge(edge, face: opposite, distance1: 1, distance2: 2))   // false
+print(builder.addEdge(edge, face: box.faces()[2], distance1: 1, distance2: 2))   // true
+```
 
 ---
 
 ### `ChamferBuilder.addEdge(_:face:distance:angle:)`
 
-Add an edge with a distance and angle (requires a face for orientation).
+Add an edge with a distance and angle. The distance is measured on the side of the contour `face` is
+on, and the angle from that face.
 
 ```swift
 @discardableResult
 public func addEdge(_ edge: Edge, face: Face, distance: Double, angle: Double) -> Bool
 ```
 
-- **Parameters:** `angle`, chamfer angle in radians.
+- **Parameters:** `face`, as for `addEdge(_:face:distance1:distance2:)`; `angle`, chamfer angle in
+  radians.
+- **Returns:** `false`, and adds nothing, when `face` is on neither side of the contour, or on both
+  (#3608), and when OCCT makes no contour of the edge (#3614). An edge already in a contour is not
+  added again: the answer is `true` only when the contour already has this distance and angle,
+  measured on `face`'s side.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::AddDA` (via `OCCTChamferBuilderAddEdgeDistAngle`).
 
 ---
@@ -1396,6 +1457,8 @@ to rewrite contour 1, and an index past the end answered `true` for a write that
 (#3523). `setDistances(_:_:contour:face:)` and `setDistAngle(distance:angle:contour:face:)` refuse
 the same way.
 
+Also `false` when `face` is on no edge of the contour.
+
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
 let edge = box.edges()[0]
@@ -1413,27 +1476,49 @@ print(builder.getDistance(contour: 1))                   // 3.0
 
 ### `ChamferBuilder.setDistances(_:_:contour:face:)`
 
-Set two distances on a contour (1-based, requires face for orientation).
+Set two distances on a contour (1-based). `d1` is measured on the side of the contour `face` is on,
+`d2` on the other.
 
 ```swift
 @discardableResult
 public func setDistances(_ d1: Double, _ d2: Double, contour: Int, face: Face) -> Bool
 ```
 
+- **Returns:** `false`, and changes nothing, for a contour that does not exist, or a `face` on
+  neither side of it, or on both (#3608).
+- **Note:** OCCT's `SetDists` exchanged the two distances after an add that named the edge's other
+  face, and on an open chain of tangent edges even after an add that named none. The bridge does not
+  pass that on. `getDistances(contour:)` answers the pair in the contour's own order, the side it
+  was built from first, so it can read `(d2, d1)`.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::SetDists` (via `OCCTChamferBuilderSetDists`).
 
 ---
 
 ### `ChamferBuilder.setDistAngle(distance:angle:contour:face:)`
 
-Set distance and angle on a contour (1-based, requires face for orientation).
+Set distance and angle on a contour (1-based). `face` must be on the side the contour already
+measures on: the side the face given to `addEdge` was on, or the first face of the edge for an add
+that named none.
 
 ```swift
 @discardableResult
 public func setDistAngle(distance: Double, angle: Double, contour: Int, face: Face) -> Bool
 ```
 
+- **Returns:** `false`, and changes nothing, for a contour that does not exist, a `face` on no edge
+  of it, or a `face` on the other side (#3608). OCCT's `SetDistAngle` checks that the face is on the
+  contour and then applies neither it nor its side, so the distance cannot be moved to the other
+  side. To change sides, remove the contour with `removeEdge(_:)` and add it again naming the face.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::SetDistAngle` (via `OCCTChamferBuilderSetDistAngle`).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let edge = box.edges()[0]                                              // between faces()[0] and faces()[2]
+let builder = ChamferBuilder(shape: box)!
+builder.addEdge(edge, face: box.faces()[0], distance1: 1, distance2: 1)
+print(builder.setDistAngle(distance: 2, angle: 0.5, contour: 1, face: box.faces()[2]))   // false
+print(builder.setDistAngle(distance: 2, angle: 0.5, contour: 1, face: box.faces()[0]))   // true
+```
 
 ---
 
@@ -1621,9 +1706,10 @@ Set a radius on a specific edge in a contour (1-based, `1...contourCount`).
 public func setRadius(_ radius: Double, contour: Int, edge: Edge) -> Bool
 ```
 
-Returns `false`, and changes nothing, for a contour that does not exist. `0` and the negatives used
-to re-radius contour 1, and an index past the end answered `true` for a write that never happened
-(#3518).
+Returns `false`, and changes nothing, for a contour that does not exist and for an edge the contour
+does not hold. `0` and the negatives used to re-radius contour 1, an index past the end answered
+`true` for a write that never happened (#3518), and the radius of an edge the contour does not hold
+was written at the start of the contour (#3604).
 
 - **OCCT:** `BRepFilletAPI_MakeFillet::SetRadius` on edge (via `OCCTFilletBuilderSetRadiusOnEdge`).
 
@@ -1638,8 +1724,9 @@ Set a radius at a specific vertex in a contour (1-based, `1...contourCount`).
 public func setRadius(_ radius: Double, contour: Int, vertex: Shape) -> Bool
 ```
 
-Returns `false`, and changes nothing, for a contour that does not exist (#3518), and for a contour
-that holds a `build()` or a `simulate(contour:)` result, until `reset()` (#3524).
+Returns `false`, and changes nothing, for a contour that does not exist (#3518), for a vertex that
+is not on the contour (#3604), and for a contour that holds a `build()` or a `simulate(contour:)`
+result, until `reset()` (#3524).
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -2184,6 +2271,10 @@ public func resetContour(_ contourIndex: Int)
 Does nothing for a contour that does not exist. `0` and the negatives used to reset contour 1, and
 any index faulted on a builder with no contour (#3518).
 
+The contour is left with no radius, so `build()` answers `nil` (#3367) and `simulate(contour:)` runs
+nothing on it (#3590), until it is given a radius again, anywhere on it: OCCT faults the process on
+a contour with none in both.
+
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
 let builder = FilletBuilder(shape: box)!
@@ -2205,7 +2296,26 @@ public func simulate(contour: Int)
 ```
 
 - **Parameters:** `contour`, 1-based contour index, `1...contourCount`. An index outside that range
-  does nothing: OCCT walks its stripe list for the index and finds none.
+  does nothing.
+- **A contour with no radius:** the state `resetContour(_:)` leaves. It is not simulated, because
+  OCCT faults the process on it (#3590): `ChFiDS_FilSpine::Reset` reads the first of the contour's
+  radii with no test that there is one. One radius anywhere on the contour, at one vertex or on one
+  edge of a tangent chain, is enough. A refused call is not a run, so `stripeStatus(contour:)`,
+  `computedSurfaceCount(contour:)` and `simulatedSurfaceCount(contour:)` answer as they did before
+  it.
+
+  ```swift
+  let box = Shape.box(width: 10, height: 10, depth: 10)!
+  let edge = box.edges()[0]
+  let builder = FilletBuilder(shape: box)!
+  builder.addEdge(edge, radius: 1)
+  builder.resetContour(1)
+  builder.simulate(contour: 1)                       // nothing runs
+  print(builder.simulatedSurfaceCount(contour: 1))   // 0
+  builder.setRadius(1, contour: 1, edge: edge)
+  builder.simulate(contour: 1)
+  print(builder.simulatedSurfaceCount(contour: 1))   // 1
+  ```
 - **Declined simulations:** the call returns normally whether or not the simulation completes, so
   `stripeStatus(contour:)` is how to tell. A simulation OCCT declines partway keeps the surfaces it
   had computed and sets the status to `3`, which since OCCT 8.0.2 is what a blend reports when it

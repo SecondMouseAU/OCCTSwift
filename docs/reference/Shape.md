@@ -986,10 +986,10 @@ Chamfer specific edges with two different distances (asymmetric).
 public func chamferedTwoDistances(_ edges: [(edgeIndex: Int, faceIndex: Int, dist1: Double, dist2: Double)]) -> Shape?
 ```
 
-Each entry specifies an edge, a reference face adjacent to that edge, and two distances. `dist1` is measured on the reference face side, `dist2` on the opposite side.
+Each entry specifies an edge, a reference face, and two distances. `dist1` is measured on the side of the reference face, `dist2` on the opposite side. The face is one of the edge's two faces, or a face beside another edge of the chain of tangent edges the chamfer runs along.
 
 - **Parameters:** `edges`, array of `(edgeIndex, faceIndex, dist1, dist2)` tuples.
-- **Returns:** Chamfered shape, or `nil` on failure.
+- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608): OCCT uses a face only when it is one of the edge's two and otherwise silently measures from the edge's first face. It also includes an entry whose edge OCCT makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain that ask for different chamfers, since OCCT ignores the second.
 - **OCCT:** `BRepFilletAPI_MakeChamfer` (via `OCCTShapeChamferTwoDistances`).
 - **Example:**
   ```swift
@@ -1006,10 +1006,10 @@ Chamfer specific edges with a distance and angle.
 public func chamferedDistAngle(_ edges: [(edgeIndex: Int, faceIndex: Int, distance: Double, angleDegrees: Double)]) -> Shape?
 ```
 
-Each entry specifies an edge, a reference face adjacent to that edge, a distance measured on the reference face, and a chamfer angle in degrees (must be between 0 and 90, exclusive).
+Each entry specifies an edge, a reference face, a distance measured on the side of that face, and a chamfer angle in degrees (must be between 0 and 90, exclusive). The face is one of the edge's two faces, or a face beside another edge of the chain of tangent edges the chamfer runs along.
 
 - **Parameters:** `edges`, array of `(edgeIndex, faceIndex, distance, angleDegrees)` tuples.
-- **Returns:** Chamfered shape, or `nil` on failure.
+- **Returns:** Chamfered shape, or `nil` on failure. That includes a face on neither side of the chain, or on both (#3608), an entry whose edge OCCT makes no contour of, as one that joins tangent faces (#3614), and two entries on one chain that ask for different chamfers.
 - **OCCT:** `BRepFilletAPI_MakeChamfer` (via `OCCTShapeChamferDistAngle`).
 
 ---
@@ -1299,6 +1299,11 @@ public var isValid: Bool { get }
   analyzer's own fault). OCCT's checker calls both invalid where it manages to answer at all, so the
   refusal agrees with the kernel rather than standing in for it. Every `Exporter` write method reaches
   this property first, so an export of either shape throws `ExportError.invalidShape`.
+- **Not checked:** area. A face bounded by two coincident edges (two arcs, or two lines run
+  opposite ways), and a face whose hole is two coincident arcs, pass `BRepCheck_Analyzer`, which
+  looks for coincident edges only between two lines run the same way.
+  `isSelfIntersecting(timeout:)` returns `true` for each of them and `isValidForBoolean` returns
+  `false`.
 - **Example:**
   ```swift
   guard let box = Shape.box(width: 10, height: 10, depth: 10),

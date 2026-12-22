@@ -1049,7 +1049,9 @@ public static func arcOfEllipse(center: SIMD3<Double>, normal: SIMD3<Double>,
 
 The major axis direction is determined by OCCT's `gp_Ax2` construction from `normal`. Angles are measured from the major axis in the ellipse plane.
 
-- **Parameters:** `center`: ellipse centre; `normal`: plane normal; `majorRadius`: semi-major axis, must be `> 0`; `minorRadius`: semi-minor axis, must be `> 0` and no larger than `majorRadius`; `startAngle`/`endAngle`: arc bounds in radians; `counterclockwise`: winding direction.
+`counterclockwise` is OCCT's `Sense`. `false` is not "clockwise from `startAngle`": it keeps the counter-clockwise arc's points and runs them from `endAngle` back to `startAngle`, so 0 to 90 degrees on a 10 by 5 ellipse starts at (0, 5, 0) and ends at (10, 0, 0). The angle-based factories that take a `clockwise:` option (`Wire.arc`, `Curve2D.arcOfCircle`, `Curve2D.arcOfEllipse`) start at `startAngle` and end at `endAngle` in both directions, so the two options are not the same thing.
+
+- **Parameters:** `center`: ellipse centre; `normal`: plane normal; `majorRadius`: semi-major axis, must be `> 0`; `minorRadius`: semi-minor axis, must be `> 0` and no larger than `majorRadius`; `startAngle`/`endAngle`: arc bounds in radians; `counterclockwise`: OCCT's `Sense`, the arc's orientation relative to the ellipse (default `true`).
 - **Returns:** Elliptical arc curve, or `nil` on failure, including when the radii do not describe an ellipse.
 - **OCCT:** `GC_MakeArcOfEllipse(elips, angle1, angle2, sense)` → `Geom_TrimmedCurve`.
 - **Example:**
