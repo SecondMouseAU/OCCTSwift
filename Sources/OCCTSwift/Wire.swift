@@ -1280,6 +1280,18 @@ extension Wire {
     /// When called without `maxPoints`, automatically allocates a buffer
     /// large enough for all discretized points (no truncation).
     ///
+    /// The points run in the direction the wire traverses the edge, so one edge's last point is
+    /// the next edge's first. For a reversed edge (see ``Shape/wireEdgeOrientations(face:)``)
+    /// that is against the parameter of the edge's curve.
+    ///
+    /// ```swift
+    /// let wire = Wire.join([
+    ///     Wire.line(from: SIMD3(0, 0, 0), to: SIMD3(10, 0, 0))!,
+    ///     Wire.line(from: SIMD3(10, 10, 0), to: SIMD3(10, 0, 0))!,
+    /// ])!
+    /// print(wire.orderedEdgePoints(at: 1) ?? [])  // (10, 0, 0) then (10, 10, 0)
+    /// ```
+    ///
     /// - Parameters:
     ///   - index: 0-based edge index in traversal order
     ///   - maxPoints: Output *capacity* (default: all points), honoured within `1...`

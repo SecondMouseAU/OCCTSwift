@@ -99,6 +99,10 @@ extension Sketch {
     /// Build a 3D closed profile wire from the sketch's non-construction elements,
     /// placed on the host construction plane.
     ///
+    /// The wire is one polygon: arcs and circles are cut into chords, 16 per radian. For exact
+    /// lines, arcs and circles, or for a profile with holes, use
+    /// ``buildExactProfile(in:graph:)``.
+    ///
     /// Construction elements are filtered out at this single site, upstream uses
     /// of the sketch (solver, constraint editor, agent-facing accessors) see the
     /// full element set including construction.
