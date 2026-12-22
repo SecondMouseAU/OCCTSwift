@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Sketch profiles can be built from exact lines, arcs and circles, with holes (#3598)
+
+`Sketch.buildExactProfile(in:graph:)` returns a `SketchProfile`, an outer wire and its hole wires made of straight and circle edges, and `SketchProfile.face()` builds the planar face. Extruding that face gives cylindrical faces and the exact volume, where `buildProfile(in:graph:)` cuts every curve into chords and returns one polygon. Elements are joined where their ends meet, listed in any order and drawn either way, and an arc whose `endAngle` is below its `startAngle` stays the clockwise arc it names. An open or branching chain, loops that do not make one face, and elements with no size give `nil`. `buildProfile(in:graph:)` is unchanged.
+
 ### `FilletBuilder.simulate(contour:)` no longer crashes on a contour with no radius (#3590)
 
 `resetContour(_:)` leaves a contour with no radius, and `simulate(contour:)` on it ended the process with a segmentation fault. It now runs nothing on such a contour, so the surface counts and stripe status answer as they did before the call.
