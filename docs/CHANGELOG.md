@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Shape.volume reads a BSpline face of many knot spans correctly, which fixes threaded holes up to 2.2% off (#3625)
+
+`Shape.volume`, `properties(density:)`, `centerOfMass` and `volumeInertia` integrated every face with one Gauss rule capped at 61 points, which cannot resolve a BSpline surface of hundreds of knot spans. The thread surface of an analytic-helicoid `threadedHole` is three such faces, and the volume read -1.6% (M30) and +2.2% (M10 left-handed) against the volume of the same shape's triangulation. A shape holding a face whose requested order exceeds that cap (a cubic surface of 8 knot spans or more) is now integrated face by face with that face split at its knot spans and the error verified to 1e-4; every other shape takes OCCT's call unchanged. The M30 hole now reads 131745.6 (triangulated 131722.6) and the M10 left-handed hole 4931.6 (4922.5). A pipe-shell sweep moves by about 0.15% (a Frenet sweep that read 177.348 reads 177.119). A thread solid costs about 1 to 2 seconds per volume call, where the default rule took 0.05 s; a sweep costs less than before.
+
 ### `FeatureReconstructor.buildJSON` throws on a short coordinate array instead of trapping (#3593)
 
 A `hole`, `revolve` or `extrude` entry with a coordinate array shorter than the decoder reads ended the process with `Fatal error: Index out of range`. It now throws `DecodingError.dataCorrupted`, with a coding path that ends at the key and a description that says how many numbers are needed and how many there were. `axis_point`, `axis_direction`, `axis_origin`, `plane_origin` and `plane_normal` need three. Each point of `profile_points_2d` needs two, and the description gives the point's index. Longer arrays are read as before, with the extra numbers ignored.
