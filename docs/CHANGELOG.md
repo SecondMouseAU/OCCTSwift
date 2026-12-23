@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `addAutoCentermarks` and `addAutoCentrelines` no longer mark fillets and rounds (#3640)
+
+Every circular edge got a centre mark and every cylindrical, conical, spherical or toroidal face got a centre line, so a plate with rounded edges and no hole got 8 of each. A circle is now marked, and an axis drawn, only when its edges or faces cover more than half a turn: holes, bosses and turned surfaces, including ones a flat or a keyway interrupts. Arcs on one circle are counted together, so a rim split into several arcs gets one mark instead of one per arc. The semicircular ends of a slot and full rounds are half a turn and are not marked. Partial circles are not listed in `skipped`. `Shape.revolutionAxes` is unchanged.
+
 ### `threadedHole` and the external knuckle cut buttress and knuckle grooves to the profile's real outline (#3624)
 
 The cut path built every groove as a symmetric trapezoid from the profile's two flat widths. A buttress (DIN 513) hole had two 16.7 degree flanks where its shaft has 3 and 30 degrees, and a pitch diameter 0.26 P below the shaft's, so the two did not mate; a knuckle (DIN 405) thread had straight flanks of about 38 degrees and no rounding, where the form has 15 degrees per flank and rounded crest and root. A profile that is not a symmetric trapezoid is now cut to its own outline, the tooth inside a hole and the space between teeth outside, so a buttress hole has 3 and 30 degree flanks and the shaft's pitch diameter, and a knuckle hole has 15 degree flanks and the profile's rounded crest and root (groove widths within 0.005 P of the profile's).
