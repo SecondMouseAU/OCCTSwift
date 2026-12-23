@@ -20,6 +20,14 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### The ISO 5456-2 projection symbol's end view matches its cone, and it has centre lines (#3643)
+
+`ProjectionSymbol.render(_:at:into:)`, which `Sheet.render(into:)` calls, drew circles 10 and 4 mm
+across beside a cone with ends 4 and 6 mm, and no centre lines. The cone is now 10 mm long with
+ends 5 and 10 mm, the circles are 10 and 5 mm, and three centre lines (the cone's axis and the
+crossing pair on the circles) are drawn on the `CENTER` layer. A sheet therefore carries three more
+line entities than before. The outlines fill 23 x 10 mm and the centre lines extend 1 mm past them.
+
 ### `collectFromDrawing` writes each silhouette edge once (#3638)
 
 On `DXFWriter`, `PDFWriter` and `SVGWriter`, every silhouette edge of a view with curved surfaces
