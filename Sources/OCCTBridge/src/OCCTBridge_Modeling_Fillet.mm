@@ -1162,9 +1162,13 @@ bool OCCTFilletBuilderAddEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge, do
     const int32_t existing = builder->state.config().Contour(edge->edge);
     if (existing > 0 && occtFilletContourHoldsResult(*builder, existing))
       return false;
-    builder->state.change(
-      [anEdge = edge->edge, radius](auto& aMaker) { aMaker.Add(radius, anEdge); });
-    return true;
+    // #3617: OCCT's Add makes no contour for an edge between tangent faces, or one the shape does
+    // not hold, and says nothing (Scripts/repro/3617/). Such an add is refused, and not recorded.
+    // A second add for an edge in a contour is not dropped: OCCT sets the new radius on it.
+    return builder->state.changeIf([anEdge = edge->edge, radius](auto& aMaker) {
+      aMaker.Add(radius, anEdge);
+      return aMaker.Contour(anEdge) != 0;
+    });
   }
   catch (...)
   {
@@ -1186,9 +1190,11 @@ bool OCCTFilletBuilderAddEdgeEvolving(OCCTFilletBuilderRef builder,
     const int32_t existing = builder->state.config().Contour(edge->edge);
     if (existing > 0 && occtFilletContourHoldsResult(*builder, existing))
       return false;
-    builder->state.change(
-      [anEdge = edge->edge, r1, r2](auto& aMaker) { aMaker.Add(r1, r2, anEdge); });
-    return true;
+    // #3617: as AddEdge.
+    return builder->state.changeIf([anEdge = edge->edge, r1, r2](auto& aMaker) {
+      aMaker.Add(r1, r2, anEdge);
+      return aMaker.Contour(anEdge) != 0;
+    });
   }
   catch (...)
   {

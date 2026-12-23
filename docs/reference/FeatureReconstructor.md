@@ -426,7 +426,7 @@ public init(edgeSelector: EdgeSelector, distance: Double, id: String? = nil)
   - `edgeSelector`: which edges to chamfer (see `EdgeSelector`).
   - `distance`: chamfer distance in model units.
   - `id`: optional feature identifier; the `ShapeHistoryRef` is stored in `BuildResult.histories` when set.
-- **OCCT:** `Shape.chamferedWithFullHistory(distance:edges:)` → `BRepFilletAPI_MakeChamfer` with history recording; falls back to `Shape.chamfered(distance:)` for the `.all` case.
+- **OCCT:** `Shape.chamferedWithFullHistory(distance:edges:)` → `BRepFilletAPI_MakeChamfer` with history recording; falls back to `Shape.chamfered(distance:)` for the `.all` case. `.all` and `.onFeature` leave out edges OCCT makes no chamfer contour of, such as the seams between tangent faces; a `.nearPoint` selection of one is skipped with a reason (#3617).
 - **Example:**
   ```swift
   let chamfer = FeatureSpec.Chamfer(

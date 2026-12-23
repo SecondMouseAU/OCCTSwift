@@ -985,6 +985,9 @@ public func addEdge(_ edge: Edge, radius: Double) -> Bool
 - **Parameters:** `edge`, the edge to fillet; `radius`, constant fillet radius (> 0).
 - **Returns:** `false`, and nothing changes, for an edge that already belongs to a contour holding a
   `build()` or `simulate(contour:)` result: `reset()` first (#3524).
+- **No contour (#3617):** `false`, and nothing is added, when OCCT makes no contour of the edge: it
+  joins tangent faces or a free boundary, or the shape does not hold it. A second add for an edge
+  already in a contour is applied: the new radius replaces the edge's.
 - **OCCT:** `BRepFilletAPI_MakeFillet::Add` (via `OCCTFilletBuilderAddEdge`).
 
 ---
@@ -999,6 +1002,7 @@ public func addEdge(_ edge: Edge, radius1: Double, radius2: Double) -> Bool
 ```
 
 - **Returns:** `false` in the same case as `addEdge(_:radius:)` (#3524).
+- **No contour (#3617):** `false`, as for `addEdge(_:radius:)`.
 - **OCCT:** `BRepFilletAPI_MakeFillet::Add` with two radii (via `OCCTFilletBuilderAddEdgeEvolving`).
 
 ---

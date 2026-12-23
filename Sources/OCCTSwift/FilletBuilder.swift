@@ -5,12 +5,10 @@ import OCCTPlatform
 ///
 /// ## Finding a declined edge (#639)
 ///
-/// `addEdge` returns `true` even for an edge OCCT goes on to silently decline: a free-boundary
-/// edge of an open shell, most commonly, which has only one adjacent face where a fillet needs
-/// two. Unlike the free functions (``Shape/filleted(edges:radius:)`` and siblings), this class
-/// already has the query for it: ``contour(for:)`` returns `0` for an edge that never entered any
-/// contour, populated by `Add()` itself so it is readable right after `addEdge`, with no need to
-/// call ``build()`` first.
+/// OCCT silently declines some edges: a free-boundary edge of an open shell, most commonly, which
+/// has only one adjacent face where a fillet needs two. `addEdge` answers `false` for such an edge
+/// (#3617), unlike the free functions (``Shape/filleted(edges:radius:)`` and siblings), which skip
+/// it. ``contour(for:)`` returns `0` for it.
 ///
 /// ```swift
 /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -18,8 +16,7 @@ import OCCTPlatform
 /// let shell = Shape.sew(shapes: Array(faces))!       // an open shell: some edges are unfilletable
 /// let builder = FilletBuilder(shape: shell)!
 /// let edges = shell.edges()
-/// for edge in edges { builder.addEdge(edge, radius: 1.0) }
-/// let declined = edges.filter { builder.contour(for: $0) == 0 }
+/// let declined = edges.filter { !builder.addEdge($0, radius: 1.0) }
 /// print(declined.map(\.index))   // e.g. [6, 9, 10, 11]
 /// ```
 ///
@@ -105,6 +102,9 @@ public final class FilletBuilder: @unchecked Sendable {
 
     /// Add an edge with constant fillet radius.
     ///
+    /// Answers `false`, and adds nothing, when OCCT makes no contour of the edge: it joins tangent
+    /// faces or a free boundary, or the shape does not hold it (#3617).
+    ///
     /// Answers `false`, and changes nothing, for an edge that already belongs to a contour holding a
     /// ``build()`` or ``simulate(contour:)`` result: call ``reset()`` first (#3524).
     @discardableResult
@@ -113,6 +113,8 @@ public final class FilletBuilder: @unchecked Sendable {
     }
 
     /// Add an edge with evolving fillet radius (r1 at start, r2 at end).
+    ///
+    /// Answers `false`, and adds nothing, when OCCT makes no contour of the edge (#3617).
     ///
     /// Answers `false`, and changes nothing, for an edge that already belongs to a contour holding a
     /// ``build()`` or ``simulate(contour:)`` result: call ``reset()`` first (#3524).
@@ -344,10 +346,8 @@ extension FilletBuilder {
 
     /// Get contour index for an edge (0 if not found).
     ///
-    /// `0` covers two different things a caller may need to tell apart: an edge never passed to
-    /// ``addEdge(_:radius:)``/``addEdge(_:radius1:radius2:)`` at all, and one that was but that
-    /// OCCT declined (#639, see the type's own doc). This only distinguishes them for edges the
-    /// caller itself tracked as added.
+    /// `0` is an edge never passed to ``addEdge(_:radius:)``/``addEdge(_:radius1:radius2:)``, or
+    /// one they refused (#3617).
     public func contour(for edge: Edge) -> Int {
         Int(OCCTFilletBuilderContour(handle, edge.handle))
     }
