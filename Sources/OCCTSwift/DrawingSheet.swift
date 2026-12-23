@@ -369,50 +369,57 @@ public enum ProjectionSymbol {
         at origin: SIMD2<Double>,
         into writer: DrawingPrimitiveSink
     ) {
-        // Symbol is 30mm wide, 15mm tall — two shapes separated by a gap.
-        let frontFaceW = 12.0
-        let frontFaceH = 10.0
-        let circleR = 5.0
+        // The small end of the truncated cone is `h` = 5 mm across, the large end and the length
+        // are `2h`, and the end view is two circles of the same two diameters. The arrangement,
+        // the centre lines and the 1 : 2 diameters are ISO 5456-2:1996 figures 4 and 7. The
+        // proportions are those of its annex A as quoted by secondary sources, not checked
+        // against the annex's own text.
+        let smallDiameter = 5.0
+        let largeDiameter = 2 * smallDiameter
+        let coneLength = largeDiameter
         let gap = 3.0
+        let overhang = 1.0
 
-        // Truncated-cone front view: rectangle with sloped edges.
-        // Front face (the small disc's projection as a rectangle).
         let coneLeft: Double
-        let coneRight: Double
         let circleCentreX: Double
         switch angle {
         case .first:
             coneLeft = origin.x
-            coneRight = origin.x + frontFaceW
-            circleCentreX = coneRight + gap + circleR
+            circleCentreX = coneLeft + coneLength + gap + largeDiameter / 2
         case .third:
-            circleCentreX = origin.x + circleR
-            coneLeft = circleCentreX + circleR + gap
-            coneRight = coneLeft + frontFaceW
+            circleCentreX = origin.x + largeDiameter / 2
+            coneLeft = circleCentreX + largeDiameter / 2 + gap
+        }
+        let coneRight = coneLeft + coneLength
+        let axisY = origin.y + largeDiameter / 2
+        let smallHalf = smallDiameter / 2
+        let largeHalf = largeDiameter / 2
+
+        // Truncated cone seen from the side: the small end is on the left in both methods.
+        let corners = [
+            SIMD2(coneLeft, axisY - smallHalf),
+            SIMD2(coneRight, axisY - largeHalf),
+            SIMD2(coneRight, axisY + largeHalf),
+            SIMD2(coneLeft, axisY + smallHalf),
+        ]
+        for (index, corner) in corners.enumerated() {
+            writer.addLine(from: corner, to: corners[(index + 1) % corners.count], layer: "TEXT")
         }
 
-        let coneBase = origin.y + (frontFaceH / 2 - 2)
-        let coneTop = origin.y + (frontFaceH / 2 + 2)
-        // Outer "base" circle (truncated-cone base, rendered as a tall rectangle here)
-        writer.addLine(
-            from: SIMD2(coneLeft, coneBase),
-            to: SIMD2(coneLeft, coneTop), layer: "TEXT")
-        writer.addLine(
-            from: SIMD2(coneLeft, coneBase),
-            to: SIMD2(coneRight, coneBase - 1), layer: "TEXT")
-        writer.addLine(
-            from: SIMD2(coneLeft, coneTop),
-            to: SIMD2(coneRight, coneTop + 1), layer: "TEXT")
-        writer.addLine(
-            from: SIMD2(coneRight, coneBase - 1),
-            to: SIMD2(coneRight, coneTop + 1), layer: "TEXT")
+        // The same cone seen end on.
+        let centre = SIMD2(circleCentreX, axisY)
+        writer.addCircle(centre: centre, radius: largeHalf, layer: "TEXT")
+        writer.addCircle(centre: centre, radius: smallHalf, layer: "TEXT")
 
-        // Circle side view
-        writer.addCircle(
-            centre: SIMD2(circleCentreX, origin.y + frontFaceH / 2),
-            radius: circleR, layer: "TEXT")
-        writer.addCircle(
-            centre: SIMD2(circleCentreX, origin.y + frontFaceH / 2),
-            radius: circleR * 0.4, layer: "TEXT")
+        // Centre lines: the cone's axis, then the crossing pair on the end view.
+        writer.addLine(
+            from: SIMD2(coneLeft - overhang, axisY),
+            to: SIMD2(coneRight + overhang, axisY), layer: "CENTER")
+        writer.addLine(
+            from: SIMD2(circleCentreX - largeHalf - overhang, axisY),
+            to: SIMD2(circleCentreX + largeHalf + overhang, axisY), layer: "CENTER")
+        writer.addLine(
+            from: SIMD2(circleCentreX, axisY - largeHalf - overhang),
+            to: SIMD2(circleCentreX, axisY + largeHalf + overhang), layer: "CENTER")
     }
 }
