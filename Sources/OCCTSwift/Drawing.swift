@@ -477,10 +477,28 @@ public final class Drawing: @unchecked Sendable {
             type: .orthographic)
     }
 
-    /// Create an isometric view.
+    /// The direction towards the viewer and the page x axis of the isometric views.
+    ///
+    /// The direction is OCCT's `V3d_TypeOfOrientation_Zup_AxoRight` (`V3d_XposYnegZpos`); the x
+    /// axis is the one `V3d_View::SetProj` gets from that direction with +Z up.
+    private static let isometricFrame = ViewFrame(
+        direction: SIMD3(1, -1, 1) / sqrt(3.0), right: SIMD3(1, 1, 0) / sqrt(2.0))
+
+    /// Create an isometric view showing the right, front and top of the model, with +Z up the page.
+    ///
+    /// This is OCCT's right-hand axonometric view for a Z up model, looking from
+    /// `SIMD3(1, -1, 1)`. +X runs right and downwards at 30 degrees, +Y right and upwards.
+    ///
+    /// The annotation helpers that take a `viewDirection` use this drawing's own axes, so pass
+    /// them `SIMD3(1, -1, 1)`.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 40, height: 30, depth: 20)!
+    /// let iso = Drawing.isometricView(of: box)!
+    /// ```
     public static func isometricView(of shape: Shape) -> Drawing? {
-        let dir = SIMD3<Double>(1, 1, 1) / sqrt(3.0)
-        return project(shape, direction: dir)
+        project(
+            shape, frame: isometricFrame, xAxis: isometricFrame.right, type: .orthographic)
     }
 
     // MARK: - Fast Polygon-Based Projection (v0.39.0)
@@ -511,16 +529,32 @@ public final class Drawing: @unchecked Sendable {
         direction: SIMD3<Double>,
         deflection: Double = 0.01
     ) -> Drawing? {
-        guard
-            let handle = OCCTDrawingCreatePoly(
-                shape.handle,
-                direction.x, direction.y, direction.z,
-                deflection
-            )
-        else {
-            return nil
+        projectFast(
+            shape, frame: ViewFrame(direction: direction), xAxis: nil, deflection: deflection)
+    }
+
+    /// `projectFast(_:direction:deflection:)`, with the view's x axis given where `gp_Ax2` should
+    /// not pick it.
+    private static func projectFast(
+        _ shape: Shape,
+        frame: ViewFrame,
+        xAxis: SIMD3<Double>?,
+        deflection: Double
+    ) -> Drawing? {
+        let direction = frame.direction
+        let handle: OCCTDrawingRef?
+        if let xAxis {
+            handle = [xAxis.x, xAxis.y, xAxis.z].withUnsafeBufferPointer {
+                OCCTDrawingCreatePoly(
+                    shape.handle, direction.x, direction.y, direction.z, deflection,
+                    $0.baseAddress)
+            }
+        } else {
+            handle = OCCTDrawingCreatePoly(
+                shape.handle, direction.x, direction.y, direction.z, deflection, nil)
         }
-        return Drawing(handle: handle, viewFrame: ViewFrame(direction: direction))
+        guard let handle else { return nil }
+        return Drawing(handle: handle, viewFrame: frame)
     }
 
     /// Create a fast top view using polygon-based HLR.
@@ -528,10 +562,15 @@ public final class Drawing: @unchecked Sendable {
         projectFast(shape, direction: SIMD3(0, 0, 1), deflection: deflection)
     }
 
-    /// Create a fast isometric view using polygon-based HLR.
+    /// Create a fast isometric view using polygon-based HLR, framed as ``isometricView(of:)``.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 40, height: 30, depth: 20)!
+    /// let preview = Drawing.fastIsometricView(of: box)
+    /// ```
     public static func fastIsometricView(of shape: Shape, deflection: Double = 0.01) -> Drawing? {
-        let dir = SIMD3<Double>(1, 1, 1) / sqrt(3.0)
-        return projectFast(shape, direction: dir, deflection: deflection)
+        projectFast(
+            shape, frame: isometricFrame, xAxis: isometricFrame.right, deflection: deflection)
     }
 
     // MARK: - Edge Access

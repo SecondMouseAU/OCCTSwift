@@ -186,11 +186,12 @@ OCCTShapeRef OCCTDrawingGetEdges(OCCTDrawingRef drawing, OCCTEdgeType edgeType)
   }
 }
 
-OCCTDrawingRef OCCTDrawingCreatePoly(OCCTShapeRef shape,
-                                     double       dirX,
-                                     double       dirY,
-                                     double       dirZ,
-                                     double       deflection)
+OCCTDrawingRef OCCTDrawingCreatePoly(OCCTShapeRef  shape,
+                                     double        dirX,
+                                     double        dirY,
+                                     double        dirZ,
+                                     double        deflection,
+                                     const double* xAxis)
 {
   if (!shape)
     return nullptr;
@@ -204,8 +205,10 @@ OCCTDrawingRef OCCTDrawingCreatePoly(OCCTShapeRef shape,
     // Ensure the shape has a triangulation
     BRepMesh_IncrementalMesh mesh(shape->shape, deflection);
 
-    gp_Dir            viewDir(dirX, dirY, dirZ);
-    gp_Ax2            projAxis(gp_Pnt(0, 0, 0), viewDir);
+    gp_Dir viewDir(dirX, dirY, dirZ);
+    gp_Ax2 projAxis(gp_Pnt(0, 0, 0), viewDir);
+    if (xAxis != nullptr)
+      projAxis = gp_Ax2(gp_Pnt(0, 0, 0), viewDir, gp_Dir(xAxis[0], xAxis[1], xAxis[2]));
     HLRAlgo_Projector projector(projAxis);
 
     Handle(HLRBRep_PolyAlgo) polyAlgo = new HLRBRep_PolyAlgo();
