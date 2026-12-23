@@ -41,3 +41,4 @@ Tests/OCCTDrawingTests/SIMDTestHelpers.swift	Tests/OCCTDrawingTests/SIMDTestHelp
 Tests/OCCTDrawingTests/SelectorTests.swift	Tests/OCCTDrawingTests/Visualization/SelectorTests.swift	Visualization	-	viewer-side objects: Camera, ClipPlane, DisplayDrawer, Selector, ZLayerSettings
 Tests/OCCTDrawingTests/ToleranceTests.swift	Tests/OCCTDrawingTests/Dimensions/ToleranceTests.swift	Dimensions	-	drawing dimensions, tolerances and the ISO style constants they use
 Tests/OCCTDrawingTests/ZLayerSettingsTests.swift	Tests/OCCTDrawingTests/Visualization/ZLayerSettingsTests.swift	Visualization	-	viewer-side objects: Camera, ClipPlane, DisplayDrawer, Selector, ZLayerSettings
+Tests/OCCTDrawingTests/Projection/StandardLayoutPlacementTests.swift	Tests/OCCTDrawingTests/Projection/StandardLayoutPlacementTests.swift	Projection	-	view projection: projection types, perspective eye, perpendicular basis, view transform, wire and normal projection onto shapes
