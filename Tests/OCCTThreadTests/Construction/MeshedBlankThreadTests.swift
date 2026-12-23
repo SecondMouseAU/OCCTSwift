@@ -24,7 +24,8 @@ struct MeshedBlankThreadTests {
             #expect(meshed.faces().count == fresh.faces().count, "deflection \(deflection)")
             let freshVolume = try #require(fresh.volume)
             let meshedVolume = try #require(meshed.volume)
-            #expect(abs(meshedVolume - freshVolume) < 1e-6 * freshVolume, "deflection \(deflection)")
+            #expect(
+                abs(meshedVolume - freshVolume) < 1e-6 * freshVolume, "deflection \(deflection)")
         }
     }
 }
