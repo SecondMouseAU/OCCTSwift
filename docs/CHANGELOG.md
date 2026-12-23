@@ -20,6 +20,18 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Drawing.isometricView` and `fastIsometricView` are Z up, as OCCT's right-hand axonometric view (#3655)
+
+Both looked from (1, 1, 1) with model +Y up the page and +Z down and to the left, showing the back of the model. **Behaviour change:** both now look from (1, -1, 1), OCCT's `V3d_TypeOfOrientation_Zup_AxoRight`, showing the right, front and top: +Z is straight up, +X runs right and downwards at 30 degrees and +Y right and upwards. The isometric cell of `Sheet.standardLayout` changes with them. 2D coordinates a caller placed by hand on an isometric view (dimensions, labels) refer to the old axes and need converting, and annotation helpers that take a `viewDirection` need `SIMD3(1, -1, 1)` where `(1, 1, 1)` was passed before. `OCCTDrawingCreatePoly` takes a view x axis as a new last argument.
+
+### A fillet or history chamfer OCCT makes no contour of is refused (#3617)
+
+`FilletBuilder.addEdge` answered `true` for an edge between tangent faces, on a free boundary, or not in the shape, and OCCT ignored it. It now answers `false` and records nothing. `Shape.chamferedWithFullHistory(distance:edges:)` returns nil for a list naming such an edge; it used to chamfer the others and leave that one sharp. `FeatureReconstructor`'s `.all` and `.onFeature` chamfers leave those edges out, and keep their history.
+
+### A negative, NaN, infinite or constant zero blend radius is refused (#3613)
+
+`FilletBuilder` and `ChamferBuilder` adds and setters now answer `false`, and change nothing, for a radius, distance or angle that is not finite and above 0. They used to answer `true`, `build()` then answered nil, and a NaN beside a good radius was ignored. A 0 is still accepted at one point of a variable radius (a vertex, or one end of an evolving radius), where OCCT builds a solid. `Shape.chamfer2dEdges` returns nil for such a distance (it returned an edge for a negative one), `Wire.filletedAll2D` returns nil for NaN or infinity (it returned the wire unchanged), and `Shape.biTgteBlend` returns nil for 0, NaN or infinity; its sign still selects the side.
+
 ### `Drawing.frontView` and `Drawing.sideView` put the model's Z axis up the page (#3641)
 
 Both drew model Z across the page, so the front view of a 40 x 30 x 20 box was 20 wide and 40 tall and no feature lined up with the top view, in `Sheet.standardLayout` included. **Behaviour change:** `frontView` now looks from -Y (it looked from +Y), with +X across the page and +Z up it; `sideView` still looks from +X, with +Y across and +Z up. The front view of that box is 40 by 20 and the side view 30 by 20. 2D coordinates a caller placed by hand on these two views (dimensions, labels, hatches) refer to the old axes and need converting. The annotation helpers that take a `viewDirection` use the drawing's own axes when the direction runs along its line of sight, either way. `topView`, `project`, `projectFast` and the isometric views are unchanged. `OCCTDrawingCreate` takes a view x axis as a new last argument.

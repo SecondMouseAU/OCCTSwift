@@ -3,7 +3,7 @@ import Testing
 
 @testable import OCCTSwift
 
-@Suite("Standard views are Z up and share axes (#3641)")
+@Suite("Standard views are Z up and share axes (#3641, #3655)")
 struct StandardViewAxesTests {
     /// The corner of a view's edges farthest from the origin, which gives the signed directions.
     private func reach(_ drawing: Drawing?) throws -> (min: SIMD2<Double>, max: SIMD2<Double>) {
@@ -33,6 +33,41 @@ struct StandardViewAxesTests {
             Drawing.frontView(of: box), from: SIMD2(0, 0), to: SIMD2(40, 20), "front: +X, +Z")
         try expect(
             Drawing.sideView(of: box), from: SIMD2(0, 0), to: SIMD2(30, 20), "side: +Y, +Z")
+    }
+
+    /// The page image of each model unit vector, from a segment starting at the origin.
+    private func axisImages(_ view: (Shape) -> Drawing?) throws -> [SIMD2<Double>] {
+        try (0..<3).map { axis in
+            var tip = SIMD3<Double>.zero
+            tip[axis] = 1
+            let wire = try #require(Wire.line(from: .zero, to: tip))
+            let probe = try #require(Shape.fromWire(wire))
+            let got = try reach(view(probe))
+            return got.min + got.max
+        }
+    }
+
+    // OCCT's `V3d_TypeOfOrientation_Zup_AxoRight` is `V3d_XposYnegZpos`, with +Z up (#3655).
+    @Test("The isometric view is OCCT's Z up right axonometric")
+    func isometricAxes() throws {
+        let images = try axisImages { Drawing.isometricView(of: $0) }
+        let a = 1 / 2.0.squareRoot()
+        let b = 1 / 6.0.squareRoot()
+        #expect(vectorLength(images[0] - SIMD2(a, -b)) < 1e-5, "+X right and down")
+        #expect(vectorLength(images[1] - SIMD2(a, b)) < 1e-5, "+Y right and up")
+        #expect(vectorLength(images[2] - SIMD2(0, 2 * b)) < 1e-5, "+Z straight up")
+        let eye = try #require(standardViewEyeDirection({ Drawing.isometricView(of: $0) }))
+        #expect(vectorLength(eye - SIMD3(1, -1, 1) / 3.0.squareRoot()) < 1e-6)
+    }
+
+    @Test("The fast isometric view has the same frame as the exact one")
+    func fastIsometricAxes() throws {
+        // Polygon HLR draws faces only, so a box from the origin stands in for the unit axes.
+        let drawing = try #require(Drawing.fastIsometricView(of: try cornerBox()))
+        let a = 1 / 2.0.squareRoot()
+        let b = 1 / 6.0.squareRoot()
+        try expect(
+            drawing, from: SIMD2(0, -40 * b), to: SIMD2(70 * a, 70 * b), "fast isometric")
     }
 
     /// A cube of side 20 with a hole along `axis` that is off centre in the other two directions.
@@ -67,6 +102,15 @@ struct StandardViewAxesTests {
             view.addAutoCentermarks(from: side, viewDirection: SIMD3(1, 0, 0)))
         #expect(centres.count == 2)
         for centre in centres { #expect(vectorLength(centre - SIMD2(4, 5)) < 1e-9) }
+    }
+
+    @Test("A centre mark on the isometric view uses the view's own axes")
+    func isometricAnnotationFrame() throws {
+        let box = try cornerBox()
+        let view = try #require(Drawing.isometricView(of: box))
+        let frame = view.frame(for: SIMD3(1, -1, 1))
+        #expect(vectorLength(frame.right - SIMD3(1, 1, 0) / 2.0.squareRoot()) < 1e-9)
+        #expect(vectorLength(frame.up - SIMD3(-1, 1, 2) / 6.0.squareRoot()) < 1e-9)
     }
 
     @Test("Centre lines, overall dimensions and cutting planes use the front view's axes")
