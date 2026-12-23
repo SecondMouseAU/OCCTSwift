@@ -261,7 +261,7 @@ public func addAutoCentermarks(from shape: Shape,
                                 bounds: (min: SIMD2<Double>, max: SIMD2<Double>)? = nil) -> AutoCentermarkResult
 ```
 
-Only a circle whose edges cover more than half a turn is marked. A circle split into several arcs counts as one and gets one mark; the arc at the end of a fillet or a round, and the semicircle at the end of a slot, are neither marked nor listed in `skipped`.
+Only a circle whose edges cover more than half a turn is marked. A circle split into several arcs counts as one and gets one mark; the arc at the end of a fillet or a round, and the semicircle at the end of a slot, are neither marked nor listed in `skipped`. Circles that fall on one another in the view, the two rims of a through hole seen along its axis, get one mark: centres and radii within `OCCTPrecision.confusion` (1e-7) on the page. Concentric circles of different radii, a counterbore's, each get their own mark.
 
 A circle is considered edge-on (and is skipped) when `abs(dot(circleNormal, viewDirection)) < 0.1`. This complements `addAutoCentrelines`, which handles revolution axes.
 
@@ -783,7 +783,7 @@ Human-readable reasons for edges/features that were not dimensioned, e.g. a circ
 
 ### `Drawing.addAutoDimensions(from:viewDirection:minRadius:dimensionOffset:bounds:)`
 
-Heuristically adds overall width and height dimensions plus a diameter dimension on every visible hole and boss. A circle is dimensioned when its edges cover more than half a turn, the rule `addAutoCentermarks` uses: a circle split into several arcs gets one diameter, and a fillet or round arc, or the semicircle at the end of a slot, gets no dimension. Add a radius to those with `addRadialDimension`.
+Heuristically adds overall width and height dimensions plus a diameter dimension on every visible hole and boss. A circle is dimensioned when its edges cover more than half a turn, the rule `addAutoCentermarks` uses: a circle split into several arcs gets one diameter, and a fillet or round arc, or the semicircle at the end of a slot, gets no dimension. Add a radius to those with `addRadialDimension`. Circles that fall on one another in the view, the two rims of a through hole seen along its axis, get one diameter: centres and radii within `OCCTPrecision.confusion` (1e-7) on the page. Concentric circles of different radii each get their own.
 
 ```swift
 @discardableResult
