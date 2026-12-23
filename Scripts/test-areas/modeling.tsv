@@ -155,6 +155,7 @@ Tests/OCCTModelingTests/LocOpeLinearFormTests.swift	Tests/OCCTModelingTests/LocO
 Tests/OCCTModelingTests/LocOpeSpliterTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterTests.swift	LocOpe	#2696	LocOpe_Spliter
 Tests/OCCTModelingTests/LocOpeSpliterV71Tests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterByWireTests.swift	LocOpe	#2696	LocOpe_Spliter splitByWireOnFace and auto split
 Tests/OCCTModelingTests/LocOpeSplitShapeTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSplitShapeTests.swift	LocOpe	#2696	LocOpe_SplitShape
+Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Lofts	-	loft refuses a solid that encloses nothing
 Tests/OCCTModelingTests/LoftPolarMethodCrashTests.swift	Tests/OCCTModelingTests/Lofts/LoftPolarMethodCrashTests.swift	Lofts	#2705	loft polar-method crash regression
 Tests/OCCTModelingTests/LoftTooFewSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftTooFewSectionsTests.swift	Lofts	-	loft refuses too few sections
 Tests/OCCTModelingTests/LoftVertexEndpointTests.swift	Tests/OCCTModelingTests/Lofts/LoftVertexEndpointTests.swift	Lofts	#2705	loft with vertex endpoints

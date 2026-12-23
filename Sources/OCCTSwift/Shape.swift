@@ -634,6 +634,22 @@ public final class Shape: @unchecked Sendable {
     }
 
     /// Loft through multiple profile wires.
+    ///
+    /// - Parameters:
+    ///   - profiles: Wire profiles to loft through, at least two.
+    ///   - solid: Whether to create a solid (true) or shell (false).
+    /// - Returns: The lofted shape, or `nil` on failure. With `solid: true` it is also `nil` when
+    ///   the result would enclose nothing: every profile in one plane, or profiles that go out and
+    ///   come back over themselves (#3627). `solid: false` still builds a shell through them.
+    ///
+    /// ```swift
+    /// let near = Wire.circle(radius: 4)!
+    /// let far = Wire.circle(origin: SIMD3(0, 0, 5), normal: SIMD3(0, 0, 1), radius: 2)!
+    /// print(Shape.loft(profiles: [near, far]) != nil)  // true
+    /// let inside = Wire.circle(radius: 2)!
+    /// print(Shape.loft(profiles: [near, inside]) == nil)  // true, one plane
+    /// print(Shape.loft(profiles: [near, inside], solid: false) != nil)  // true, a flat shell
+    /// ```
     public static func loft(profiles: [Wire], solid: Bool = true) -> Shape? {
         // The pointers are borrowed from `profiles`, which an inlined caller may have no further use
         // for once `map` has run, so hold the array across the C call (#3261, see `NativeHandleOwner`).
@@ -659,7 +675,8 @@ public final class Shape: @unchecked Sendable {
     ///   - ruled: Whether to use ruled surfaces (true) or smooth B-spline (false)
     ///   - firstVertex: Optional starting vertex (for cone/taper tips)
     ///   - lastVertex: Optional ending vertex (for cone/taper tips)
-    /// - Returns: Lofted shape, or nil on failure, and nil for fewer than two sections
+    /// - Returns: Lofted shape, or nil on failure, nil for fewer than two sections, and with
+    ///   `solid: true` nil when the result would enclose nothing (#3627)
     ///
     /// `BRepOffsetAPI_ThruSections` needs two sections, and each of `firstVertex` and
     /// `lastVertex` counts as one. A single profile with no vertex, or no profile at all, is

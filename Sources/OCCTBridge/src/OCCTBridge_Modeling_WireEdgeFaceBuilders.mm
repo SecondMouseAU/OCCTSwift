@@ -874,6 +874,8 @@ OCCTShapeRef OCCTShapeCreateLoftAdvanced(const OCCTWireRef* profiles,
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    if (occtSolidEnclosesNothing(maker.Shape()))
+      return nullptr;
     return new OCCTShape(maker.Shape());
   }
   catch (...)
