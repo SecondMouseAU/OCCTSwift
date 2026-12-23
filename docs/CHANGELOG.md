@@ -20,6 +20,12 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `threadedHole` and the external knuckle cut buttress and knuckle grooves to the profile's real outline (#3624)
+
+The cut path built every groove as a symmetric trapezoid from the profile's two flat widths. A buttress (DIN 513) hole had two 16.7 degree flanks where its shaft has 3 and 30 degrees, and a pitch diameter 0.26 P below the shaft's, so the two did not mate; a knuckle (DIN 405) thread had straight flanks of about 38 degrees and no rounding, where the form has 15 degrees per flank and rounded crest and root. A profile that is not a symmetric trapezoid is now cut to its own outline, the tooth inside a hole and the space between teeth outside, so a buttress hole has 3 and 30 degree flanks and the shaft's pitch diameter, and a knuckle hole has 15 degree flanks and the profile's rounded crest and root (groove widths within 0.005 P of the profile's).
+
+A buttress hole's pitch diameter rises by 0.26 P, to the shaft's, so it mates with a `threadedShaft` of the same spec; a knuckle hole's groove is 0.10 P narrower at the bore and 0.15 P wider at the major diameter than the old straight flanks made it. The symmetric forms (ISO, Unified, Whitworth, BSP, ACME, trapezoidal, square) are unchanged. The external knuckle build is still faceted (#3621).
+
 ### `RunoutStyle` is honoured: `.tapered(turns:)` fades the groove and `.filleted(radius:)` refuses what it cannot build (#3623)
 
 `.tapered(turns:)` ignored `turns` and filleted by half a pitch; `.filleted(radius:)` returned the plain thread when the kernel could not fillet it. A tapered runout now shallows the groove linearly to 2 per cent of its depth over the last `turns * lead` of the thread, ending at its far end, in `threadedShaft` and `threadedHole` alike. `.filleted` returns the kernel's answer, so a radius that cannot be built is `nil` and no longer the plain thread. A `.tapered` turn count that is not a positive finite number is `nil`.
