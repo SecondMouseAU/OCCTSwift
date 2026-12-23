@@ -784,7 +784,7 @@ Default wall-clock timeout for boolean operations, in seconds.
 public static let defaultBooleanTimeout: Double = 120
 ```
 
-A self-intersecting or inside-out operand (e.g. from `loft(ruled: false)`) can make `BRepAlgoAPI_Cut` spin indefinitely; boolean operations abort and return `nil` once this elapses. Pass `0` or negative to disable. Override per call via the `timeout:` parameter.
+A self-intersecting or inside-out operand (e.g. from `loft(ruled: false)`) can make `BRepAlgoAPI_Cut` spin indefinitely; boolean operations abort and return `nil` once this elapses. Pass `0` or negative to disable. A bound of a century or more, `.greatestFiniteMagnitude` included, is also no bound (#3648); before that a value past about 9.2e9 s wrapped into the past and the operation gave up at once. Override per call via the `timeout:` parameter.
 
 That `nil` is the same `nil` a failed boolean returns, so `union` / `subtracting` / `intersection` cannot tell "this geometry is bad" from "this machine was busy". The `*Outcome` siblings below separate the two ([#1067](https://github.com/SecondMouseAU/OCCTSwift/issues/1067)).
 
