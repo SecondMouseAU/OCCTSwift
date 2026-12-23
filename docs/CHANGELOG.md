@@ -20,6 +20,15 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `collectFromDrawing` writes each silhouette edge once (#3638)
+
+On `DXFWriter`, `PDFWriter` and `SVGWriter`, every silhouette edge of a view with curved surfaces
+was written twice: a visible one on `VISIBLE` and `OUTLINE`, a hidden one dashed on `HIDDEN` and
+again continuous on `OUTLINE`. The collection now stages only `visibleEdges` and `hiddenEdges`,
+which already hold the silhouettes. Nothing collected from a `Drawing` lands on the `OUTLINE`
+layer any more; the layer is still declared and accepts entities staged by hand.
+`Drawing.outlineEdges` is unchanged.
+
 ### A dimension collected at a scale states the size of the part (#3637)
 
 `collectFromDrawing(_:translate:scale:)` on `DXFWriter`, `PDFWriter` and `SVGWriter` wrote linear,
