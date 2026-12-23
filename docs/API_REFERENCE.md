@@ -506,7 +506,7 @@ a map of the major areas, and the `Total` as the count.
 | **Geom2dEval TBezier/AHTBezier** | 2 | tBezier (2D), ahtBezier (2D) |
 | **Bridge Diagnostics** (#1161, see [Diagnostics](reference/Diagnostics.md)) | 8 | OCCTDiagnostics: capturing, records, clear, isCaptureEnabled, isLoggingEnabled, stackTraceDepth, droppedRecordCount; Record: description |
 | **Kernel flavour** (#3543, see [Kernel](reference/Kernel.md)) | 3 | Kernel: flavour, occtVersion, hasFix |
-| **Total** | **4,416** | |
+| **Total** | **4,417** | |
 > **Note:** OCCTSwift wraps a curated subset of OCCT. To add new functions, see [docs/EXTENDING.md](docs/EXTENDING.md).
 
 
@@ -935,6 +935,7 @@ aliases the input.
 |-----------|------------|
 | `document.layerCount` / `layerName(at:)` / `layerNames` | `XCAFDoc_LayerTool` |
 | `document.materialCount` / `materialInfo(at:)` / `materials` | `XCAFDoc_MaterialTool` |
+| `node.setPhysicalMaterial(name:description:density:)` | `XCAFDoc_MaterialTool::SetMaterial` |
 
 #### Linear Rib Feature (v0.31.0)
 | Swift API | OCCT Class |
