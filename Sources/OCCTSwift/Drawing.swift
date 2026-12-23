@@ -64,8 +64,12 @@ public final class Drawing: @unchecked Sendable {
     internal let handle: OCCTDrawingRef
     internal let annotationStore = DrawingAnnotationStore()
 
-    internal init(handle: OCCTDrawingRef) {
+    /// The view this drawing's edges were projected in, which the annotation helpers must share.
+    internal let viewFrame: ViewFrame
+
+    internal init(handle: OCCTDrawingRef, viewFrame: ViewFrame) {
         self.handle = handle
+        self.viewFrame = viewFrame
     }
 
     deinit {
@@ -281,8 +285,9 @@ public final class Drawing: @unchecked Sendable {
         // `!(>=)` and not `<`: a zero normal normalises to NaN, and NaN < 1e-9 is false.
         if !(vectorLength(traceDir3D) >= 1e-9) { return nil }
         let traceDirUnit = normalizedVector(traceDir3D)
-        let originInView = projectPointToPlane(cuttingPlaneOrigin, viewDirection: viewDirection)
-        let traceDir2D = projectDirectionToPlane(traceDirUnit, viewDirection: viewDirection)
+        let frame = frame(for: viewDirection)
+        let originInView = projectPointToPlane(cuttingPlaneOrigin, frame: frame)
+        let traceDir2D = projectDirectionToPlane(traceDirUnit, frame: frame)
         let traceDir2Dn =
             vectorLength(traceDir2D) > 1e-9
             ? normalizedVector(traceDir2D) : SIMD2(1, 0)
@@ -291,7 +296,7 @@ public final class Drawing: @unchecked Sendable {
         let end = originInView + half * traceDir2Dn
         // Arrow direction in the view 2D, project section view direction.
         let arrowDir3D = normalizedVector(sectionViewDirection)
-        let arrowDir2D = projectDirectionToPlane(arrowDir3D, viewDirection: viewDirection)
+        let arrowDir2D = projectDirectionToPlane(arrowDir3D, frame: frame)
         let arrowDir2Dn =
             vectorLength(arrowDir2D) > 1e-9
             ? normalizedVector(arrowDir2D) : SIMD2(0, 1)
@@ -385,7 +390,9 @@ public final class Drawing: @unchecked Sendable {
     ///
     /// - Parameters:
     ///   - shape: The 3D shape to project
-    ///   - direction: View direction (the direction you're looking from)
+    ///   - direction: View direction (the direction you're looking from). The view's axes are the
+    ///     ones `gp_Ax2` picks for this direction alone, which need not put the model's Z axis up
+    ///     the page; ``frontView(of:)`` and ``sideView(of:)`` choose theirs.
     ///   - type: Projection type, carrying the focal distance in the perspective case
     /// - Returns: Drawing containing the projected edges, or nil if projection fails or the
     ///   perspective focal distance is not positive
@@ -394,6 +401,17 @@ public final class Drawing: @unchecked Sendable {
         direction: SIMD3<Double>,
         type: ProjectionType = .orthographic
     ) -> Drawing? {
+        project(shape, frame: ViewFrame(direction: direction), xAxis: nil, type: type)
+    }
+
+    /// `project(_:direction:type:)`, with the view's x axis given where `gp_Ax2` should not pick it.
+    private static func project(
+        _ shape: Shape,
+        frame: ViewFrame,
+        xAxis: SIMD3<Double>?,
+        type: ProjectionType
+    ) -> Drawing? {
+        let direction = frame.direction
         let rawType: OCCTProjectionType
         let focus: Double
         switch type {
@@ -404,33 +422,59 @@ public final class Drawing: @unchecked Sendable {
             rawType = OCCTProjectionPerspective
             focus = f
         }
-        guard
-            let handle = OCCTDrawingCreate(
-                shape.handle,
-                direction.x, direction.y, direction.z,
-                rawType, focus
-            )
-        else {
-            return nil
+        let components = xAxis.map { [$0.x, $0.y, $0.z] }
+        let handle: OCCTDrawingRef?
+        if let components {
+            handle = components.withUnsafeBufferPointer {
+                OCCTDrawingCreate(
+                    shape.handle, direction.x, direction.y, direction.z, rawType, focus,
+                    $0.baseAddress)
+            }
+        } else {
+            handle = OCCTDrawingCreate(
+                shape.handle, direction.x, direction.y, direction.z, rawType, focus, nil)
         }
-        return Drawing(handle: handle)
+        guard let handle else { return nil }
+        return Drawing(handle: handle, viewFrame: frame)
     }
 
     // MARK: - Standard Views
 
-    /// Create a top view (looking down Z axis).
+    /// Create a top view, looking from +Z: +X runs across the page and +Y up it.
     public static func topView(of shape: Shape) -> Drawing? {
         project(shape, direction: SIMD3(0, 0, 1))
     }
 
-    /// Create a front view (looking down Y axis).
+    /// Create a front view, looking from -Y: +X runs across the page and +Z up it.
+    ///
+    /// The annotation helpers that take a `viewDirection` use this drawing's own axes, so pass
+    /// them `SIMD3(0, -1, 0)`.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 40, height: 30, depth: 20)!
+    /// let front = Drawing.frontView(of: box)!  // 40 wide, 20 tall
+    /// ```
     public static func frontView(of shape: Shape) -> Drawing? {
-        project(shape, direction: SIMD3(0, 1, 0))
+        standardView(of: shape, from: SIMD3(0, -1, 0), xAxis: SIMD3(1, 0, 0))
     }
 
-    /// Create a side view (looking down X axis).
+    /// Create a right side view, looking from +X: +Y runs across the page and +Z up it.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 40, height: 30, depth: 20)!
+    /// let side = Drawing.sideView(of: box)!  // 30 wide, 20 tall
+    /// ```
     public static func sideView(of shape: Shape) -> Drawing? {
-        project(shape, direction: SIMD3(1, 0, 0))
+        standardView(of: shape, from: SIMD3(1, 0, 0), xAxis: SIMD3(0, 1, 0))
+    }
+
+    /// An orthographic view with a chosen x axis, perpendicular to `direction`.
+    private static func standardView(
+        of shape: Shape, from direction: SIMD3<Double>, xAxis: SIMD3<Double>
+    ) -> Drawing? {
+        project(
+            shape, frame: ViewFrame(direction: direction, right: xAxis), xAxis: xAxis,
+            type: .orthographic)
     }
 
     /// Create an isometric view.
@@ -476,7 +520,7 @@ public final class Drawing: @unchecked Sendable {
         else {
             return nil
         }
-        return Drawing(handle: handle)
+        return Drawing(handle: handle, viewFrame: ViewFrame(direction: direction))
     }
 
     /// Create a fast top view using polygon-based HLR.

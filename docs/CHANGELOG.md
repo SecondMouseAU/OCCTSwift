@@ -20,6 +20,38 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Drawing.frontView` and `Drawing.sideView` put the model's Z axis up the page (#3641)
+
+Both drew model Z across the page, so the front view of a 40 x 30 x 20 box was 20 wide and 40 tall and no feature lined up with the top view, in `Sheet.standardLayout` included. **Behaviour change:** `frontView` now looks from -Y (it looked from +Y), with +X across the page and +Z up it; `sideView` still looks from +X, with +Y across and +Z up. The front view of that box is 40 by 20 and the side view 30 by 20. 2D coordinates a caller placed by hand on these two views (dimensions, labels, hatches) refer to the old axes and need converting. The annotation helpers that take a `viewDirection` use the drawing's own axes when the direction runs along its line of sight, either way. `topView`, `project`, `projectFast` and the isometric views are unchanged. `OCCTDrawingCreate` takes a view x axis as a new last argument.
+
+### The 2D writers can fill a polygon: `addFilledPolygon(_:layer:)` (#3647)
+
+`DXFWriter`, `PDFWriter`, `SVGWriter` and the `DrawingWriter` protocol gain a solid fill, for arrowheads, datum triangles and the like. The polygon must be simple and may be concave.
+
+```swift
+let writer = PDFWriter()
+writer.addFilledPolygon(
+    [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+```
+
+### `PDFWriter` text outside ASCII is no longer garbled (#3645)
+
+Text was written as UTF-8 into a WinAnsi font, so `°`, `±`, `×` and `⌀` came out as two or three wrong characters, on the page and on extraction. Characters in WinAnsiEncoding are now written as their one byte; `⌀`, the `GDTSymbol.glyph` symbols and `Ⓜ Ⓛ` are drawn by a small font defined in the file. A character neither can show now makes `write(to:)` throw `PDFError.writeFailed`, where it used to write a wrong glyph.
+
+### `PDFWriter` and `SVGWriter` no longer drop geometry on `TEXT` or on layers they do not know (#3644)
+
+`PDFWriter` wrote no lines, polylines, circles or arcs for the `TEXT` layer, where the projection symbol and the cutting-plane arrows are drawn, so no PDF had them. Both `PDFWriter` and `SVGWriter` also dropped everything on any other layer name, `SECTION` included. All of it is now drawn, unknown layers at 0.25 mm solid.
+
+### `PDFWriter` page content is at exact millimetre scale (#3646)
+
+The matrix that turns millimetres into points was written as `2.8346`, so everything on the page was 0.0016% small (0.019 mm across an A0 sheet). It is now written to ten decimals.
+
+### The faceted thread cutter shares its chord sag, and an external cut with a covered groove is refused (#3621)
+
+The faceted fallback of the cut path lofts the groove through sections joined by straight chords, which dip below the helix they approximate by 2.5% of the radius at the 14 sections a turn it used (8% on a long thread, at the 220-section cap). Internal faceted threads came out with the groove root short of the nominal diameter, and an external tapered or rounded thread (NPT, BSPT, knuckle) was left with a skin of blank material across the mouth of the groove, which the bounding-box and volume checks cannot see because it removes the same volume. The cutter now has about 20 sections a turn (at most 300) with its corners scaled so the chord error is shared above and below the helix (0.6% of the radius at 20 a turn), an external mouth is scaled so it clears the blank half way between sections, and an external faceted cut is probed for a covered groove, redone once at a higher density, and returned as nil if the mouth is still covered.
+
+A tapered or knuckle external thread now has its groove open all the way round; before, a 1/2-14 NPT shaft had material across the mouth at 10 of 16 azimuths. A faceted cut takes up to 1.4 times the sections on a thread of fewer than 15 turns and so a longer boolean, and a thread longer than that keeps the 300-section cap and an error of up to `(1 - c) / (1 + c)` (2% at 27 turns).
+
 ### `addAutoCentermarks` and `addAutoCentrelines` no longer mark fillets and rounds (#3640)
 
 Every circular edge got a centre mark and every cylindrical, conical, spherical or toroidal face got a centre line, so a plate with rounded edges and no hole got 8 of each. A circle is now marked, and an axis drawn, only when its edges or faces cover more than half a turn: holes, bosses and turned surfaces, including ones a flat or a keyway interrupts. Arcs on one circle are counted together, so a rim split into several arcs gets one mark instead of one per arc. The semicircular ends of a slot and full rounds are half a turn and are not marked. Partial circles are not listed in `skipped`. `Shape.revolutionAxes` is unchanged.

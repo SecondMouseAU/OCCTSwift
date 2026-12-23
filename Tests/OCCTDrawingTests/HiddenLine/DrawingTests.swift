@@ -119,17 +119,17 @@ struct DrawingTests {
     func standardViews() throws {
         let box = try #require(Shape.box(width: 10, height: 20, depth: 30))
 
-        // Each view is the box's rectangle in that view's gp_Ax2 frame: 10 x 20 from the top,
-        // 30 x 10 from the front, 30 x 20 from the side.
+        // X 10, Y 20, Z 30: 10 x 20 from the top (X, Y), 10 x 30 from the front (X, Z) and
+        // 20 x 30 from the side (Y, Z).
         try expectEdges(
             Drawing.topView(of: box)?.visibleEdges, count: 4,
             min: SIMD2(-5.0000001, -10.0000001), max: SIMD2(5.0000001, 10.0000001), "top")
         try expectEdges(
             Drawing.frontView(of: box)?.visibleEdges, count: 4,
-            min: SIMD2(-15.0000001, -5.0000001), max: SIMD2(15.0000001, 5.0000001), "front")
+            min: SIMD2(-5.0000001, -15.0000001), max: SIMD2(5.0000001, 15.0000001), "front")
         try expectEdges(
             Drawing.sideView(of: box)?.visibleEdges, count: 4,
-            min: SIMD2(-15.0000001, -10.0000001), max: SIMD2(15.0000001, 10.0000001), "side")
+            min: SIMD2(-10.0000001, -15.0000001), max: SIMD2(10.0000001, 15.0000001), "side")
     }
 
     // #3638: `.visible` and `.hidden` already hold the silhouettes, and the collection staged

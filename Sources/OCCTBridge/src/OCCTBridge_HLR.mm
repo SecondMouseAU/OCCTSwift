@@ -59,7 +59,8 @@ OCCTDrawingRef OCCTDrawingCreate(OCCTShapeRef       shape,
                                  double             dirY,
                                  double             dirZ,
                                  OCCTProjectionType projectionType,
-                                 double             focus)
+                                 double             focus,
+                                 const double*      xAxis)
 {
   if (!shape)
     return nullptr;
@@ -101,7 +102,11 @@ OCCTDrawingRef OCCTDrawingCreate(OCCTShapeRef       shape,
         return nullptr;
     }
 
-    gp_Ax2            projAxis(gp_Pnt(0, 0, 0), viewDir);
+    gp_Ax2 projAxis(gp_Pnt(0, 0, 0), viewDir);
+    // #3641: gp_Ax2 chooses the x axis from the direction alone, which puts model Z across the
+    // page for a view down X or Y. The standard views pass theirs.
+    if (xAxis != nullptr)
+      projAxis = gp_Ax2(gp_Pnt(0, 0, 0), viewDir, gp_Dir(xAxis[0], xAxis[1], xAxis[2]));
     HLRAlgo_Projector projector = projectionType == OCCTProjectionPerspective
                                     ? HLRAlgo_Projector(projAxis, focus)
                                     : HLRAlgo_Projector(projAxis);

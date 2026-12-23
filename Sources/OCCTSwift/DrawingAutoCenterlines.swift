@@ -26,7 +26,8 @@ extension Drawing {
     /// - Parameters:
     ///   - shape: The source 3D shape (typically the one this drawing was projected from).
     ///   - viewDirection: The projection direction used to create this drawing. Pass the same
-    ///     vector you used for `Drawing.project(_:direction:)`; assumed unit-length.
+    ///     vector you used for `Drawing.project(_:direction:)`, `(0, -1, 0)` for `frontView` or
+    ///     `(1, 0, 0)` for `sideView`; assumed unit-length.
     ///   - overshoot: Extra length (drawing units) added past the drawing bounding box on
     ///     both ends of the projected axis. Default 5.
     ///   - tolerance: Axis-deduplication tolerance passed to `Shape.revolutionAxes`.
@@ -56,13 +57,14 @@ extension Drawing {
         var added: [DrawingAnnotation] = []
         var skipped: [ShapeAxis] = []
         let viewZ = normalizedVector(viewDirection)
+        let frame = frame(for: viewZ)
 
         for axis in axes {
             guard
                 let (p1, p2) = projectAxisToPlane(
                     origin: axis.origin,
                     direction: axis.direction,
-                    viewDirection: viewZ,
+                    frame: frame,
                     bounds: bb,
                     overshoot: overshoot)
             else {
@@ -116,7 +118,7 @@ extension Drawing {
             guard let circle, !marked.contains(circle) else { continue }
             if let vis = testCircleVisibility(
                 edge: edge,
-                viewZ: viewZ,
+                frame: frame(for: viewZ),
                 minRadius: minRadius,
                 bounds: bounds,
                 onSkip: { reason in
@@ -251,34 +253,78 @@ private func coversMoreThanHalfATurn(
 // module-wide, not drawing-specific: 3 of its 5 call sites are geometry/construction code, the
 // same misplacement finding 11 fixed for the bridge-unwrap helpers this file never had.
 
-/// Project a 3D point onto the 2D plane perpendicular to `viewDirection`, using
-/// `perpendicularBasis(to:)`, the same perpendicular-axis algorithm `gp_Ax2` uses
-/// to build the `HLRAlgo_Projector` `OCCTDrawingCreate` projects this drawing's own
-/// edges with.
+/// The 3D directions that run across (`right`) and up (`up`) the page of a view.
+internal struct ViewFrame: Sendable {
+    let direction: SIMD3<Double>
+    let right: SIMD3<Double>
+    let up: SIMD3<Double>
+
+    /// The axes `gp_Ax2` picks from the direction alone, which `Drawing.project` uses.
+    init(direction: SIMD3<Double>) {
+        self.direction = direction
+        (right, up) = perpendicularBasis(to: direction)
+    }
+
+    /// A view with a chosen x axis. `right` must be a unit vector perpendicular to `direction`.
+    init(direction: SIMD3<Double>, right: SIMD3<Double>) {
+        self.direction = direction
+        self.right = right
+        up = normalizedVector(crossProduct(direction, right))
+    }
+}
+
+extension Drawing {
+    /// The frame in which to place an annotation on this drawing.
+    ///
+    /// Where `viewDirection` runs along the line this drawing was projected along, either way,
+    /// the drawing's own frame is the only one that agrees with its edges. Any other direction
+    /// gets the frame `project(_:direction:)` would give it.
+    internal func frame(for viewDirection: SIMD3<Double>) -> ViewFrame {
+        let along = dotProduct(
+            normalizedVector(viewDirection), normalizedVector(viewFrame.direction))
+        return abs(along) > 1 - 1e-9 ? viewFrame : ViewFrame(direction: viewDirection)
+    }
+}
+
+/// Project a 3D point onto the page of `frame`.
+internal func projectPointToPlane(
+    _ p: SIMD3<Double>,
+    frame: ViewFrame
+) -> SIMD2<Double> {
+    SIMD2(dotProduct(p, frame.right), dotProduct(p, frame.up))
+}
+
+/// `projectPointToPlane(_:frame:)` in the frame `Drawing.project` gives `viewDirection`, the same
+/// perpendicular-axis algorithm `gp_Ax2` uses to build the `HLRAlgo_Projector`.
 internal func projectPointToPlane(
     _ p: SIMD3<Double>,
     viewDirection: SIMD3<Double>
 ) -> SIMD2<Double> {
-    let (right, up) = perpendicularBasis(to: viewDirection)
-    return SIMD2(dotProduct(p, right), dotProduct(p, up))
+    projectPointToPlane(p, frame: ViewFrame(direction: viewDirection))
 }
 
-/// Project a 3D *direction* (not a point) onto the 2D plane perpendicular to `viewDirection`,
-/// using `perpendicularBasis(to:)` directly.
+/// Project a 3D *direction* (not a point) onto the page of `frame`.
 ///
 /// A direction has no position to translate, so this is a plain `dotProduct` against `(right, up)`,
 /// never `projectPointToPlane(direction, ...) - projectPointToPlane(.zero, ...)`: that roundabout
 /// point-difference idiom only produces the right answer today because `projectPointToPlane` has
 /// no translation term of its own, and would silently start leaking an origin term into every
-/// caller if `projectPointToPlane`/`perpendicularBasis` ever grew one (#1193). Shared by every
-/// OCCTSwift site that needs "project a direction into the view plane": `projectAxisToPlane`
-/// below and `Drawing.addCuttingPlaneLine`'s trace/arrow directions.
+/// caller if it ever grew one (#1193). Shared by every OCCTSwift site that needs "project a
+/// direction into the view plane": `projectAxisToPlane` below and `Drawing.addCuttingPlaneLine`'s
+/// trace/arrow directions.
+internal func projectDirectionToPlane(
+    _ direction: SIMD3<Double>,
+    frame: ViewFrame
+) -> SIMD2<Double> {
+    SIMD2(dotProduct(direction, frame.right), dotProduct(direction, frame.up))
+}
+
+/// `projectDirectionToPlane(_:frame:)` in the frame `Drawing.project` gives `viewDirection`.
 internal func projectDirectionToPlane(
     _ direction: SIMD3<Double>,
     viewDirection: SIMD3<Double>
 ) -> SIMD2<Double> {
-    let (right, up) = perpendicularBasis(to: viewDirection)
-    return SIMD2(dotProduct(direction, right), dotProduct(direction, up))
+    projectDirectionToPlane(direction, frame: ViewFrame(direction: viewDirection))
 }
 
 // MARK: - Shared circle-visibility test
@@ -297,7 +343,7 @@ internal struct CircleVisibilityResult {
 /// string for each skip path, allowing callers to record skipped reasons differently.
 internal func testCircleVisibility(
     edge: Edge,
-    viewZ: SIMD3<Double>,
+    frame: ViewFrame,
     minRadius: Double,
     bounds: (min: SIMD2<Double>, max: SIMD2<Double>)?,
     onSkip: (String) -> Void
@@ -315,12 +361,13 @@ internal func testCircleVisibility(
     // the view direction (dot ≈ 0), the circle projects to a line
     // segment, not a circle. Skip.
     let normal = crossProduct(props.xAxis.direction, props.yAxis.direction)
-    let dotAxis = abs(dotProduct(normalizedVector(normal), viewZ))
+    let dotAxis = abs(
+        dotProduct(normalizedVector(normal), normalizedVector(frame.direction)))
     if dotAxis < 0.1 {
         onSkip("circle edge-on in view")
         return nil
     }
-    let centre2D = projectPointToPlane(props.center, viewDirection: viewZ)
+    let centre2D = projectPointToPlane(props.center, frame: frame)
     if let bb = bounds,
         centre2D.x < bb.min.x || centre2D.x > bb.max.x || centre2D.y < bb.min.y
             || centre2D.y > bb.max.y
@@ -331,24 +378,23 @@ internal func testCircleVisibility(
     return CircleVisibilityResult(centre2D: centre2D, radius: props.radius)
 }
 
-/// Project a 3D axis (origin + direction) into the 2D plane perpendicular to
-/// `viewDirection` and clip to the given bounds.
+/// Project a 3D axis (origin + direction) onto the page of `frame` and clip to the given bounds.
 ///
 /// Returns nil if the axis projects to a point (i.e. it is parallel to the view direction). The
-/// 2D coordinate frame matches `projectPointToPlane`'s: X along `perpendicularBasis(to:)`'s
-/// `right`, Y along its `up`.
+/// 2D coordinate frame matches `projectPointToPlane`'s: X along the frame's `right`, Y along its
+/// `up`.
 internal func projectAxisToPlane(
     origin: SIMD3<Double>,
     direction: SIMD3<Double>,
-    viewDirection: SIMD3<Double>,
+    frame: ViewFrame,
     bounds: (min: SIMD2<Double>, max: SIMD2<Double>),
     overshoot: Double
 ) -> (SIMD2<Double>, SIMD2<Double>)? {
     // Project axis direction onto view plane. If it collapses to a point, skip.
-    let dir2 = projectDirectionToPlane(direction, viewDirection: viewDirection)
+    let dir2 = projectDirectionToPlane(direction, frame: frame)
     if vectorLength(dir2) < 1e-9 { return nil }
     let dir2n = normalizedVector(dir2)
-    let origin2 = projectPointToPlane(origin, viewDirection: viewDirection)
+    let origin2 = projectPointToPlane(origin, frame: frame)
 
     // Parameterise the line as origin2 + t * dir2n and clip to bounds.
     var tMin = -Double.infinity

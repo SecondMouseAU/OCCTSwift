@@ -166,7 +166,12 @@ OCCT ships no "thread feature" primitive, so this package builds one two ways, t
    cutter's helix by `lead = starts * pitch` per turn and rotates its copies by `360 / starts`, and
    the result is probed start by start (a point mid-groove on each helix must be void), since the
    boolean can ignore one of several disjoint cutters and still report success; a candidate with a
-   missing start is rejected and the next cutter variant is tried (#3622).
+   missing start is rejected and the next cutter variant is tried (#3622). The faceted cutter is lofted at
+   about 20 sections a turn (at most 300) with its corners scaled so the chord sag is shared (plus
+   or minus `(1 - c) / (1 + c)` of the radius, `c = cos(pi / n)`, 0.6% at 20 a turn), and an
+   external faceted cut is also probed for a skin across the groove mouth, which leaves the volume
+   right to 0.01% and so passes the checks above: a denser cutter is tried once, and the cut
+   returns nil if the mouth is still covered (#3621).
 
 Both paths clock the thread from the same angular datum: the perpendicular to `axisDirection` that
 OCCT's own `gp_Ax2(gp_Pnt, gp_Dir)` picks as its Y direction, obtained from the module-wide

@@ -4,7 +4,7 @@ import OCCTPlatform
 //
 // Pure-Swift SVG 1.1 writer. SVG is the target for the web: browser-viewable,
 // Inkscape-editable, vector-clean. One `<g>` group per layer, per-layer stroke
-// width and dash pattern per ISO 128-20.
+// width and dash pattern per ISO 128-20; a layer the table does not name gets 0.25 mm, solid.
 //
 // Coordinate handling: drawings use mathematical Y (up), SVG uses screen Y
 // (down). The writer wraps all content in a group with `transform="translate(0,
@@ -118,6 +118,20 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         emitDimension(d, into: primitiveOps())
     }
 
+    /// Stage a solid filled polygon, written as a black `<polygon>`.
+    ///
+    /// The outline closes itself. It must be a simple polygon; it may be concave. Fewer than
+    /// three points stage nothing.
+    ///
+    /// ```swift
+    /// let writer = SVGWriter()
+    /// writer.addFilledPolygon(
+    ///     [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+    /// ```
+    public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE") {
+        entityBuffer.addFilledPolygon(points, layer: layer)
+    }
+
     public var entityCounts: (lines: Int, polylines: Int, circles: Int, arcs: Int, texts: Int) {
         entityBuffer.entityCounts
     }
@@ -153,10 +167,8 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         // height, so content stays inside the declared viewBox when vb.min.y != 0 (#1570).
         s += "<g transform=\"translate(0,\(formatMM(2 * vb.min.y + vb.size.y))) scale(1,-1)\">\n"
 
-        let layerOrder = [
-            "VISIBLE", "OUTLINE", "BORDER", "TITLE",
-            "HIDDEN", "CENTER", "DIMENSION", "HATCH", "TEXT",
-        ]
+        // A layer the writer does not know is drawn in the default style, not dropped (#3644).
+        let layerOrder = DrawingEntityBuffer.styledLayers + entityBuffer.unstyledLayers
         for layer in layerOrder {
             let chunks =
                 emitLayerGeometry(layer: layer)
@@ -167,7 +179,7 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
                 var groupAttrs =
                     "stroke=\"black\" stroke-width=\"\(formatMM(strokeWidth))\" fill=\"none\""
                 if !dash.isEmpty { groupAttrs += " stroke-dasharray=\"\(dash)\"" }
-                s += "<g id=\"\(layer)\" \(groupAttrs)>\n\(chunks)</g>\n"
+                s += "<g id=\"\(SVGWriter.escapeXML(layer))\" \(groupAttrs)>\n\(chunks)</g>\n"
             }
         }
         s += "</g>\n</svg>\n"
@@ -227,6 +239,7 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
             extend(SIMD2(a.centre.x + a.radius, a.centre.y + a.radius))
         }
         for t in entityBuffer.texts { extend(t.position) }
+        for f in entityBuffer.fills { for pt in f.points { extend(pt) } }
         guard minX.isFinite else { return (min: .zero, size: SIMD2(100, 100)) }
         let pad = 5.0
         return (
@@ -237,6 +250,11 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     private func emitLayerGeometry(layer: String) -> String {
         var s = ""
+        // Each carries its own paint, overriding the layer group's stroke and `fill="none"`.
+        for f in entityBuffer.fills where f.layer == layer {
+            let pts = f.points.map { "\(formatMM($0.x)),\(formatMM($0.y))" }.joined(separator: " ")
+            s += "<polygon points=\"\(pts)\" fill=\"black\" stroke=\"none\"/>\n"
+        }
         for l in entityBuffer.lines where l.layer == layer {
             s +=
                 "<line x1=\"\(formatMM(l.a.x))\" y1=\"\(formatMM(l.a.y))\" x2=\"\(formatMM(l.b.x))\" y2=\"\(formatMM(l.b.y))\"/>\n"
