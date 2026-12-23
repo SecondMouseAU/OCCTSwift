@@ -51,6 +51,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   // threaded.isValid == true; ~9 faces (smooth), crest at nominal radius (6 mm)
   ```
 - **Note:** Multi-start threads (`starts: 2`, `3`, …) build via the smooth direct path too (#257). The tapered pipe forms (`.nptTapered`, `.bsptTapered`) and rounded forms (`.knuckle`, rounded Whitworth) always use the cut path since the smooth direct build supports parallel piecewise-linear forms only.
+- **Note:** When a custom profile takes the cut path and has more than one groove per pitch (an excursion from the crest line, depth 0), the answer is `nil` (#3669). The direct build follows the profile segment by segment and is not affected.
 - **Cost:** The direct build's time grows roughly with the square of the number of turns: an M10x1.5 shaft took about 0.3 s at 10 mm, 3 s at 40 mm and 20 s at 100 mm on an Apple silicon Mac (#3626). `threadedRod` uses the same build. Meshing or writing STEP for a long thread costs more than building it, since the whole thread is a handful of faces, and a fine linear deflection on a long fine-pitch thread can run for minutes and use gigabytes. `threadedHole` and the cut path take seconds, longer for a long thread.
 
 ---
@@ -91,6 +92,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
   // tapped?.isValid == true
   ```
 - **Note:** Pass the *solid body with the bore already in it*, `threadedHole` does not drill the hole. The outer surface and outer diameter are unchanged; only the bore wall gains the helical thread form. Pre-bore to the spec's `minorDiameter / 2` (the tap-drill size): a correctly-cut internal thread's crest sits there, untouched, and its root reaches out to the major/nominal diameter, matching a mating bolt's own crest and root (#1578). The groove is the tooth the mating bolt has, not the space between its teeth: for the ISO 68-1 and Unified forms (ISO 724, ASME B1.1) it is `3P/4` wide at the minor diameter `D1` and `P/8` wide at the major diameter `D`, with 30 degree flanks, so the hole's pitch diameter is `D2 = D - 0.649519 P`, the same as the shaft's (#3620). Before #3620 the groove had the width of an external thread's space instead (`P/4` at `D`, `7P/8` at `D1`), which put the pitch diameter about `0.2 P` above `D2`.
+- **Note:** A custom profile with more than one tooth per pitch answers `nil`: the cutter sweeps one groove per pitch, and a profile with several has no single outline to sweep (#3669). A tooth here is an excursion from the root line (depth 1), so a bump on the root floor counts as one. Before #3669 such a hole was cut as one symmetric trapezoid of the summed flat widths.
 
 ---
 

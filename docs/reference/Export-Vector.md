@@ -323,7 +323,7 @@ are automatically escaped.
 
 ### `PDFWriter.addDimension(_:)`
 
-Stage a `DrawingDimension` as exploded geometry (extension lines + text).
+Stage a `DrawingDimension` as exploded geometry (extension and dimension lines, arrowheads and text).
 
 ```swift
 public func addDimension(_ d: DrawingDimension)
@@ -332,6 +332,14 @@ public func addDimension(_ d: DrawingDimension)
 Dispatches to the shared annotation/dimension emitter (`DrawingDispatch.swift`). Supports
 `.linear`, `.radial`, `.diameter`, `.angular`, and `.ordinate` cases including tolerance
 rendering.
+
+Linear, diameter and angular dimensions get two filled arrowheads and radial dimensions one;
+ordinate dimensions get none. The sizes and the placing rule are OCCT's `Prs3d_DimensionAspect`
+and `PrsDim_Dimension` defaults: a head 6 long with sides 12 degrees either side of its axis, in
+paper units whatever the view's scale. The heads go inside the extension lines, with the
+dimension line between their bases, unless the span is shorter than the label and two heads; then
+they go outside, each with a tail of 6. The label width is estimated at 0.556 of the text height
+per character, since the writers carry no font metrics.
 
 - **Parameters:** `d`, dimension to emit.
 - **OCCT:** Pure-Swift.

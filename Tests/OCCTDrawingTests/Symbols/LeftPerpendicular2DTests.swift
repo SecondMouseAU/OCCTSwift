@@ -152,15 +152,16 @@ struct Issue1182LeftPerpendicular2DTests {
                     centre: SIMD2(0, 0), radius: 5, leaderAngle: 0,
                     tolerance: .bilateral(plus: 0.1, minus: 0.05))),
             into: sink.ops())
-        // leaderAngle == 0, so (cos, sin) == (1, 0), perp == (0, 1), tip == (10, 0).
+        // leaderAngle == 0, so (cos, sin) == (1, 0), perp == (0, 1). The span of 10 is shorter
+        // than the label and two arrowheads, so the label goes past the tail: tip == (18, 0).
         #expect(sink.texts.count == 3)
         guard sink.texts.count == 3 else { return }
         #expect(sink.texts[0].text == "⌀10.00")
-        #expect(pointsEqual(sink.texts[0].position, SIMD2(10, 0)))
+        #expect(pointsEqual(sink.texts[0].position, SIMD2(18, 0)))
         #expect(sink.texts[1].text == "+0.100")
-        #expect(pointsEqual(sink.texts[1].position, SIMD2(10, 2)))
+        #expect(pointsEqual(sink.texts[1].position, SIMD2(18, 2)))
         #expect(sink.texts[2].text == "-0.050")
-        #expect(pointsEqual(sink.texts[2].position, SIMD2(10, -2)))
+        #expect(pointsEqual(sink.texts[2].position, SIMD2(18, -2)))
     }
 }
 
@@ -186,6 +187,7 @@ private final class RecordingPrimitiveSink {
             addArc: { _, _, _, _, _ in },
             addText: { [self] text, position, _, _, _ in
                 texts.append(TextCall(text: text, position: position))
-            })
+            },
+            addFilledPolygon: { _, _ in })
     }
 }

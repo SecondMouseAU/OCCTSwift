@@ -46,12 +46,14 @@ struct PolyHLRTests {
             Issue.record("fast isometric view unavailable")
             return
         }
+        // Seen from (1, -1, 1) with +Z up (#3655): x runs along (1, 1, 0) / sqrt 2 and y along
+        // (-1, 1, 2) / sqrt 6, which the corners of the box give by hand.
         expectEdges(
             drawing.visibleEdges, count: 9,
-            min: SIMD2(-8.83883486, -9.18558664), max: SIMD2(8.83883486, 9.18558664), "visible")
+            min: SIMD2(-10.60660182, -8.16496591), max: SIMD2(10.60660182, 8.16496591), "visible")
         expectEdges(
             drawing.hiddenEdges, count: 3,
-            min: SIMD2(-8.83883486, -7.14434518), max: SIMD2(8.83883486, 9.18558664), "hidden")
+            min: SIMD2(-10.60660182, -4.08248301), max: SIMD2(10.60660182, 8.16496591), "hidden")
     }
 
     @Test("Fast projection of cylinder")
