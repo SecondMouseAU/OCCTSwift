@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Auto dimensions report a meshed part at its true size (#3670)
+
+`Drawing.addAutoDimensions` measured its overall extents with `Shape.bounds`, so a shape that had been meshed was dimensioned larger than it is by about the mesh deflection. The extents now come from the geometry, and from the triangulation only for a shape that has no geometry.
+
 ### `Shape.biTgteBlend` documents that it rounds past the edges named (#3674)
 
 The edges passed are where the rolling ball starts: `BiTgte_Blend` carries it on across the faces it meets, so one box edge with a negative radius rounds every edge, and one pocket edge with a positive radius rounds the whole pocket. The method now says so, and that the sign picks concave (positive) or convex (negative) edges. No behaviour change; use `filleted(edges:radius:)` to round only the named edges.
