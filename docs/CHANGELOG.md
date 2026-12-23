@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### STEP export: `STEPWriterModes.metadata` controls the named values written for a label (#3652)
+
+Strings, integers and reals set on a label with `setNamedString`, `setNamedInteger` and `setNamedReal` are written to STEP as user defined attributes of the label's product, and `Document.loadSTEP` reads them back. This was already so, since OCCT has the mode on by default; it is now documented and tested, and `STEPWriterModes(metadata: false)` leaves them out.
+
 ### `Exporter.writeSTEP(name:)` writes the name as given (#3650)
 
 The `PRODUCT` entity was written as `name 1`, so the name read back with a number appended. Its id and name are now exactly `name`, and `Document.loadSTEP` reads it back unchanged. For a compound, written as an assembly, the root takes the name exactly and the components are numbered after it (`name 1.1`). A name no longer carries over into a later export that gives none.

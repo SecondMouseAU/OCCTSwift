@@ -1420,6 +1420,7 @@ bool OCCTDocumentWriteSTEPWithModes(OCCTDocumentRef doc,
                                     bool            layerMode,
                                     bool            dimTolMode,
                                     bool            materialMode,
+                                    bool            metadataMode,
                                     OCCTReturnStatus* _Nullable outStatus)
 {
   occtSetReturnStatus(outStatus, OCCTReturnStatusNotReached);
@@ -1436,6 +1437,7 @@ bool OCCTDocumentWriteSTEPWithModes(OCCTDocumentRef doc,
     writer.SetLayerMode(layerMode);
     writer.SetDimTolMode(dimTolMode);
     writer.SetMaterialMode(materialMode);
+    writer.SetMetadataMode(metadataMode);
 
     STEPControl_StepModelType mode = static_cast<STEPControl_StepModelType>(modelType);
     if (!writer.Transfer(doc->doc, mode))

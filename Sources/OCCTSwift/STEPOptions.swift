@@ -59,15 +59,35 @@ public struct STEPWriterModes: Sendable {
     public var dimTol: Bool
     /// Export material data (default: true).
     public var material: Bool
+    /// Export the named values set on a label (default: true, OCCT's own default).
+    ///
+    /// The strings, integers and reals set with ``AssemblyNode/setNamedString(_:value:)``,
+    /// ``AssemblyNode/setNamedInteger(_:value:)`` and ``AssemblyNode/setNamedReal(_:value:)`` are
+    /// written as user defined attributes of the label's product, and reading the file back
+    /// restores them.
+    ///
+    /// ```swift
+    /// let document = Document.create()!
+    /// let box = Shape.box(width: 1, height: 2, depth: 3)!
+    /// let label = document.addShape(box, makeAssembly: false)
+    /// let part = document.node(at: label)!
+    /// part.setNamedString("Thread", value: "M6x1")
+    ///
+    /// let url = FileManager.default.temporaryDirectory.appendingPathComponent("part.step")
+    /// document.writeSTEP(to: url)  // the value is written
+    /// document.writeSTEP(to: url, modes: STEPWriterModes(metadata: false))  // it is left out
+    /// ```
+    public var metadata: Bool
 
     public init(
         color: Bool = true, name: Bool = true, layer: Bool = true,
-        dimTol: Bool = false, material: Bool = true
+        dimTol: Bool = false, material: Bool = true, metadata: Bool = true
     ) {
         self.color = color
         self.name = name
         self.layer = layer
         self.dimTol = dimTol
         self.material = material
+        self.metadata = metadata
     }
 }
