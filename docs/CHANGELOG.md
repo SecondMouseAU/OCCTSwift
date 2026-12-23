@@ -20,6 +20,16 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `selfIntersectionFaults` returns the sub-shapes behind a self-intersection (#3658)
+
+`Shape.selfIntersectionFaults(timeout:)` returns what `BOPAlgo_ArgumentAnalyzer` named: for each self-interference, one or two sub-shapes as a type and the index `subShape(type:index:)` takes. It returns `[]` for a clean shape and `nil` where `isSelfIntersecting(timeout:)` returns `nil`.
+
+```swift
+for fault in shape.selfIntersectionFaults() ?? [] {
+    print(fault.subShapes.map { "\($0.type) \($0.index)" })
+}
+```
+
 ### `isSelfIntersecting` documents the two shapes the kernel analyzer answers wrongly (#3675)
 
 `Shape.isSelfIntersecting` repeats what `BOPAlgo_ArgumentAnalyzer` records, and that is wrong in two measured cases: a solid with a B-spline face closed on itself (a loft whose last profile is its first) reads `true` although it is sound, and a face folded back so that two parts of it coincide reads `false`. The API documentation and the loft recipe in the booleans cookbook now say so. Behaviour is unchanged.
