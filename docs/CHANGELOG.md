@@ -20,6 +20,16 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### The 2D writers can fill a polygon: `addFilledPolygon(_:layer:)` (#3647)
+
+`DXFWriter`, `PDFWriter`, `SVGWriter` and the `DrawingWriter` protocol gain a solid fill, for arrowheads, datum triangles and the like. The polygon must be simple and may be concave.
+
+```swift
+let writer = PDFWriter()
+writer.addFilledPolygon(
+    [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+```
+
 ### `PDFWriter` text outside ASCII is no longer garbled (#3645)
 
 Text was written as UTF-8 into a WinAnsi font, so `°`, `±`, `×` and `⌀` came out as two or three wrong characters, on the page and on extraction. Characters in WinAnsiEncoding are now written as their one byte; `⌀`, the `GDTSymbol.glyph` symbols and `Ⓜ Ⓛ` are drawn by a small font defined in the file. A character neither can show now makes `write(to:)` throw `PDFError.writeFailed`, where it used to write a wrong glyph.
