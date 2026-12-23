@@ -2134,6 +2134,19 @@ bool OCCTPipeShellBuild(OCCTPipeShellRef ps)
   }
 }
 
+// #3721: the two checks occtPipeShellFinish applies to a solid, so the builder and the `pipeShell`
+// sweeps refuse the same results. BRepFill_PipeShell::MakeSolid() answers true for a solid
+// BRepCheck_Analyzer rejects (#3680) and for a flat one that encloses nothing (#3700). The
+// builder's shape is a solid only after MakeSolid(), so a shell is never judged. Asked of the shape
+// each time, because the handle struct is declared in every Modeling file and carries no state of
+// its own.
+static bool occtPipeShellSolidRefused(const TopoDS_Shape& shape)
+{
+  if (shape.IsNull() || shape.ShapeType() != TopAbs_SOLID)
+    return false;
+  return !BRepCheck_Analyzer(shape).IsValid() || occtSolidEnclosesNothing(shape);
+}
+
 OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
 {
   if (!ps)
@@ -2141,7 +2154,7 @@ OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
   try
   {
     const TopoDS_Shape& shape = ps->ps->Shape();
-    if (shape.IsNull())
+    if (shape.IsNull() || occtPipeShellSolidRefused(shape))
       return nullptr;
     return new OCCTShape(shape);
   }
@@ -2154,11 +2167,13 @@ OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
 
 bool OCCTPipeShellMakeSolid(OCCTPipeShellRef ps)
 {
-  if (!ps)
+  if (!ps || ps->ps.IsNull())
     return false;
   try
   {
-    return ps->ps->MakeSolid();
+    if (!ps->ps->MakeSolid())
+      return false;
+    return !occtPipeShellSolidRefused(ps->ps->Shape());
   }
   catch (...)
   {

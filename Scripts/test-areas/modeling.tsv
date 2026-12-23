@@ -219,3 +219,4 @@ Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengt
 Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Sweeps	-	sweep(profile:along:) returns a solid for a closed planar profile (#3679)
 Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Sweeps	-	pipeShell refuses a solid that fails BRepCheck (#3680)
 Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Sweeps	-	pipeShell refuses a solid that encloses nothing
+Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Sweeps	-	PipeShellBuilder.makeSolid refuses the solids pipeShell refuses
