@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A physical material can be set on a part and reaches STEP (#3649)
+
+New `AssemblyNode.setPhysicalMaterial(name:description:density:densityName:densityValueType:)` adds a material to the document's material table and links the label to it, so STEP export writes its name, description and density (g/cm3). `Document.materialCount`, `materialInfo(at:)` and `materials` now read that table: they returned nothing before, including for a STEP file that carried materials. OCCT writes the density's unit with wrong exponents (#3701).
+
 ### `.auxiliary` sweeps on closed spines are documented as able to build a folded surface (#3684)
 
 With a closed spine and a closed auxiliary spine, OCCT can take the wrong intersection of the two at some parameters. The sweep succeeds and the solid is valid, but its surface folds back and meshing it can run for minutes while growing. The `PipeSweepMode` documentation now says so. Behaviour is unchanged.
