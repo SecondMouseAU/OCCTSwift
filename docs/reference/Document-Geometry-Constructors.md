@@ -839,7 +839,8 @@ The resulting swept shape.
 public var shape: Shape? { get }
 ```
 
-- **Returns:** The swept shell or solid, or `nil` if `build()` has not been called or failed.
+- **Returns:** The swept shell or solid, or `nil` if `build()` has not been called or failed, or if
+  `makeSolid()` refused the solid it built.
 - **OCCT:** `BRepFill_PipeShell::Shape`
 - **Example:**
   ```swift
@@ -866,8 +867,11 @@ Close the pipe shell into a solid by capping the open ends.
 public func makeSolid() -> Bool
 ```
 
-- **Returns:** `true` if solid construction succeeded.
-- **OCCT:** `BRepFill_PipeShell::MakeSolid`
+- **Returns:** `true` if solid construction succeeded. `false` when OCCT could not close the shell,
+  and also when the solid it built fails `BRepCheck_Analyzer` or encloses nothing (a profile whose
+  plane holds the spine's tangent), as for `Shape.pipeShell(solid: true)`. In those two cases
+  `shape` is then `nil` (#3721).
+- **OCCT:** `BRepFill_PipeShell::MakeSolid`, then `BRepCheck_Analyzer`
 - **Example:**
   ```swift
   guard let spineLine = Wire.line(from: .zero, to: SIMD3(0, 0, 50)),

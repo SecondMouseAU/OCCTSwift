@@ -1705,7 +1705,11 @@ Executes the loft algorithm.
 public func build() -> Bool
 ```
 
-- **Returns:** `true` on success.
+- **Returns:** `true` on success. A solid builder also returns `false` when the result would enclose
+  nothing (every section in one plane, a vertex in the plane of the only wire, or sections that go out
+  and come back over themselves), and `shape` is then `nil` (#3705). The measure is the one
+  `Shape.loft` uses, volume over area against `Precision::Confusion()` (1e-7), so a thin solid is
+  still built. A shell builder (`isSolid: false`) is not judged.
 - **OCCT:** `BRepOffsetAPI_ThruSections::Build`.
 
 ---

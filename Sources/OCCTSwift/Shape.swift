@@ -651,6 +651,22 @@ public final class Shape: @unchecked Sendable {
     }
 
     /// Loft through multiple profile wires.
+    ///
+    /// - Parameters:
+    ///   - profiles: Wire profiles to loft through, at least two.
+    ///   - solid: Whether to create a solid (true) or shell (false).
+    /// - Returns: The lofted shape, or `nil` on failure. With `solid: true` it is also `nil` when
+    ///   the result would enclose nothing: every profile in one plane, or profiles that go out and
+    ///   come back over themselves (#3627). `solid: false` still builds a shell through them.
+    ///
+    /// ```swift
+    /// let near = Wire.circle(radius: 4)!
+    /// let far = Wire.circle(origin: SIMD3(0, 0, 5), normal: SIMD3(0, 0, 1), radius: 2)!
+    /// print(Shape.loft(profiles: [near, far]) != nil)  // true
+    /// let inside = Wire.circle(radius: 2)!
+    /// print(Shape.loft(profiles: [near, inside]) == nil)  // true, one plane
+    /// print(Shape.loft(profiles: [near, inside], solid: false) != nil)  // true, a flat shell
+    /// ```
     public static func loft(profiles: [Wire], solid: Bool = true) -> Shape? {
         // The pointers are borrowed from `profiles`, which an inlined caller may have no further use
         // for once `map` has run, so hold the array across the C call (#3261, see `NativeHandleOwner`).
@@ -676,13 +692,20 @@ public final class Shape: @unchecked Sendable {
     ///   - ruled: Whether to use ruled surfaces (true) or smooth B-spline (false)
     ///   - firstVertex: Optional starting vertex (for cone/taper tips)
     ///   - lastVertex: Optional ending vertex (for cone/taper tips)
-    /// - Returns: Lofted shape, or nil on failure, and nil for fewer than two sections
+    /// - Returns: Lofted shape, or nil on failure, nil for fewer than two sections, and with
+    ///   `solid: true` nil when the result would enclose nothing (#3627)
     ///
     /// `BRepOffsetAPI_ThruSections` needs two sections, and each of `firstVertex` and
     /// `lastVertex` counts as one. A single profile with no vertex, or no profile at all, is
     /// refused with `nil` before the kernel runs: the smooth form (`ruled: false`) would
     /// otherwise end the process with SIGSEGV, and the ruled form returned a shape whose
     /// `isValid` is false. A single profile with one or both vertices is a valid cone or bicone.
+    ///
+    /// Both `loft` overloads can also answer `nil` for two profiles with different numbers of
+    /// edges, when two corners of one lie in the same direction from its centroid: the outer and
+    /// inner corners of an L-shaped polygon with equal arms, lofted to a circle, do (#3681).
+    /// Giving both profiles the same number of edges, here the circle as six arcs against the
+    /// six sides of the L, avoids it.
     ///
     /// ```swift
     /// guard let circle = Wire.circle(radius: 5) else { return }
@@ -742,6 +765,7 @@ public final class Shape: @unchecked Sendable {
     /// `BRepAlgoAPI_Cut` spin indefinitely; the boolean ops abort and return `nil` once this
     /// elapses rather than hanging a pipeline. Override per call; pass `0` (or negative) to
     /// disable. (#206)
+    /// A bound of a century or more is no bound (#3648).
     public static let defaultBooleanTimeout: Double = 120
 
     /// What a boolean did, separating a genuine failure from the `timeout:` watchdog firing.
@@ -2850,13 +2874,26 @@ public final class Shape: @unchecked Sendable {
     ///   `BOPAlgo_BadType`, which says nothing about self-intersection and involves no timeout
     ///   at all.
     ///
+    /// - Important: Two shapes are answered wrongly, because this is what
+    ///   `BOPAlgo_ArgumentAnalyzer` itself records for them (#3675, `Scripts/repro/3675/`).
+    ///   A solid with a B-spline face closed on itself, such as a loft whose last profile is its
+    ///   first, reads `true` although it is sound: the closing seam is recorded as an
+    ///   intersection. A face folded back onto itself, so that two parts of it coincide, such as a
+    ///   loft through circles at z = 0, 10 and 5, reads `false`.
+    ///
     /// - Parameter timeout: Seconds before the check *asks* OCCT to give up (default 30), the
-    ///   actual return can be much later if an un-polled phase is reached. `0`/negative = unbounded.
+    ///   actual return can be much later if an un-polled phase is reached. `0`/negative = unbounded,
+    ///   and so is a bound of a century or more, `.greatestFiniteMagnitude` included (#3648).
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 1, height: 1, depth: 1)!
+    /// print(box.isSelfIntersecting(timeout: 1e10) == false)  // true
+    /// ```
     /// - Returns: `true` if a self-interference was found, `false` if the shape is clean, or
     ///   `nil` if the check could not complete within `timeout`, or could not answer the question
     ///   at all (**indeterminate**, treat as "unknown", not "clean").
     ///
-    /// Validate-at-the-source recipe for a loft result before using it in a boolean:
+    /// Validate-at-the-source recipe for an open loft result before using it in a boolean:
     /// ```swift
     /// guard let solid = Shape.loft(profiles: ps, ruled: false)?.orientedForward(),
     ///       solid.isSelfIntersecting() == false else { /* reject */ }
