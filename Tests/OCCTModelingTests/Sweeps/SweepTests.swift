@@ -43,7 +43,7 @@ struct SweepTests {
             ))
         let pipe = try #require(Shape.sweep(profile: profile, along: path))
         #expect(pipe.isValid)
-        let expectedArea = 2.0 * Double.pi * 1.0 * 50.0 * Double.pi / 2.0
+        let expectedArea = 2.0 * Double.pi * 1.0 * 50.0 * Double.pi / 2.0 + 2.0 * Double.pi
         #expect(abs((pipe.surfaceArea ?? -1) - expectedArea) < 1e-3)
         // It follows the quarter arc: x and y reach 51 at the far ends of the swept tube and the
         // tube stays 1 mm either side of z = 0. The default box is the control-point hull (55.2
@@ -105,14 +105,12 @@ struct SweepTests {
         #expect(spring.isValid)
         // The whole point of the fix: signed volume comes out positive.
         //
-        // A pipe sweep is an OPEN shell (three faces, no solid), so `signedVolume` here is the
-        // divergence integral rather than a volume, and `volume` is nil. The sign is still the
-        // orientation signal this test cares about, since reversing a surface negates the flux.
-        // The old `volume != nil` assertion passed only because the volume path used to answer for
-        // an open surface too. See #609.
-        #expect(spring.solidCount == 0, "a pipe sweep is a shell")
+        // A closed profile gives a solid (#3679). The section here is not square to the helix,
+        // so only the sign and the shape type are asserted; Pappus volumes are in
+        // PipeSweepSolidTests.
+        #expect(spring.shapeType == .solid)
         #expect(spring.signedVolume > 0)
-        #expect(spring.volume == nil, "an open shell has no volume to measure")
+        #expect((spring.volume ?? 0) > 0)
     }
 
     // Issue #170: orientedForward() flips a reversed solid; leaves a good one.

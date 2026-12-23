@@ -446,15 +446,32 @@ public final class Shape: @unchecked Sendable {
 
     // MARK: - Sweep Operations
 
-    /// Sweep a 2D profile along a path to create a solid.
+    /// Sweep a profile wire along a path, giving a solid when the profile bounds a plane face.
     ///
-    /// The resulting solid is orientation-normalised so its faces point outward
-    /// (positive volume) regardless of the profile wire's sense relative to the
-    /// path tangent. `BRepOffsetAPI_MakePipe` itself yields an inward-oriented
-    /// (negative-volume) solid whenever the section's normal runs against the path
-    /// tangent, a latent hazard for downstream booleans and `volume > 0` checks,
-    /// so callers no longer need the "point the section normal against the tangent"
-    /// incantation. See ``orientedForward()`` for the same fix applied explicitly.
+    /// A closed planar `profile` is made into a face before `BRepOffsetAPI_MakePipe` sweeps it, so
+    /// the result is a solid, with end caps when the path is open. An open or non-planar profile
+    /// bounds no face, and OCCT sweeps the wire itself into a shell: check ``shapeType`` if the
+    /// profile may be either.
+    ///
+    /// The result is orientation-normalised so its faces point outward (positive volume)
+    /// regardless of the profile wire's sense relative to the path tangent. See
+    /// ``orientedForward()`` for the same fix applied explicitly.
+    ///
+    /// ```swift
+    /// let profile = Wire.rectangle(width: 4, height: 4)!
+    /// let path = Wire.line(from: .zero, to: SIMD3(0, 0, 20))!
+    /// let bar = Shape.sweep(profile: profile, along: path)!
+    /// print(bar.shapeType, bar.volume ?? 0)  // solid 320.0
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - profile: The cross-section, placed at the start of the path.
+    ///   - path: The spine. `BRepOffsetAPI_MakePipe` is documented for a G1 spine. For a spine
+    ///     with corners use ``pipeShell(spine:profile:mode:transition:withContact:withCorrection:solid:)``
+    ///     with `.rightCorner` or `.roundCorner`.
+    /// - Returns: The solid or shell, or `nil` when OCCT fails, when the profile crosses itself, or
+    ///   when the solid it would give is invalid (a sharp corner can do that) or flat (the
+    ///   profile's plane holds the path's tangent, so it sweeps no volume).
     public static func sweep(profile: Wire, along path: Wire) -> Shape? {
         guard let handle = OCCTShapeCreatePipeSweep(profile.handle, path.handle) else { return nil }
         let swept = Shape(handle: handle)
@@ -3148,10 +3165,19 @@ public final class Shape: @unchecked Sendable {
     ///
     /// - Important: This is OCCT's **default** `Bnd_Box`, which for B-spline / faceted surfaces is
     ///   the *control-point hull*, it can **over-report** the true extent (e.g. by ~one thread lead
-    ///   for a threaded shaft, OCCTSwift #232 / #213). For a tight extent use ``boundingBoxOptimal()``
+    ///   for a threaded shaft, OCCTSwift #232 / #213). For a tight extent use
+    ///   ``boundingBoxOptimal(useShapeTolerance:useTriangulation:)``
     ///   (`Bnd_Box::AddOptimal`), or, the unambiguous ground truth, the min/max of ``mesh(linearDeflection:angularDeflection:)``
     ///   vertices. A `threadedShaft` / `threadedHole` solid is bounded *exactly* to its `length` / `depth`;
     ///   `bounds` reporting past that is the hull artifact, not real geometry.
+    ///
+    /// - Important: The box follows the shape's triangulation. It is `BRepBndLib::Add` with OCCT's
+    ///   default `useTriangulation` (what DRAW's `bounding` prints), so once a shape has been meshed,
+    ///   by ``mesh(linearDeflection:angularDeflection:)`` or by anything else that meshes it, the box
+    ///   grows by about the mesh deflection, and ``size`` and ``center`` come from it. For a box that
+    ///   meshing does not change use
+    ///   ``boundingBoxOptimal(useShapeTolerance:useTriangulation:)`` with `useTriangulation: false`
+    ///   (#3633).
     ///
     /// - Returns: The box as `(min, max)` corners, or `nil` when the shape contributes no
     ///   geometry to it. `nil` comes from OCCT's own `Bnd_Box::IsVoid()`, reported across the

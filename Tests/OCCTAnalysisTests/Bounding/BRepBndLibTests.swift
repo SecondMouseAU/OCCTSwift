@@ -190,4 +190,18 @@ struct BRepBndLibTests {
         let half = SIMD3<Double>(repeating: shapeTolerance)
         expectBox(ordinary, min: -half, max: half)
     }
+
+    // #3633: `AddOptimal` boxes a triangulated face from its mesh, enlarged by the deflection, so
+    // the optimal box of a meshed cylinder is larger than its geometry unless the caller says not
+    // to read the triangulation.
+    @Test func optimalBoxWithoutTriangulationIgnoresTheMesh() throws {
+        let cylinder = try #require(Shape.cylinder(radius: 5, height: 6))
+        _ = try #require(cylinder.mesh(linearDeflection: 0.5))
+
+        let meshed = try #require(cylinder.boundingBoxOptimal())
+        #expect(meshed.max.z > 6.01)
+
+        let geometry = try #require(cylinder.boundingBoxOptimal(useTriangulation: false))
+        expectBox(geometry, min: SIMD3(-5, -5, 0), max: SIMD3(5, 5, 6))
+    }
 }
