@@ -71,4 +71,5 @@ and the [injection sweep mechanics](references/injection-sweep-mechanics.md).
 - [Code structure](policies/code-structure.md)
 - [CHANGELOG entries are written in the PR, not the diff](policies/changelog-on-merge.md)
 - [SemVer is assessed at release, not per PR](policies/semver-at-release.md)
+- [Version numbers are UPSTREAM.BREAKING.COMPATIBLE](policies/version-numbering.md): first number is the OCCT line, second is a break, consumers pin `.upToNextMinor`
 - [Code style](policies/code-style.md)
