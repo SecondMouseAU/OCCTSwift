@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Exporter.writeSTEP(name:)` writes the name as given (#3650)
+
+The `PRODUCT` entity was written as `name 1`, so the name read back with a number appended. Its id and name are now exactly `name`, and `Document.loadSTEP` reads it back unchanged. For a compound, written as an assembly, the root takes the name exactly and the components are numbered after it (`name 1.1`). A name no longer carries over into a later export that gives none.
+
 ### `datumFeature` stands its triangle on the feature (#3685)
 
 The datum triangle pointed its apex at the feature. **Behaviour change:** its base is now centred on `target`, its apex faces the letter frame, and the leader runs from the frame's edge to the apex, as ISO 5459 and ASME Y14.5 draw a datum feature. The direction is measured from the frame's centre, not its bottom-left corner, so the leader no longer crosses the letter, and it is left out where the triangle reaches the frame.
