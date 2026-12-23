@@ -204,7 +204,7 @@ let rail = Shape.sweep(
 ```
 
 **Pipe sweep details:**
-- Profile must be planar (2D wire)
+- A closed planar profile gives a solid; an open or non-planar one gives a shell
 - Profile is positioned perpendicular to path at start
 - Profile "follows" the path, staying perpendicular
 - For curved paths, the profile rotates (Frenet frame)
@@ -312,18 +312,18 @@ let railProfile = Wire.polygon([
     SIMD2(0, 0.8)          // Back to base
 ], closed: true)!
 
-// 2. Define the track path (3D curve)
+// 2. Define the track path (3D curve), square to the profile's XY plane
 let straightPath = Wire.line(
     from: SIMD3(0, 0, 0),
-    to: SIMD3(100, 0, 0)
+    to: SIMD3(0, 0, 100)
 )!
 
 // 3. Sweep to create the rail
 let rail = Shape.sweep(profile: railProfile, along: straightPath)!
 
 // 4. Position for left/right rail
-let leftRail = rail.translated(by: SIMD3(0, 0, -6))!  // Half gauge
-let rightRail = rail.translated(by: SIMD3(0, 0, 6))!
+let leftRail = rail.translated(by: SIMD3(-6, 0, 0))!  // Half gauge
+let rightRail = rail.translated(by: SIMD3(6, 0, 0))!
 
 // 5. Combine
 let trackSection = Shape.compound([leftRail, rightRail])
@@ -340,8 +340,8 @@ let hole = Shape.cylinder(radius: 0.4, height: 2.5)!
     .translated(by: SIMD3(0, -0.25, 0))!  // Slightly below top
 
 // Position holes at rail locations
-let holeLeft = hole.translated(by: SIMD3(0, 0, -6))!
-let holeRight = hole.translated(by: SIMD3(0, 0, 6))!
+let holeLeft = hole.translated(by: SIMD3(-6, 0, 0))!
+let holeRight = hole.translated(by: SIMD3(6, 0, 0))!
 
 // Subtract holes from sleeper
 let sleeperWithHoles = (sleeper - holeLeft)! - holeRight
