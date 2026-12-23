@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `PDFWriter` and `SVGWriter` no longer drop geometry on `TEXT` or on layers they do not know (#3644)
+
+`PDFWriter` wrote no lines, polylines, circles or arcs for the `TEXT` layer, where the projection symbol and the cutting-plane arrows are drawn, so no PDF had them. Both `PDFWriter` and `SVGWriter` also dropped everything on any other layer name, `SECTION` included. All of it is now drawn, unknown layers at 0.25 mm solid.
+
 ### `PDFWriter` page content is at exact millimetre scale (#3646)
 
 The matrix that turns millimetres into points was written as `2.8346`, so everything on the page was 0.0016% small (0.019 mm across an A0 sheet). It is now written to ten decimals.

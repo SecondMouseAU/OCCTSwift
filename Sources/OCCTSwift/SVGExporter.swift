@@ -4,7 +4,7 @@ import OCCTPlatform
 //
 // Pure-Swift SVG 1.1 writer. SVG is the target for the web: browser-viewable,
 // Inkscape-editable, vector-clean. One `<g>` group per layer, per-layer stroke
-// width and dash pattern per ISO 128-20.
+// width and dash pattern per ISO 128-20; a layer the table does not name gets 0.25 mm, solid.
 //
 // Coordinate handling: drawings use mathematical Y (up), SVG uses screen Y
 // (down). The writer wraps all content in a group with `transform="translate(0,
@@ -153,10 +153,8 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         // height, so content stays inside the declared viewBox when vb.min.y != 0 (#1570).
         s += "<g transform=\"translate(0,\(formatMM(2 * vb.min.y + vb.size.y))) scale(1,-1)\">\n"
 
-        let layerOrder = [
-            "VISIBLE", "OUTLINE", "BORDER", "TITLE",
-            "HIDDEN", "CENTER", "DIMENSION", "HATCH", "TEXT",
-        ]
+        // A layer the writer does not know is drawn in the default style, not dropped (#3644).
+        let layerOrder = DrawingEntityBuffer.styledLayers + entityBuffer.unstyledLayers
         for layer in layerOrder {
             let chunks =
                 emitLayerGeometry(layer: layer)
@@ -167,7 +165,7 @@ public final class SVGWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
                 var groupAttrs =
                     "stroke=\"black\" stroke-width=\"\(formatMM(strokeWidth))\" fill=\"none\""
                 if !dash.isEmpty { groupAttrs += " stroke-dasharray=\"\(dash)\"" }
-                s += "<g id=\"\(layer)\" \(groupAttrs)>\n\(chunks)</g>\n"
+                s += "<g id=\"\(SVGWriter.escapeXML(layer))\" \(groupAttrs)>\n\(chunks)</g>\n"
             }
         }
         s += "</g>\n</svg>\n"
