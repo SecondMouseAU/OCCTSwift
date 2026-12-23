@@ -113,11 +113,15 @@ struct DrawingSymbolsTests {
             label: "A",
             at: SIMD2(10, 10),
             pointingTo: SIMD2(30, 10))
-        // 4 box edges + letter + 3 triangle edges + leader = 9
+        // 4 box edges + leader as lines, and the triangle as one fill (#3662).
         let lineCount = anns.filter {
             if case .centreline = $0 { return true } else { return false }
         }.count
-        #expect(lineCount == 8)
+        #expect(lineCount == 5)
+        let fillCount = anns.filter {
+            if case .filledPolygon = $0 { return true } else { return false }
+        }.count
+        #expect(fillCount == 1)
     }
 
     // MARK: - #1188: rectangleCentrelines geometry (corner order and winding,

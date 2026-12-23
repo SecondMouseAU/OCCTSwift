@@ -110,22 +110,17 @@ struct Issue1173ArrowheadTriangleGeometryTests {
         let annotations = DrawingAnnotation.datumFeature(
             label: "A", at: SIMD2(0, 0), pointingTo: SIMD2(6, 8))
 
-        let triangleLines: [DrawingAnnotation.Centreline] = annotations.compactMap {
-            if case .centreline(let c) = $0 { return c }
+        let fills: [DrawingAnnotation.FilledPolygon] = annotations.compactMap {
+            if case .filledPolygon(let fill) = $0 { return fill }
             return nil
         }
-        func find(from a: SIMD2<Double>, to b: SIMD2<Double>) -> Bool {
-            triangleLines.contains {
-                abs($0.from.x - a.x) < 1e-9 && abs($0.from.y - a.y) < 1e-9
-                    && abs($0.to.x - b.x) < 1e-9 && abs($0.to.y - b.y) < 1e-9
-            }
+        #expect(fills.count == 1)
+        let expected = [SIMD2(6.0, 8.0), SIMD2(0.0, 5.0), SIMD2(4.8, 1.4)]
+        let points = fills.first?.points ?? []
+        #expect(points.count == expected.count)
+        for (point, want) in zip(points, expected) {
+            #expect(vectorLength(point - want) < 1e-9, "\(point) is not \(want)")
         }
-        let apex = SIMD2(6.0, 8.0)
-        let baseL = SIMD2(0.0, 5.0)
-        let baseR = SIMD2(4.8, 1.4)
-        #expect(find(from: apex, to: baseL), "apex->baseL")
-        #expect(find(from: apex, to: baseR), "apex->baseR")
-        #expect(find(from: baseL, to: baseR), "baseL->baseR")
     }
 }
 
