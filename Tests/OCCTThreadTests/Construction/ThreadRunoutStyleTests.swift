@@ -163,6 +163,49 @@ struct ThreadRunoutStyleTests {
         }
     }
 
+    @Test("A tapered buttress hole removes the volume its depth ramp predicts")
+    func taperedOutlineHoleFollowsTheRamp() throws {
+        // Buttress grooves are cut from the profile's outline, not the two-flat trapezoid, so the
+        // ramp reaches them by a different path through the cutter.
+        let buttress = ThreadSpec(form: .buttress, nominalDiameter: 10, pitch: 2)
+        let depth = 6 * buttress.pitch
+        let block = try #require(Shape.cylinder(radius: 10, height: depth + 2))
+        let bore = try #require(
+            Shape.cylinder(radius: buttress.minorDiameter / 2, height: depth + 4)?
+                .translated(by: SIMD3(0, 0, -1)))
+        let body = try #require(block.subtracting(bore))
+        func tapped(_ runout: RunoutStyle) -> Shape? {
+            body.threadedHole(
+                axisOrigin: .zero, axisDirection: up, spec: buttress, depth: depth, runout: runout)
+        }
+        let plain = try #require(tapped(.none))
+        let full = try removed(plain, from: body)
+        #expect(full > 0, "the plain hole removed nothing")
+        // A groove of depth scale s, cut outward from the bore of radius R, removes
+        // pi * mean((R + s * D * c)^2 - R^2) per mm, where c is the groove's depth across the
+        // pitch as a fraction of its full depth D. That is proportional to s + q * s^2 with
+        // q = D * mean(c^2) / (2 * R * mean(c)). The buttress groove is at full depth over 0.26 of
+        // the pitch, at none over 0.1936, and straight between (DIN 513, as `ThreadProfile.buttress`
+        // states them), which gives the two means below. The groove is deep against the bore
+        // (q is about 0.22), so a ramp removes less than a linear one would.
+        let flanks = 1 - 0.26 - 0.1936
+        let meanDepth = 0.26 + flanks / 2
+        let meanSquare = 0.26 + flanks / 3
+        let q = buttress.cutDepth * meanSquare / (buttress.minorDiameter * meanDepth)
+        for turns in [2.0, 4.0] {
+            let tapered = try #require(tapped(.tapered(turns: turns)), "turns \(turns) nil")
+            #expect(tapered.isValid, "turns \(turns) is not a valid solid")
+            let got = try removed(tapered, from: body)
+            // s runs 1 to 0 along the ramp, so the ramp removes (1/2 + q/3) / (1 + q) of what the
+            // same length at full depth does.
+            let ramp = turns * buttress.pitch / depth
+            let want = full * (1 - ramp + ramp * (0.5 + q / 3) / (1 + q))
+            #expect(
+                abs(got - want) < 0.04 * want,
+                "turns \(turns) removed \(got), the depth ramp predicts \(want) of \(full)")
+        }
+    }
+
     @Test("A fillet radius the kernel cannot build is refused, never replaced by the plain thread")
     func filletedRefusesWhatItCannotBuild() throws {
         let plain = try #require(shaft(.none))
