@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Shape.volume reads a solid bounded by a many-span BSpline curve correctly (#3628)
+
+A prism over a many-lobed BSpline outline read 5% to 183% off, and in one case negative (so `volume` was `nil`), because OCCT's default quadrature gives its extruded side 18 Gauss points and its caps at most 61 whatever the number of knot spans. A face whose boundary or swept curve asks for more is now also integrated with OCCT's Gauss-Kronrod rule, which is taken where the two disagree by more than 1e-5. It covers `volume`, `properties`, `centerOfMass` and `volumeInertia`, for extrusions, revolutions and wavy boundaries. Surface area still has the defect (#3671).
+
 ### STEP export: `STEPWriterModes.metadata` controls the named values written for a label (#3652)
 
 Strings, integers and reals set on a label with `setNamedString`, `setNamedInteger` and `setNamedReal` are written to STEP as user defined attributes of the label's product, and `Document.loadSTEP` reads them back. This was already so, since OCCT has the mode on by default; it is now documented and tested, and `STEPWriterModes(metadata: false)` leaves them out.
