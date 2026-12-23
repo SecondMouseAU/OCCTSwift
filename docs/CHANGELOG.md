@@ -20,6 +20,14 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A dimension collected at a scale states the size of the part (#3637)
+
+`collectFromDrawing(_:translate:scale:)` on `DXFWriter`, `PDFWriter` and `SVGWriter` wrote linear,
+radial, diameter and ordinate dimension text from the scaled geometry, so a 10 mm span on a view
+placed at 2:1 read `20.00` and at 1:2 read `5.00`. The text now comes from the dimension as
+authored, and only the geometry is scaled. Explicit `label` strings and angular dimensions are
+unchanged.
+
 ### `RunoutStyle` is honoured: `.tapered(turns:)` fades the groove and `.filleted(radius:)` refuses what it cannot build (#3623)
 
 `.tapered(turns:)` ignored `turns` and filleted by half a pitch; `.filleted(radius:)` returned the plain thread when the kernel could not fillet it. A tapered runout now shallows the groove linearly to 2 per cent of its depth over the last `turns * lead` of the thread, ending at its far end, in `threadedShaft` and `threadedHole` alike. `.filleted` returns the kernel's answer, so a radius that cannot be built is `nil` and no longer the plain thread. A `.tapered` turn count that is not a positive finite number is `nil`.
