@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### threadedShaft builds the same thread from a meshed blank, and boundingBoxOptimal can ignore a triangulation (#3633)
+
+`Shape.bounds` and `boundingBoxOptimal()` box a meshed face from its triangulation and grow by the mesh deflection. `threadedShaft` read the blank's extent from `bounds`, so meshing a cylinder first changed the thread it built (an M10 rod gained a 0.01 mm unthreaded shoulder and four faces). It now reads the geometry. `boundingBoxOptimal(useShapeTolerance:useTriangulation:)` takes OCCT's `useTriangulation` flag; pass `false` for a box that meshing does not change. `bounds` itself keeps OCCT's default and now says so.
+
 ### A thread cut reads each candidate's volume once, so `threadedHole` is faster (#3626)
 
 `threadedHole`, and `threadedShaft` where it takes the cut path, integrated the volume of the accepted candidate twice and reread the blank for every candidate. On three hole cases (M10x1.5, M10x1 and M30) process CPU time fell by about a third (for example 3.0 s to 2.0 s), with the same solid returned. The direct shaft build is unchanged: its time grows roughly with the square of the number of turns, which `threadedShaft`, `threadedRod` and `threadedHole` now document.
