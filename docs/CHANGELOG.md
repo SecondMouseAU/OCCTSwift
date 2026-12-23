@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A through hole seen along its axis is annotated once (#3677)
+
+Its two rims project onto one another, and `addAutoDimensions` wrote the same diameter twice while `addAutoCentermarks` wrote the same mark twice. Circles whose centres and radii agree on the page, within `OCCTPrecision.confusion` (1e-7), are now annotated once. Holes of one radius at different centres each keep their annotations, and so do concentric circles of different radii, a counterbore's. A solid cylinder seen from the top now gets one mark and one diameter.
+
 ### threadedShaft builds the same thread from a meshed blank, and boundingBoxOptimal can ignore a triangulation (#3633)
 
 `Shape.bounds` and `boundingBoxOptimal()` box a meshed face from its triangulation and grow by the mesh deflection. `threadedShaft` read the blank's extent from `bounds`, so meshing a cylinder first changed the thread it built (an M10 rod gained a 0.01 mm unthreaded shoulder and four faces). It now reads the geometry. `boundingBoxOptimal(useShapeTolerance:useTriangulation:)` takes OCCT's `useTriangulation` flag; pass `false` for a box that meshing does not change. `bounds` itself keeps OCCT's default and now says so.
