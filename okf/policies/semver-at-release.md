@@ -57,6 +57,7 @@ Do not edit `docs/SEMVER.md`. If your diff contains it, that is a review finding
 
 **When in doubt, say MAJOR.** The question is "will this break a consumer's build if they take it
 blindly", and a wrong MAJOR costs a version number while a wrong MINOR costs a consumer's build.
+`MAJOR` here means breaking: at release it moves the second number of the version, not the first.
 
 ### If you are reviewing a PR
 
@@ -70,13 +71,17 @@ Assemble `docs/SEMVER.md` from the merged PRs' stated impacts, on `main`, as par
 commit. That is the first point at which the full set is visible, and the only point at which the
 resulting version number is a real decision rather than a guess.
 
-Within a major line, a break still needs its recorded exception, and that is written then, from the
-PR body that proposed it.
+A release whose set holds a break moves the second number, and its break set is written then, under
+that version's heading, from the PR bodies that proposed each break. No exception is recorded: from
+v4.1.0 the second number is where a break goes, per
+[Version numbers are UPSTREAM.BREAKING.COMPATIBLE](version-numbering.md).
 
 ## What this does not change
 
-The SemVer guarantee itself is untouched: no breaking change without a major bump. This moves *when
-the assessment is made and written down*, not what it promises.
+What a version number promises is set by
+[Version numbers are UPSTREAM.BREAKING.COMPATIBLE](version-numbering.md), not here: no breaking
+change without a new second number, and the first number moves only with upstream OCCT. This page
+is about *when the assessment is made and written down*.
 
 ## The failure mode this introduces
 
@@ -97,3 +102,4 @@ where a wrong call baked into a ledger over thirteen PRs is an archaeology exerc
 
 - [CHANGELOG entries are written in the PR, not the diff](changelog-on-merge.md), the sibling policy.
 - [Documentation updates are mandatory](docs-current.md), which this does not weaken.
+- [Version numbers are UPSTREAM.BREAKING.COMPATIBLE](version-numbering.md), what the number means.

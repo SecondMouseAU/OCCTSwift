@@ -47,7 +47,8 @@ One of MAJOR / MINOR / PATCH / NONE, then one sentence on what a consumer sees, 
 if there is one. Write it for whoever assembles the release notes, who has not read your diff.
 
 When in doubt say MAJOR: a wrong MAJOR costs a version number, a wrong MINOR costs a consumer's
-build.
+build. MAJOR means breaking; at release it moves the SECOND number of the version, since the first
+follows upstream OCCT (okf/policies/version-numbering.md).
 -->
 
 MAJOR / MINOR / PATCH / NONE. <what a consumer sees, and the migration if any.>

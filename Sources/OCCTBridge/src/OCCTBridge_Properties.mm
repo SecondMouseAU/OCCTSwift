@@ -29,6 +29,7 @@
 #include <BRep_Tool.hxx>
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_NurbsConvert.hxx>
 #include <Geom_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Section.hxx>
@@ -147,7 +148,7 @@
 // the reference point occtClosedShellVolumeProperties chooses, and 0.5 to 0.6 s on a thread solid.
 // Not covered: an offset surface, or a swept surface over a curve that is itself offset or trimmed
 // from something the adaptor does not report as a BSpline; a boundary BSpline of 7 spans or fewer
-// at degree 3; surfaceArea (#3671).
+// at degree 3. surfaceArea has its own rule, occtSurfaceProperties below (#3671).
 //
 // Cost, process CPU time on the thread solids above: 0.03 to 0.06 s for the default rule, 1.0 to
 // 1.8 s for this one. On a pipe-shell sweep of four BSpline faces it is the cheaper of the two,
@@ -363,7 +364,123 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
   }
   return true;
 }
+
+// === #3671: the area of the same faces ===
+//
+// BRepGProp::SurfaceProperties(S, props) gives each face one Gauss rule under the same 61-point
+// cap, so a prism over a many-lobed outline read -88% (Scripts/repro/3671/). OCCT has no
+// Gauss-Kronrod surface integral, but it has the Eps overload of BRepGProp_Sinert::Perform, which
+// splits a face at its surface's knots and at its boundary pcurves' knots; XDEDRAW_Props.cxx
+// computes every XDE area with it. It splits nothing along the basis curve of an extrusion or a
+// surface of revolution (BRepGProp_Face::UKnots has no case for them; -12% on the k=60 side as
+// built), so such a face is first converted with BRepBuilderAPI_NurbsConvert, which is exact and
+// gives it those knots. Per face on the pinned kernel: planar caps +0.003% and the converted side
+// +0.0002% at k=60. A face the detectors below do not flag keeps the default rule, and a shape
+// holding no flagged face takes OCCT's own call unchanged.
+
+// How far the default area rule may be from the knot-split one (at kSpanAwareEps) before the split
+// value is taken. Ten times kDefaultKept: the split integral is itself up to 3e-5 off (a filled
+// face read 1.4e-5 high at 1e-4 where the default rule was right), and the defect is 4e-4 and up.
+constexpr double kAreaKept = 1e-4;
+
+// True when `face` is swept from a BSpline curve of more spans than the Gauss cap covers.
+bool occtSweptBasisOutrunsRule(const TopoDS_Face& face)
+{
+  const BRepAdaptor_Surface surface(face, false);
+  const GeomAbs_SurfaceType type = surface.GetType();
+  if (type != GeomAbs_SurfaceOfExtrusion && type != GeomAbs_SurfaceOfRevolution)
+    return false;
+  const Handle(Adaptor3d_Curve) basis = surface.BasisCurve();
+  // The order BRepGProp_Face would ask of a BSpline surface with this curve's spans.
+  return basis->GetType() == GeomAbs_BSplineCurve
+         && 2 * std::max(4, (basis->Degree() + 1) * (basis->NbKnots() - 1))
+              > math::GaussPointsMax();
+}
+
+bool occtAreaRuleIsOutrun(const TopoDS_Face& face)
+{
+  TopLoc_Location location;
+  return !BRep_Tool::Surface(face, location).IsNull()
+         && (occtVolumeRuleIsClamped(face) || occtVolumeRuleNeedsKronrod(face));
+}
+
+// `face`'s area framework about `apex`: the default rule when `eps` is 1 or more, else the Eps one.
+BRepGProp_Sinert occtFaceArea(const TopoDS_Face& face, const gp_Pnt& apex, const double eps)
+{
+  BRepGProp_Face brepFace;
+  brepFace.Load(face);
+  BRepGProp_Sinert props;
+  props.SetLocation(apex);
+  BRepGProp_Domain domain;
+  if (face.NbChildren() != 0)
+    domain.Init(face);
+  if (eps < 1.0)
+    props.Perform(brepFace, domain, eps);
+  else if (face.NbChildren() == 0)
+    props.Perform(brepFace);
+  else
+    props.Perform(brepFace, domain);
+  return props;
+}
+
+// A flagged face's area framework: the knot-split integral where it moves the area by more than
+// kAreaKept, the default rule otherwise.
+BRepGProp_Sinert occtResolvedFaceArea(const TopoDS_Face& face, const gp_Pnt& apex, double eps)
+{
+  TopoDS_Face split = face;
+  if (occtSweptBasisOutrunsRule(face))
+  {
+    BRepBuilderAPI_NurbsConvert convert(face);
+    if (convert.IsDone() && convert.Shape().ShapeType() == TopAbs_FACE)
+      split = TopoDS::Face(convert.Shape());
+  }
+  const BRepGProp_Sinert accurate = occtFaceArea(split, apex, eps);
+  const BRepGProp_Sinert plain    = occtFaceArea(face, apex, 1.0);
+  return std::abs(accurate.Mass() - plain.Mass()) > kAreaKept * std::abs(accurate.Mass()) ? accurate
+                                                                                          : plain;
+}
 } // namespace
+
+// The sum BRepGProp::SurfaceProperties(S, props) forms (surfaceProperties in BRepGProp.cxx at
+// V8_0_2), with a face the default rule cannot resolve integrated by occtResolvedFaceArea. A shape
+// with no such face, or with a face that has no surface (OCCT takes its triangulation), takes
+// OCCT's own call.
+void occtSurfaceProperties(const TopoDS_Shape& shape, GProp_GProps& props)
+{
+  bool outrun = false;
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    TopLoc_Location location;
+    if (BRep_Tool::Surface(TopoDS::Face(faces.Current()), location).IsNull())
+    {
+      outrun = false;
+      break;
+    }
+    outrun = outrun || occtAreaRuleIsOutrun(TopoDS::Face(faces.Current()));
+  }
+  if (!outrun)
+  {
+    BRepGProp::SurfaceProperties(shape, props);
+    return;
+  }
+
+  gp_Pnt origin(0.0, 0.0, 0.0);
+  origin.Transform(shape.Location());
+  props = GProp_GProps(origin);
+
+  gp_XYZ sum(0.0, 0.0, 0.0);
+  int    count = 0;
+  for (TopExp_Explorer vertices(shape, TopAbs_VERTEX); vertices.More(); vertices.Next(), ++count)
+    sum += BRep_Tool::Pnt(TopoDS::Vertex(vertices.Current())).XYZ();
+  const gp_Pnt reference(count > 0 ? sum / count : sum);
+
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    const TopoDS_Face& face = TopoDS::Face(faces.Current());
+    props.Add(occtAreaRuleIsOutrun(face) ? occtResolvedFaceArea(face, reference, kSpanAwareEps)
+                                         : occtFaceArea(face, reference, 1.0));
+  }
+}
 
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 {
@@ -374,7 +491,7 @@ bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 
 bool occtSurfaceMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 {
-  BRepGProp::SurfaceProperties(shape, props);
+  occtSurfaceProperties(shape, props);
   return props.Mass() != 0.0;
 }
 
@@ -699,6 +816,8 @@ double OCCTFaceGetArea(OCCTFaceRef face, double tolerance)
 
   try
   {
+    if (occtShapeIsPresent(face) && occtAreaRuleIsOutrun(face->face))
+      return occtResolvedFaceArea(face->face, gp_Pnt(), std::min(tolerance, kSpanAwareEps)).Mass();
     GProp_GProps props;
     BRepGProp::SurfaceProperties(face->face, props, tolerance);
     return props.Mass();
@@ -3327,7 +3446,7 @@ OCCTShapeProperties OCCTShapeGetProperties(OCCTShapeRef shape, double density)
 
     // Surface area
     GProp_GProps surfaceProps;
-    BRepGProp::SurfaceProperties(shape->shape, surfaceProps);
+    occtSurfaceProperties(shape->shape, surfaceProps);
     result.surfaceArea = surfaceProps.Mass();
 
     result.isValid = true;
@@ -3402,7 +3521,7 @@ double OCCTShapeGetSurfaceArea(OCCTShapeRef shape)
   try
   {
     GProp_GProps props;
-    BRepGProp::SurfaceProperties(shape->shape, props);
+    occtSurfaceProperties(shape->shape, props);
     return props.Mass();
   }
   catch (...)

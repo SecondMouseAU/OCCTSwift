@@ -7,7 +7,7 @@ import Testing
 /// `BRepGProp::VolumeProperties` gives a plane, a cylinder, an extrusion or a surface of
 /// revolution 8 to 61 Gauss points however many spans its boundary or basis curve has. The
 /// expected values are closed forms, or a fine sum over the profile.
-@Suite("Volume over many-span BSpline outlines")
+@Suite("Mass properties over many-span BSpline outlines")
 struct OutlineVolumeTests {
 
     private static let radius = 10.0
@@ -87,6 +87,85 @@ struct OutlineVolumeTests {
 
             let measured = try #require(solid.volume)
             #expect(abs(measured - volume) < 5e-4 * volume, "k \(k): \(measured) vs \(volume)")
+        }
+    }
+
+    /// The length of the outline: a chord sum fine enough that its error is under 1e-7 of it.
+    private static func length(of edge: Edge) -> Double? {
+        guard let range = edge.parameterBounds else { return nil }
+        let steps = 200000
+        let step = (range.last - range.first) / Double(steps)
+        guard var previous = edge.point(at: range.first) else { return nil }
+        var length = 0.0
+        for i in 1...steps {
+            guard let next = edge.point(at: range.first + step * Double(i)) else { return nil }
+            length += vectorDistance(previous, next)
+            previous = next
+        }
+        return length
+    }
+
+    // The side is an extrusion of the BSpline and the caps are planes bounded by it, so both
+    // ways the default rule is outrun are in one shape.
+    @Test("surface area of a many-lobed prism matches the caps plus the side")
+    func manyLobedPrismArea() throws {
+        for (k, a) in [(3, 0.2), (12, 0.2), (30, 0.2), (60, 0.05), (60, 0.2)] {
+            let prism = try #require(Self.flowerPrism(lobes: k, amplitude: a))
+            let cap = Double.pi * Self.radius * Self.radius * (1 + a * a / 2)
+            let outline = try #require(
+                prism.edges().max { $0.length < $1.length }.flatMap(Self.length(of:)))
+            let area = 2 * cap + Self.height * outline
+
+            let measured = try #require(prism.surfaceArea)
+            #expect(abs(measured - area) < 5e-4 * area, "k \(k) a \(a): \(measured) vs \(area)")
+
+            let inertia = try #require(prism.surfaceInertia)
+            #expect(abs(inertia.area - area) < 5e-4 * area, "k \(k) a \(a): \(inertia.area)")
+            #expect(
+                vectorDistance(inertia.centerOfMass, SIMD3(0, 0, Self.height / 2)) < 1e-2,
+                "k \(k) a \(a): \(inertia.centerOfMass)")
+
+            let perFace = prism.faces().map { $0.area() }.sorted()
+            try #require(perFace.count == 3)
+            #expect(abs(perFace.reduce(0, +) - area) < 5e-4 * area, "k \(k) a \(a): \(perFace)")
+            for face in perFace {
+                #expect(face > 0, "k \(k) a \(a): \(perFace)")
+            }
+        }
+    }
+
+    @Test("surface area of a revolved many-span meridian matches the sum over the profile")
+    func wavyRevolutionArea() throws {
+        for k in [6, 12, 24] {
+            let count = 6 * k
+            let points = (0...count).map { i -> SIMD3<Double> in
+                let z = 20 * Double(i) / Double(count)
+                return SIMD3(10 + cos(Double(k) * z / 2), 0, z)
+            }
+            let meridian = try #require(Wire.interpolate(through: points, tolerance: 1e-9))
+            let bottom = try #require(Wire.line(from: SIMD3(0, 0, 0), to: points[0]))
+            let top = try #require(Wire.line(from: points[count], to: SIMD3(0, 0, 20)))
+            let axis = try #require(Wire.line(from: SIMD3(0, 0, 20), to: SIMD3(0, 0, 0)))
+            let profile = try #require(Wire.join([bottom, meridian, top, axis]))
+            let face = try #require(Shape.face(from: profile))
+            let solid = try #require(
+                face.revolved(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1)))
+
+            // 2 pi * integral of r ds along the meridian, plus the two discs.
+            let edge = try #require(Shape.fromWire(meridian)?.edges().first)
+            let range = try #require(edge.parameterBounds)
+            let steps = 20000
+            let step = (range.last - range.first) / Double(steps)
+            var area = Double.pi * (points[0].x * points[0].x + points[count].x * points[count].x)
+            var previous = try #require(edge.point(at: range.first))
+            for i in 1...steps {
+                let next = try #require(edge.point(at: range.first + step * Double(i)))
+                area += Double.pi * (previous.x + next.x) * vectorDistance(previous, next)
+                previous = next
+            }
+
+            let measured = try #require(solid.surfaceArea)
+            #expect(abs(measured - area) < 5e-4 * area, "k \(k): \(measured) vs \(area)")
         }
     }
 }
