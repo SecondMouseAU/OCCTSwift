@@ -43,8 +43,8 @@ struct SelfIntersectionFaults {
         }
     }
 
-    /// The seam faults of #3675 name one face each. A kernel that stops recording them turns this
-    /// into an empty list, together with the known issues in SelfIntersectClosedLofts.
+    // The seam faults of #3675 name one face each. A kernel that stops recording them turns this
+    // into an empty list, together with the known issues in SelfIntersectClosedLofts.
     @Test("a face named for interfering with itself is one sub-shape")
     func selfInterferingFaceIsNamedAlone() throws {
         let first = try #require(Wire.circle(origin: .zero, normal: SIMD3(0, 0, 1), radius: 4))

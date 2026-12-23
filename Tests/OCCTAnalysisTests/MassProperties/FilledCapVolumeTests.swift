@@ -2,15 +2,15 @@ import Foundation
 import OCCTSwift
 import Testing
 
-/// Volumes of solids bounded by many-span BSpline surfaces that OCCT builds: a filled cap (a plate
-/// surface) and a sweep of a closed spline section. OCCT's default quadrature caps a face at 61
-/// Gauss points and read these 6.6% and 0.2% low.
+// Volumes of solids bounded by many-span BSpline surfaces that OCCT builds: a filled cap (a plate
+// surface) and a sweep of a closed spline section. OCCT's default quadrature caps a face at 61
+// Gauss points and read these 6.6% and 0.2% low.
 @Suite("Volume of solids with filled and swept spline faces")
 struct FilledCapVolumeTests {
 
-    /// The area of the projection onto XY of the region a closed curve bounds, by Green's theorem
-    /// over a fine polyline on the curve. A prismatic solid's volume is this times its height,
-    /// whatever surface spans the ends.
+    // The area of the projection onto XY of the region a closed curve bounds, by Green's theorem
+    // over a fine polyline on the curve. A prismatic solid's volume is this times its height,
+    // whatever surface spans the ends.
     private static func projectedArea(_ wire: Wire) -> Double? {
         guard let edge = Shape.fromWire(wire)?.edges().first,
             let range = edge.parameterBounds,
