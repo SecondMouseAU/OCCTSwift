@@ -1053,12 +1053,12 @@ struct SheetRenderingTests {
         let writer = kind.makeWriter()
         sheet.render(into: writer)
         // #1989: exact, not lower bounds. `>= 2` polylines and `>= 4` lines stayed true with the inner
-        // frame or every centring tick missing (the projection symbol alone draws four lines). The
+        // frame or every centring tick missing (the projection symbol alone draws seven lines). The
         // scaffolding is 2 border polylines + the title block's, 4 centring ticks + the projection
-        // symbol's 4 lines, and 8 title-block labels + 4 values (title, number, owner, sheet scale).
+        // symbol's 4 outline and 3 centre lines, and 8 title-block labels + 4 values (title, number, owner, sheet scale).
         let counts = writer.entityCounts
         #expect(counts.polylines == 3)
-        #expect(counts.lines == 8)
+        #expect(counts.lines == 11)
         #expect(counts.texts == 12)
     }
 
@@ -1132,7 +1132,7 @@ struct SheetRenderingTests {
         // Exact counts; see sheetEmitsBorders(kind:) for the breakdown (#1989).
         let counts = writer.entityCounts
         #expect(counts.polylines == 3)
-        #expect(counts.lines == 8)
+        #expect(counts.lines == 11)
         #expect(counts.texts == 12)
     }
 
@@ -1149,7 +1149,7 @@ struct SheetRenderingTests {
         // Exact counts; see sheetEmitsBorders(kind:) for the breakdown (#1989).
         let counts = writer.entityCounts
         #expect(counts.polylines == 3)
-        #expect(counts.lines == 8)
+        #expect(counts.lines == 11)
         #expect(counts.texts == 12)
     }
 
