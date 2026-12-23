@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `pipeShell(solid: true)` returns nil instead of an invalid solid (#3680)
+
+`pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` now check a solid with `BRepCheck_Analyzer` and return `nil` when it fails. OCCT reports success for these: a spine with a corner under `.transformed` (use `.rightCorner` or `.roundCorner`), a profile wider than the bend it turns, and a spine that leaves the shell with free edges. A round corner between sections of different size can also need `withContact: true`. `solid: false` returns the shell as before.
+
 ### `Shape.sweep(profile:along:)` returns the solid it documents (#3679)
 
 A closed planar profile now sweeps to a solid, with end caps on an open path. It used to sweep to an open shell, so `volume` was `nil`. An open or non-planar profile still sweeps to a shell.
