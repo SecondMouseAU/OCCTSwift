@@ -23,7 +23,9 @@ Tests/OCCTThreadTests/Issue254BuildModesTests.swift	Tests/OCCTThreadTests/Constr
 Tests/OCCTThreadTests/Issue257MultiStartTests.swift	Tests/OCCTThreadTests/Construction/MultiStartThreadTests.swift	Construction	#2351	smooth multi-start direct thread build
 Tests/OCCTThreadTests/Issue990ThreadAxisBasisTests.swift	Tests/OCCTThreadTests/Construction/ThreadAxisBasisTests.swift	Construction	-	thread clocking follows the gp_Ax2 perpendicular basis
 Tests/OCCTThreadTests/Issue1578ThreadedHoleMinorDiameterTests.swift	Tests/OCCTThreadTests/Construction/ThreadedHoleMinorDiameterTests.swift	Construction	-	threadedHole internal cutter minor radius, nut mates bolt
+Tests/OCCTThreadTests/Construction/MultiStartThreadedHoleTests.swift	Tests/OCCTThreadTests/Construction/MultiStartThreadedHoleTests.swift	Construction	-	n-start internal thread follows a lead of starts times pitch, every start cut
 Tests/OCCTThreadTests/Construction/InternalThreadGrooveProfileTests.swift	Tests/OCCTThreadTests/Construction/InternalThreadGrooveProfileTests.swift	Construction	-	threadedHole groove is the internal basic profile, pitch diameter D2
+Tests/OCCTThreadTests/Construction/ThreadRunoutStyleTests.swift	Tests/OCCTThreadTests/Construction/ThreadRunoutStyleTests.swift	Construction	-	tapered runout follows its depth ramp, filleted runout is refused when unbuildable
 Tests/OCCTThreadTests/Issue181RobustnessTests.swift	Tests/OCCTThreadTests/Envelope/ThreadEnvelopeRobustnessTests.swift	Envelope	-	threaded shaft envelope and STEP writer serialization
 Tests/OCCTThreadTests/Issue189ThreadGuardTests.swift	Tests/OCCTThreadTests/Envelope/FastenerThreadGuardTests.swift	Envelope	-	coarse worm-pitch result rejected or in envelope
 Tests/OCCTThreadTests/Issue193LongThreadTests.swift	Tests/OCCTThreadTests/Envelope/LongThreadTests.swift	Envelope	-	long full-length threads return a usable solid
