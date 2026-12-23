@@ -20,6 +20,14 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Sheet.standardLayout` places the side view as the sheet's projection method requires (#3642)
+
+The side view was to the right of the front view in first and third angle alike, so one of the two
+arrangements was wrong. It now goes where ISO 5456-2 puts the view from that direction. The layout
+measures which way `Drawing.frontView` and `Drawing.sideView` look; with the front view looking
+from +Y, third-angle layouts now have the front and top views in the right-hand column and the side
+and isometric views in the left-hand one. First-angle layouts are unchanged.
+
 ### The ISO 5456-2 projection symbol's end view matches its cone, and it has centre lines (#3643)
 
 `ProjectionSymbol.render(_:at:into:)`, which `Sheet.render(into:)` calls, drew circles 10 and 4 mm
