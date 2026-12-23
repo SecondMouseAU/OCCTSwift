@@ -799,6 +799,8 @@ typedef enum
 //                                       OCCTDocumentHasLocation
 // XCAFDoc_Material                    → OCCTDocumentSetMaterialAttr, OCCTDocumentGetMaterialAttr*,
 //                                       OCCTDocumentHasMaterialAttr
+// XCAFDoc_MaterialTool                → OCCTDocumentSetPhysicalMaterial,
+//                                       OCCTDocumentGetMaterialCount, OCCTDocumentGetMaterialInfo
 // XCAFDoc_NoteBalloon                 → OCCTDocumentSetNoteBalloon
 // XCAFDoc_NoteBinData                 → OCCTDocumentSetNoteBinData, OCCTDocumentGetNoteBinDataSize
 // XCAFDoc_NoteComment                 → OCCTDocumentSetNoteComment, OCCTDocumentGetNoteCommentText,

@@ -822,7 +822,9 @@ Number of materials in this document.
 public var materialCount: Int { get }
 ```
 
-- **OCCT:** `XCAFDoc_MaterialTool::GetMaterialLabels` (via `OCCTDocumentGetMaterialCount`).
+- **OCCT:** `XCAFDoc_MaterialTool::GetMaterialLabels` (via `OCCTDocumentGetMaterialCount`), on
+  the document's material tool, so it counts the materials a STEP file was read with and those set
+  with `AssemblyNode.setPhysicalMaterial`.
 
 ---
 

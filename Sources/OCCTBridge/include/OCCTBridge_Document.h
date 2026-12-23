@@ -676,6 +676,17 @@ int32_t OCCTDocumentGetMaterialCount(OCCTDocumentRef doc);
 /// @return true if the material info was retrieved successfully
 bool OCCTDocumentGetMaterialInfo(OCCTDocumentRef doc, int32_t index, OCCTMaterialInfo* outInfo);
 
+/// Add a physical material to the document's material table and link a label to it
+/// (XCAFDoc_MaterialTool::SetMaterial), the form STEP export writes.
+/// @return true if the material was recorded
+bool OCCTDocumentSetPhysicalMaterial(OCCTDocumentRef doc,
+                                     int64_t         labelId,
+                                     const char*     name,
+                                     const char*     description,
+                                     double          density,
+                                     const char*     densName,
+                                     const char*     densValType);
+
 // MARK: - TDF Label Properties (v0.54.0)
 
 /// Get the tag of a label.

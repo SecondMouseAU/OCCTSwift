@@ -480,7 +480,7 @@ int32_t OCCTDocumentGetMaterialCount(OCCTDocumentRef doc)
     return 0;
   try
   {
-    Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_MaterialTool::Set(doc->doc->Main());
+    Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_DocumentTool::MaterialTool(doc->doc->Main());
     if (matTool.IsNull())
       return 0;
     TDF_LabelSequence labels;
@@ -500,7 +500,7 @@ bool OCCTDocumentGetMaterialInfo(OCCTDocumentRef doc, int32_t index, OCCTMateria
     return false;
   try
   {
-    Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_MaterialTool::Set(doc->doc->Main());
+    Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_DocumentTool::MaterialTool(doc->doc->Main());
     if (matTool.IsNull())
       return false;
     TDF_LabelSequence labels;
@@ -811,6 +811,41 @@ bool OCCTDocumentSetMaterialAttr(OCCTDocumentRef ref,
     Handle(XCAFDoc_Material)         attr =
       XCAFDoc_Material::Set(label, hName, hDesc, density, hDensName, hDensType);
     return !attr.IsNull();
+  }
+  catch (...)
+  {
+    occtRecordCaughtException(__func__);
+    return false;
+  }
+}
+
+// As the reader does (STEPCAFControl_Reader::ReadMaterials) and Draw's XSetMaterial
+// (XDEDRAW_Props.cxx): the material goes into the document's material tool and the shape label is
+// linked to it, which is what STEPCAFControl_Writer::writeMaterials looks for.
+bool OCCTDocumentSetPhysicalMaterial(OCCTDocumentRef ref,
+                                     int64_t         labelId,
+                                     const char*     name,
+                                     const char*     description,
+                                     double          density,
+                                     const char*     densName,
+                                     const char*     densValType)
+{
+  if (!ref || !name || !description || !densName || !densValType)
+    return false;
+  try
+  {
+    auto*     doc   = (OCCTDocument*)ref;
+    TDF_Label label = doc->getLabel(labelId);
+    if (label.IsNull())
+      return false;
+    Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_DocumentTool::MaterialTool(doc->doc->Main());
+    matTool->SetMaterial(label,
+                         new TCollection_HAsciiString(name),
+                         new TCollection_HAsciiString(description),
+                         density,
+                         new TCollection_HAsciiString(densName),
+                         new TCollection_HAsciiString(densValType));
+    return true;
   }
   catch (...)
   {

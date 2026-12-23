@@ -2053,6 +2053,38 @@ public var colorNOCAttribute: Int32
 
 Properties on `AssemblyNode` wrapping `XCAFDoc_Material`, stores material name, description, and density directly on a label.
 
+### `setPhysicalMaterial(name:description:density:densityName:densityValueType:)`
+
+Assign a physical material to this label so that STEP export carries it.
+
+```swift
+@discardableResult
+public func setPhysicalMaterial(
+    name: String,
+    description: String = "",
+    density: Double,
+    densityName: String = "density measure",
+    densityValueType: String = "POSITIVE_RATIO_MEASURE"
+) -> Bool
+```
+
+- **Parameters:** `name`; `description`; `density` in g/cm3; `densityName` and `densityValueType`,
+  whose defaults are those of OCCT's Draw command `XSetMaterial`.
+- **Returns:** `true` if the material was recorded.
+- **OCCT:** `XCAFDoc_MaterialTool::SetMaterial`, on the document's material tool.
+- **Note:** `STEPCAFControl_Writer` writes the material of top level shapes and assembly parts, so
+  set it on the part's label. It writes one description and density per material name, and nothing
+  for an empty name; a density that is not above 0 is left out. `STEPCAFControl_Reader` links a
+  material back to solids only. Each call adds an entry to the material table.
+- **Example:**
+  ```swift
+  let document = Document.create()!
+  let label = document.addShape(Shape.box(width: 1, height: 2, depth: 3)!, makeAssembly: false)
+  document.node(at: label)!.setPhysicalMaterial(name: "Steel", density: 7.85)
+  ```
+
+---
+
 ### `setMaterialAttribute(name:description:density:densityName:densityValueType:)`
 
 Set an `XCAFDoc_Material` attribute on this label.
@@ -2076,6 +2108,8 @@ public func setMaterialAttribute(
   - `densityValueType`: value type string (e.g. `"POSITIVE_RATIO_MEASURE"`).
 - **Returns:** `true` on success.
 - **OCCT:** `XCAFDoc_Material::Set`.
+- **Note:** this puts the attribute on the label itself with no material link, so STEP export does
+  not write it. Use `setPhysicalMaterial` for that.
 
 ---
 
