@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Shape.loft` refuses a solid that encloses nothing (#3627)
+
+With `solid: true`, `Shape.loft` returned a `Solid` of no volume, often one `isValid` accepted, for profiles in one plane, for the same profile twice, and for profiles that go out and come back over themselves. Both overloads now return `nil`. The line is volume over area at `Precision::Confusion()` (1e-7), so a thin solid is still built, and `solid: false` is unchanged. `ThruSectionsBuilder` is not covered.
+
 ### Version numbers are `UPSTREAM.BREAKING.COMPATIBLE` from v4.1.0
 
 The first number of an OCCTSwift version now moves only when OCCTSwift moves to a new upstream OCCT release line. A release that holds a breaking change moves the second number, and every other release moves the third. Pin `.upToNextMinor(from: "4.1.0")`: `from: "4.1.0"` resolves across second numbers and so across breaks. Each second-number release lists its break set in `docs/SEMVER.md`. The rule is `okf/policies/version-numbering.md`.
