@@ -428,7 +428,7 @@ OCCTShapeAnalysisResult OCCTShapeAnalyze(OCCTShapeRef shape, double tolerance)
 
       // Get face area
       GProp_GProps props;
-      BRepGProp::SurfaceProperties(face, props);
+      occtSurfaceProperties(face, props);
       double area = props.Mass();
 
       if (area < tolerance * tolerance)

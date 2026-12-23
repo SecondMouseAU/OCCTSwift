@@ -29,11 +29,13 @@
 #include <BRep_Tool.hxx>
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
+#include <BRepBuilderAPI_NurbsConvert.hxx>
 #include <Geom_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepAlgoAPI_Section.hxx>
 #include <BRepExtrema_OverlapTool.hxx>
 #include <BRepExtrema_ShapeProximity.hxx>
+#include <Adaptor3d_Curve.hxx>
 #include <BRepGProp.hxx>
 #include <BRepGProp_Domain.hxx>
 #include <BRepGProp_Face.hxx>
@@ -125,6 +127,29 @@
 // extrusion's volume is wrong under either (Scripts/repro/3625/flower.mm, #3628). A shape with no
 // clamped BSpline face takes OCCT's own call, so its result is unchanged to the last bit.
 //
+// #3628: A SECOND SET OF FACES THE DEFAULT RULE CANNOT RESOLVE. A plane, a cylinder, an extrusion
+// or a surface of revolution gets 8 or 18 points from its surface type, and a boundary pcurve gets
+// min(its order, 61) points over the whole edge, whatever the number of spans in the curve behind
+// them. A prism over one periodic BSpline edge read -5% to -183% off, and both its side (an
+// extrusion, 18 points across the basis) and its caps (61 points along the outline) were wrong;
+// a cylinder with a wavy boundary and a revolved wavy meridian read the same way
+// (Scripts/repro/3628/). The Eps overload does not help the side or the revolution:
+// BRepGProp_Face's UKnots has no case for them, so nothing is split, and it reads -415% to +28% on
+// the flower sides. OCCT's Gauss-Kronrod integral, which is what DRAW's vpropsgk runs
+// (BRepTest_GPropCommands.cxx), splits an extrusion at its basis knots with
+// BRepGProp_Face(IsUseSpan = true) and subdivides until the error estimate is met, and agreed with
+// the closed forms to 0.01% on every one of them. So a face that asks for more than the cap,
+// through its boundary pcurves or through the BSpline curve a swept surface is built on, and is not
+// already a clamped BSpline surface, has its mass compared with Gauss-Kronrod's, and takes the
+// Kronrod value where the two differ by more than 1e-5 of it. Asking for more than the cap does not
+// mean the default is wrong: a box fused with a sphere has approximated pcurves of order 216 and
+// the default reads it to 6e-9, so its volume stays what OCCT's own call returns. The mass takes
+// milliseconds; the centre and inertia that go with a Kronrod value take about 0.2 s a face, given
+// the reference point occtClosedShellVolumeProperties chooses, and 0.5 to 0.6 s on a thread solid.
+// Not covered: an offset surface, or a swept surface over a curve that is itself offset or trimmed
+// from something the adaptor does not report as a BSpline; a boundary BSpline of 7 spans or fewer
+// at degree 3. surfaceArea has its own rule, occtSurfaceProperties below (#3671).
+//
 // Cost, process CPU time on the thread solids above: 0.03 to 0.06 s for the default rule, 1.0 to
 // 1.8 s for this one. On a pipe-shell sweep of four BSpline faces it is the cheaper of the two,
 // 0.003 to 0.011 s against 0.02 to 0.04 s, since the default rule spends 61 points on every face.
@@ -151,11 +176,89 @@ bool occtVolumeRuleIsClamped(const TopoDS_Face& face)
   return brepFace.UIntegrationOrder() > cap || brepFace.VIntegrationOrder() > cap;
 }
 
-bool occtShapeHasClampedVolumeFace(const TopoDS_Shape& shape)
+// Relative error Gauss-Kronrod is asked to reach on a face, and how far the default rule may be
+// from it before its value is taken.
+constexpr double kKronrodEps  = 1e-6;
+constexpr double kDefaultKept = 1e-5;
+
+// True when a face that is not a clamped BSpline surface still asks for more Gauss points than
+// math::GaussPointsMax(): along a boundary pcurve, or along the BSpline curve an extrusion or a
+// surface of revolution is swept from, which the default rule does not look at at all (#3628).
+bool occtVolumeRuleNeedsKronrod(const TopoDS_Face& face)
+{
+  TopLoc_Location location;
+  if (BRep_Tool::Surface(face, location).IsNull() || occtVolumeRuleIsClamped(face))
+    return false;
+  const int                 cap = math::GaussPointsMax();
+  const BRepAdaptor_Surface surface(face, false);
+  const GeomAbs_SurfaceType type = surface.GetType();
+  if (type == GeomAbs_SurfaceOfExtrusion || type == GeomAbs_SurfaceOfRevolution)
+  {
+    const Handle(Adaptor3d_Curve) basis = surface.BasisCurve();
+    // The order BRepGProp_Face would ask of a BSpline surface with this curve's spans.
+    if (basis->GetType() == GeomAbs_BSplineCurve
+        && 2 * std::max(4, (basis->Degree() + 1) * (basis->NbKnots() - 1)) > cap)
+      return true;
+  }
+  BRepGProp_Face brepFace;
+  brepFace.Load(face);
+  for (TopExp_Explorer edges(face, TopAbs_EDGE); edges.More(); edges.Next())
+  {
+    if (brepFace.Load(TopoDS::Edge(edges.Current())) && brepFace.IntegrationOrder() > cap)
+      return true;
+  }
+  return false;
+}
+
+// `face`'s contribution about `apex` by the default rule.
+BRepGProp_Vinert occtDefaultFaceVolume(const TopoDS_Face& face, const gp_Pnt& apex)
+{
+  BRepGProp_Face brepFace;
+  brepFace.Load(face);
+  BRepGProp_Vinert props;
+  props.SetLocation(apex);
+  if (face.NbChildren() == 0)
+    props.Perform(brepFace);
+  else
+  {
+    BRepGProp_Domain domain(face);
+    props.Perform(brepFace, domain);
+  }
+  return props;
+}
+
+// `face`'s contribution about `apex` by Gauss-Kronrod, split at the knot spans. `moments` asks for
+// the centre and inertia as well as the mass. False on BRepGProp_VinertGK's own failure.
+bool occtKronrodFaceVolume(const TopoDS_Face&  face,
+                           const gp_Pnt&       apex,
+                           const bool          moments,
+                           BRepGProp_VinertGK& props)
+{
+  BRepGProp_Face spanFace(/*IsUseSpan*/ true);
+  spanFace.Load(face);
+  props.SetLocation(apex);
+  if (face.NbChildren() == 0)
+    return props.Perform(spanFace, kKronrodEps, moments, moments) >= 0.0;
+  BRepGProp_Domain domain(face);
+  return props.Perform(spanFace, domain, kKronrodEps, moments, moments) >= 0.0;
+}
+
+// True when the default rule's volume for this face is further than kDefaultKept from
+// Gauss-Kronrod's. The mass alone takes milliseconds.
+bool occtDefaultFaceVolumeIsOff(const TopoDS_Face& face, const gp_Pnt& apex)
+{
+  BRepGProp_VinertGK kronrod;
+  return occtKronrodFaceVolume(face, apex, /*moments*/ false, kronrod)
+         && std::abs(kronrod.Mass() - occtDefaultFaceVolume(face, apex).Mass())
+              > kDefaultKept * std::abs(kronrod.Mass());
+}
+
+bool occtShapeHasUnresolvedVolumeFace(const TopoDS_Shape& shape)
 {
   for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
   {
-    if (occtVolumeRuleIsClamped(TopoDS::Face(faces.Current())))
+    const TopoDS_Face& face = TopoDS::Face(faces.Current());
+    if (occtVolumeRuleIsClamped(face) || occtVolumeRuleNeedsKronrod(face))
       return true;
   }
   return false;
@@ -182,21 +285,47 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
     if (!BRep_Tool::IsClosed(shell))
       continue;
 
-    gp_XYZ sum(0.0, 0.0, 0.0);
-    int    count = 0;
+    gp_XYZ  sum(0.0, 0.0, 0.0);
+    Bnd_Box corners;
+    int     count = 0;
     for (TopExp_Explorer vertices(shell, TopAbs_VERTEX); vertices.More(); vertices.Next(), ++count)
-      sum += BRep_Tool::Pnt(TopoDS::Vertex(vertices.Current())).XYZ();
+    {
+      const gp_Pnt point = BRep_Tool::Pnt(TopoDS::Vertex(vertices.Current()));
+      sum += point.XYZ();
+      corners.Add(point);
+    }
     if (count == 0)
       return false;
-    const gp_Pnt reference(sum / count);
+    gp_Pnt reference(sum / count);
 
+    // BRepGProp_VinertGK asks a relative error of every moment about the reference point, and a
+    // moment that is zero by symmetry never meets it: one revolved face took minutes. So when a
+    // face of this shell is to take the Kronrod value, the whole shell is integrated about a point
+    // off every axis and plane of symmetry it is likely to have. A shell's sum does not depend on
+    // which point that is, only on every face using the same one.
+    const double      size = std::max(1.0, std::sqrt(corners.SquareExtent()));
+    const gp_Pnt      offAxis(reference.XYZ() + gp_XYZ(0.3713, 0.4127, 0.5291) * size);
+    std::vector<bool> takesKronrod;
+    bool              anyKronrod = false;
     for (TopExp_Explorer faces(shell, TopAbs_FACE); faces.More(); faces.Next())
+    {
+      const TopoDS_Face& face = TopoDS::Face(faces.Current());
+      TopLoc_Location    location;
+      if (BRep_Tool::Surface(face, location).IsNull())
+        return false;
+      const bool takes =
+        occtVolumeRuleNeedsKronrod(face) && occtDefaultFaceVolumeIsOff(face, offAxis);
+      takesKronrod.push_back(takes);
+      anyKronrod = anyKronrod || takes;
+    }
+    if (anyKronrod)
+      reference = offAxis;
+
+    std::size_t index = 0;
+    for (TopExp_Explorer faces(shell, TopAbs_FACE); faces.More(); faces.Next(), ++index)
     {
       const TopoDS_Face&       face        = TopoDS::Face(faces.Current());
       const TopAbs_Orientation orientation = face.Orientation();
-      TopLoc_Location          location;
-      if (BRep_Tool::Surface(face, location).IsNull())
-        return false;
       if (orientation != TopAbs_FORWARD && orientation != TopAbs_REVERSED)
         continue;
 
@@ -206,6 +335,16 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
       BRepGProp_Domain domain;
       if (!naturalRestriction)
         domain.Init(face);
+
+      if (takesKronrod[index])
+      {
+        BRepGProp_VinertGK kronrod;
+        if (occtKronrodFaceVolume(face, reference, /*moments*/ true, kronrod))
+          props.Add(kronrod);
+        else
+          props.Add(occtDefaultFaceVolume(face, reference));
+        continue;
+      }
 
       BRepGProp_Vinert faceProps;
       faceProps.SetLocation(reference);
@@ -225,18 +364,134 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
   }
   return true;
 }
+
+// === #3671: the area of the same faces ===
+//
+// BRepGProp::SurfaceProperties(S, props) gives each face one Gauss rule under the same 61-point
+// cap, so a prism over a many-lobed outline read -88% (Scripts/repro/3671/). OCCT has no
+// Gauss-Kronrod surface integral, but it has the Eps overload of BRepGProp_Sinert::Perform, which
+// splits a face at its surface's knots and at its boundary pcurves' knots; XDEDRAW_Props.cxx
+// computes every XDE area with it. It splits nothing along the basis curve of an extrusion or a
+// surface of revolution (BRepGProp_Face::UKnots has no case for them; -12% on the k=60 side as
+// built), so such a face is first converted with BRepBuilderAPI_NurbsConvert, which is exact and
+// gives it those knots. Per face on the pinned kernel: planar caps +0.003% and the converted side
+// +0.0002% at k=60. A face the detectors below do not flag keeps the default rule, and a shape
+// holding no flagged face takes OCCT's own call unchanged.
+
+// How far the default area rule may be from the knot-split one (at kSpanAwareEps) before the split
+// value is taken. Ten times kDefaultKept: the split integral is itself up to 3e-5 off (a filled
+// face read 1.4e-5 high at 1e-4 where the default rule was right), and the defect is 4e-4 and up.
+constexpr double kAreaKept = 1e-4;
+
+// True when `face` is swept from a BSpline curve of more spans than the Gauss cap covers.
+bool occtSweptBasisOutrunsRule(const TopoDS_Face& face)
+{
+  const BRepAdaptor_Surface surface(face, false);
+  const GeomAbs_SurfaceType type = surface.GetType();
+  if (type != GeomAbs_SurfaceOfExtrusion && type != GeomAbs_SurfaceOfRevolution)
+    return false;
+  const Handle(Adaptor3d_Curve) basis = surface.BasisCurve();
+  // The order BRepGProp_Face would ask of a BSpline surface with this curve's spans.
+  return basis->GetType() == GeomAbs_BSplineCurve
+         && 2 * std::max(4, (basis->Degree() + 1) * (basis->NbKnots() - 1))
+              > math::GaussPointsMax();
+}
+
+bool occtAreaRuleIsOutrun(const TopoDS_Face& face)
+{
+  TopLoc_Location location;
+  return !BRep_Tool::Surface(face, location).IsNull()
+         && (occtVolumeRuleIsClamped(face) || occtVolumeRuleNeedsKronrod(face));
+}
+
+// `face`'s area framework about `apex`: the default rule when `eps` is 1 or more, else the Eps one.
+BRepGProp_Sinert occtFaceArea(const TopoDS_Face& face, const gp_Pnt& apex, const double eps)
+{
+  BRepGProp_Face brepFace;
+  brepFace.Load(face);
+  BRepGProp_Sinert props;
+  props.SetLocation(apex);
+  BRepGProp_Domain domain;
+  if (face.NbChildren() != 0)
+    domain.Init(face);
+  if (eps < 1.0)
+    props.Perform(brepFace, domain, eps);
+  else if (face.NbChildren() == 0)
+    props.Perform(brepFace);
+  else
+    props.Perform(brepFace, domain);
+  return props;
+}
+
+// A flagged face's area framework: the knot-split integral where it moves the area by more than
+// kAreaKept, the default rule otherwise.
+BRepGProp_Sinert occtResolvedFaceArea(const TopoDS_Face& face, const gp_Pnt& apex, double eps)
+{
+  TopoDS_Face split = face;
+  if (occtSweptBasisOutrunsRule(face))
+  {
+    BRepBuilderAPI_NurbsConvert convert(face);
+    if (convert.IsDone() && convert.Shape().ShapeType() == TopAbs_FACE)
+      split = TopoDS::Face(convert.Shape());
+  }
+  const BRepGProp_Sinert accurate = occtFaceArea(split, apex, eps);
+  const BRepGProp_Sinert plain    = occtFaceArea(face, apex, 1.0);
+  return std::abs(accurate.Mass() - plain.Mass()) > kAreaKept * std::abs(accurate.Mass()) ? accurate
+                                                                                          : plain;
+}
 } // namespace
+
+// The sum BRepGProp::SurfaceProperties(S, props) forms (surfaceProperties in BRepGProp.cxx at
+// V8_0_2), with a face the default rule cannot resolve integrated by occtResolvedFaceArea. A shape
+// with no such face, or with a face that has no surface (OCCT takes its triangulation), takes
+// OCCT's own call.
+void occtSurfaceProperties(const TopoDS_Shape& shape, GProp_GProps& props)
+{
+  bool outrun = false;
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    TopLoc_Location location;
+    if (BRep_Tool::Surface(TopoDS::Face(faces.Current()), location).IsNull())
+    {
+      outrun = false;
+      break;
+    }
+    outrun = outrun || occtAreaRuleIsOutrun(TopoDS::Face(faces.Current()));
+  }
+  if (!outrun)
+  {
+    BRepGProp::SurfaceProperties(shape, props);
+    return;
+  }
+
+  gp_Pnt origin(0.0, 0.0, 0.0);
+  origin.Transform(shape.Location());
+  props = GProp_GProps(origin);
+
+  gp_XYZ sum(0.0, 0.0, 0.0);
+  int    count = 0;
+  for (TopExp_Explorer vertices(shape, TopAbs_VERTEX); vertices.More(); vertices.Next(), ++count)
+    sum += BRep_Tool::Pnt(TopoDS::Vertex(vertices.Current())).XYZ();
+  const gp_Pnt reference(count > 0 ? sum / count : sum);
+
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    const TopoDS_Face& face = TopoDS::Face(faces.Current());
+    props.Add(occtAreaRuleIsOutrun(face) ? occtResolvedFaceArea(face, reference, kSpanAwareEps)
+                                         : occtFaceArea(face, reference, 1.0));
+  }
+}
 
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 {
-  if (!occtShapeHasClampedVolumeFace(shape) || !occtClosedShellVolumeProperties(shape, props))
+  if (!occtShapeHasUnresolvedVolumeFace(shape) || !occtClosedShellVolumeProperties(shape, props))
     BRepGProp::VolumeProperties(shape, props, /*OnlyClosed*/ true);
   return props.Mass() != 0.0;
 }
 
 bool occtSurfaceMassProperties(const TopoDS_Shape& shape, GProp_GProps& props)
 {
-  BRepGProp::SurfaceProperties(shape, props);
+  occtSurfaceProperties(shape, props);
   return props.Mass() != 0.0;
 }
 
@@ -561,6 +816,8 @@ double OCCTFaceGetArea(OCCTFaceRef face, double tolerance)
 
   try
   {
+    if (occtShapeIsPresent(face) && occtAreaRuleIsOutrun(face->face))
+      return occtResolvedFaceArea(face->face, gp_Pnt(), std::min(tolerance, kSpanAwareEps)).Mass();
     GProp_GProps props;
     BRepGProp::SurfaceProperties(face->face, props, tolerance);
     return props.Mass();
@@ -3189,7 +3446,7 @@ OCCTShapeProperties OCCTShapeGetProperties(OCCTShapeRef shape, double density)
 
     // Surface area
     GProp_GProps surfaceProps;
-    BRepGProp::SurfaceProperties(shape->shape, surfaceProps);
+    occtSurfaceProperties(shape->shape, surfaceProps);
     result.surfaceArea = surfaceProps.Mass();
 
     result.isValid = true;
@@ -3264,7 +3521,7 @@ double OCCTShapeGetSurfaceArea(OCCTShapeRef shape)
   try
   {
     GProp_GProps props;
-    BRepGProp::SurfaceProperties(shape->shape, props);
+    occtSurfaceProperties(shape->shape, props);
     return props.Mass();
   }
   catch (...)

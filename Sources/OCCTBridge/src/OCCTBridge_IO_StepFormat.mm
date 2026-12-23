@@ -31,6 +31,16 @@
 #include <STEPControl_Reader.hxx>
 #include <STEPControl_Writer.hxx>
 #include <STEPControl_StepModelType.hxx>
+#include <StepBasic_Product.hxx>
+#include <StepBasic_ProductDefinition.hxx>
+#include <StepBasic_ProductDefinitionFormation.hxx>
+#include <StepRepr_PropertyDefinition.hxx>
+#include <StepShape_ShapeDefinitionRepresentation.hxx>
+#include <TransferBRep.hxx>
+#include <TransferBRep_ShapeMapper.hxx>
+#include <Transfer_FinderProcess.hxx>
+#include <XSControl_TransferWriter.hxx>
+#include <XSControl_WorkSession.hxx>
 #include <STEPCAFControl_Reader.hxx>
 #include <STEPCAFControl_Writer.hxx>
 #include <IGESControl_Reader.hxx>
@@ -369,6 +379,61 @@ bool OCCTExportSTEP(OCCTShapeRef shape, const char* path, OCCTReturnStatus* _Nul
   }
 }
 
+// Sets the id and name of the PRODUCT that `writer` made for `shape`, as
+// STEPCAFControl_Writer::writeNames does for a label name (V8_0_2). The
+// `write.step.product.name` parameter cannot do this: it is only a base name, to which
+// STEPConstruct_ContextTool::GetProductName appends the assembly level (#3650).
+static bool occtStepSetProductName(STEPControl_Writer& writer,
+                                   const TopoDS_Shape& shape,
+                                   const char*         name)
+{
+  const Handle(Transfer_FinderProcess)& finder = writer.WS()->TransferWriter()->FinderProcess();
+  Handle(StepShape_ShapeDefinitionRepresentation) sdr;
+  if (!finder->FindTypedTransient(TransferBRep::ShapeMapper(finder, shape),
+                                  STANDARD_TYPE(StepShape_ShapeDefinitionRepresentation),
+                                  sdr))
+    return false;
+
+  Handle(StepRepr_PropertyDefinition) property = sdr->Definition().PropertyDefinition();
+  if (property.IsNull())
+    return false;
+  Handle(StepBasic_ProductDefinition) definition = property->Definition().ProductDefinition();
+  if (definition.IsNull())
+    return false;
+
+  Handle(StepBasic_Product)        product = definition->Formation()->OfProduct();
+  Handle(TCollection_HAsciiString) text    = new TCollection_HAsciiString(name);
+  product->SetId(text);
+  product->SetName(text);
+  return true;
+}
+
+// Sets the base name OCCT builds component product names from, and puts the previous value
+// back: `Interface_Static` is process wide, so a value left set named every later export.
+namespace
+{
+struct OCCTStepBaseNameScope
+{
+  explicit OCCTStepBaseNameScope(const char* name)
+      : active(name != nullptr)
+  {
+    if (!active)
+      return;
+    previous = Interface_Static::CVal("write.step.product.name");
+    Interface_Static::SetCVal("write.step.product.name", name);
+  }
+
+  ~OCCTStepBaseNameScope()
+  {
+    if (active)
+      Interface_Static::SetCVal("write.step.product.name", previous.ToCString());
+  }
+
+  bool                    active;
+  TCollection_AsciiString previous;
+};
+} // namespace
+
 bool OCCTExportSTEPWithName(OCCTShapeRef shape,
                             const char*  path,
                             const char*  name,
@@ -387,12 +452,13 @@ bool OCCTExportSTEPWithName(OCCTShapeRef shape,
     {
       STEPControl_Writer writer;
       Interface_Static::SetCVal("write.step.schema", "AP214");
-      if (name)
-      {
-        Interface_Static::SetCVal("write.step.product.name", name);
-      }
+      OCCTStepBaseNameScope baseName(name);
 
       if (!occtRecordReturnStatus(writer.Transfer(shape->shape, STEPControl_AsIs), outStatus))
+      {
+        return false;
+      }
+      if (name && !occtStepSetProductName(writer, shape->shape, name))
       {
         return false;
       }
@@ -1354,6 +1420,7 @@ bool OCCTDocumentWriteSTEPWithModes(OCCTDocumentRef doc,
                                     bool            layerMode,
                                     bool            dimTolMode,
                                     bool            materialMode,
+                                    bool            metadataMode,
                                     OCCTReturnStatus* _Nullable outStatus)
 {
   occtSetReturnStatus(outStatus, OCCTReturnStatusNotReached);
@@ -1370,6 +1437,7 @@ bool OCCTDocumentWriteSTEPWithModes(OCCTDocumentRef doc,
     writer.SetLayerMode(layerMode);
     writer.SetDimTolMode(dimTolMode);
     writer.SetMaterialMode(materialMode);
+    writer.SetMetadataMode(metadataMode);
 
     STEPControl_StepModelType mode = static_cast<STEPControl_StepModelType>(modelType);
     if (!writer.Transfer(doc->doc, mode))

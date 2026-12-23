@@ -1,0 +1,46 @@
+-- symmetric L (the issue): linear centroid (0.6094, 0.6094); vertex angles: -135.00 -33.95 -2.62 -135.00 92.62 123.95
+== symmetric L / circle
+ CompatibleWires status=6 done=0
+ loft ruled=0 check=1 done=0 status=6
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+ loft ruled=1 check=1 done=0 status=6
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+== circle / symmetric L
+ CompatibleWires status=3 done=0
+ loft ruled=0 check=1 done=0 status=3
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+ loft ruled=1 check=1 done=0 status=3
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+== symmetric L, circle centre at the L's area centroid
+ CompatibleWires status=6 done=0
+ loft ruled=0 check=1 done=0 status=6
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+ loft ruled=1 check=1 done=0 status=6
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=114.836 type=2
+== symmetric L / circle: pipe shell threw Standard_ConstructionError PipeShell : uncompatible wires
+-- asymmetric L (control): linear centroid (2.0139, 1.5139); vertex angles: -143.07 -26.88 -0.27 -178.45 101.68 129.01
+== asymmetric L / circle
+ CompatibleWires status=0 done=1 edges=6,6
+ loft ruled=0 check=1 done=1 status=0 valid=1 vol=233.774 type=2
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=120.897 type=2
+ loft ruled=1 check=1 done=1 status=0 valid=1 vol=233.774 type=2
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=120.897 type=2
+-- thick L (control): linear centroid (1.8594, 1.8594); vertex angles: -135.00 -40.98 16.66 45.00 73.34 130.98
+== thick L / circle
+ CompatibleWires status=0 done=1 edges=7,7
+ loft ruled=0 check=1 done=1 status=0 valid=1 vol=264.298 type=2
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=124.533 type=2
+ loft ruled=1 check=1 done=1 status=0 valid=1 vol=264.298 type=2
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=124.533 type=2
+== symmetric L / circle in 4 arcs
+ CompatibleWires status=6 done=0
+ loft ruled=0 check=1 done=0 status=6
+ loft ruled=0 check=0 done=1 status=0 valid=0 vol=88.1895 type=2
+ loft ruled=1 check=1 done=0 status=6
+ loft ruled=1 check=0 done=1 status=0 valid=0 vol=88.1895 type=2
+== symmetric L / circle in 6 arcs (workaround)
+ CompatibleWires status=0 done=1 edges=6,6
+ loft ruled=0 check=1 done=1 status=0 valid=1 vol=217.296 type=2
+ loft ruled=0 check=0 done=1 status=0 valid=1 vol=98.6155 type=2
+ loft ruled=1 check=1 done=1 status=0 valid=1 vol=217.296 type=2
+ loft ruled=1 check=0 done=1 status=0 valid=1 vol=98.6155 type=2

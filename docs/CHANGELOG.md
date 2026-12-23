@@ -20,6 +20,110 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `.auxiliary` sweeps on closed spines are documented as able to build a folded surface (#3684)
+
+With a closed spine and a closed auxiliary spine, OCCT can take the wrong intersection of the two at some parameters. The sweep succeeds and the solid is valid, but its surface folds back and meshing it can run for minutes while growing. The `PipeSweepMode` documentation now says so. Behaviour is unchanged.
+
+### Auto dimensions report a meshed part at its true size (#3670)
+
+`Drawing.addAutoDimensions` measured its overall extents with `Shape.bounds`, so a shape that had been meshed was dimensioned larger than it is by about the mesh deflection. The extents now come from the geometry, and from the triangulation only for a shape that has no geometry.
+
+### `Shape.biTgteBlend` documents that it rounds past the edges named (#3674)
+
+The edges passed are where the rolling ball starts: `BiTgte_Blend` carries it on across the faces it meets, so one box edge with a negative radius rounds every edge, and one pocket edge with a positive radius rounds the whole pocket. The method now says so, and that the sign picks concave (positive) or convex (negative) edges. No behaviour change; use `filleted(edges:radius:)` to round only the named edges.
+
+### Surface area of faces over many-span BSpline curves is measured correctly (#3671)
+
+`Shape.surfaceArea`, `surfaceInertia`, `surfaceInertiaProperties()`, `properties(density:)` and `Face.area` under-integrated a face whose surface, boundary or swept basis curve has more knot spans than OCCT's 61-point Gauss rule covers: a prism over a many-lobed BSpline outline read up to 88% low. Such a face is now split at its knots before it is integrated. The small-face checks that compare an area against a threshold use the same measurement.
+
+### `DXFWriter` writes R12 that R12 readers can load (#3663)
+
+The file declares R12 but held `LWPOLYLINE` entities and UTF-8 text, so ezdxf refused any drawing with a curved edge and read `±`, `°` and `⌀` as two or three wrong characters. **Behaviour change:** polylines are written as `POLYLINE`, `VERTEX` and `SEQEND`, and the file is ASCII: `%%d`, `%%p`, `%%c` for the degree, plus-minus and diameter signs, `\U+XXXX` for other characters in text, and `_` for characters a layer name cannot hold. `write(to:)` now throws `DXFError.writeFailed` for a text with a character above U+FFFF.
+
+### `selfIntersectionFaults` returns the sub-shapes behind a self-intersection (#3658)
+
+`Shape.selfIntersectionFaults(timeout:)` returns what `BOPAlgo_ArgumentAnalyzer` named: for each self-interference, one or two sub-shapes as a type and the index `subShape(type:index:)` takes. It returns `[]` for a clean shape and `nil` where `isSelfIntersecting(timeout:)` returns `nil`.
+
+```swift
+for fault in shape.selfIntersectionFaults() ?? [] {
+    print(fault.subShapes.map { "\($0.type) \($0.index)" })
+}
+```
+
+### `isSelfIntersecting` documents the two shapes the kernel analyzer answers wrongly (#3675)
+
+`Shape.isSelfIntersecting` repeats what `BOPAlgo_ArgumentAnalyzer` records, and that is wrong in two measured cases: a solid with a B-spline face closed on itself (a loft whose last profile is its first) reads `true` although it is sound, and a face folded back so that two parts of it coincide reads `false`. The API documentation and the loft recipe in the booleans cookbook now say so. Behaviour is unchanged.
+
+### A very large `timeout:` no longer gives up at once (#3648)
+
+A finite `timeout:` past about 9.2e9 s, `.greatestFiniteMagnitude` included, wrapped into the past, so `isSelfIntersecting(timeout:)`, `analyze(tolerance:selfIntersectionTimeout:)` and the bounded booleans answered `nil` at once. Such a bound is now no bound. Ordinary timeouts are unchanged.
+
+### `loft` documents the L-to-circle refusal and its workaround (#3681)
+
+`Shape.loft` and `pipeShellMultiSection` answer `nil` for some profiles with different numbers of edges, such as an L-shaped polygon with equal arms and a circle: a kernel limitation in `BRepFill_CompatibleWires`. Giving both profiles the same number of edges, here the circle as six arcs, builds it. Documentation only; behaviour is unchanged.
+
+### `pipeShellWithLaw` documents which spine parameter its law follows (#3682)
+
+The law's range is stretched over the whole spine: edge junctions sit at their arc length, and inside an edge the law runs linearly in the curve parameter. On a line, arc or helix that is arc length; on a B-spline edge it need not be. For a law in arc length, reparameterise the edge with `Shape.curvilinearParameter` first. Behaviour is unchanged.
+
+### `PipeShellBuilder.makeSolid()` refuses the solids `pipeShell` refuses (#3721)
+
+`PipeShellBuilder.makeSolid()` returned `true`, and `shape` a `Solid`, for a result that fails `BRepCheck_Analyzer` or encloses nothing (a profile edge-on to the spine). It now returns `false` for both and `shape` is then `nil`, as `Shape.pipeShell(solid: true)` returns `nil`. A sound solid, and the shell before `makeSolid()`, are unchanged.
+
+### `pipeShell` refuses a solid that encloses nothing (#3700)
+
+With `solid: true`, `Shape.pipeShell`, `pipeShellMultiSection` and `pipeShellWithLaw` returned a flat `Solid` with no volume for a profile edge-on to the spine. They now return `nil`. A thin solid is still built, and `solid: false` is unchanged.
+
+### `ThruSectionsBuilder` refuses a solid that encloses nothing (#3705)
+
+With `isSolid: true`, `build()` returned `true` and `shape` was a `Solid` of no volume for sections in one plane, the same wire twice, or sections that go out and come back. `build()` now returns `false` and `shape` is `nil`, as `Shape.loft` answers for the same sections. A thin solid is still built, and `isSolid: false` is unchanged.
+
+### `Shape.loft` refuses a solid that encloses nothing (#3627)
+
+With `solid: true`, `Shape.loft` returned a `Solid` of no volume, often one `isValid` accepted, for profiles in one plane, for the same profile twice, and for profiles that go out and come back over themselves. Both overloads now return `nil`. The line is volume over area at `Precision::Confusion()` (1e-7), so a thin solid is still built, and `solid: false` is unchanged. `ThruSectionsBuilder` is not covered.
+
+### Version numbers are `UPSTREAM.BREAKING.COMPATIBLE` from v4.1.0
+
+The first number of an OCCTSwift version now moves only when OCCTSwift moves to a new upstream OCCT release line. A release that holds a breaking change moves the second number, and every other release moves the third. Pin `.upToNextMinor(from: "4.1.0")`: `from: "4.1.0"` resolves across second numbers and so across breaks. Each second-number release lists its break set in `docs/SEMVER.md`. The rule is `okf/policies/version-numbering.md`.
+
+### An external knuckle thread, and any other faceted thread cut, no longer returns nil on a loaded machine (#3687)
+
+`threadedShaft` and `threadedHole` ran every boolean of their cut path under `Shape.defaultBooleanTimeout`, 120 s of wall-clock time. On a busy machine a cut that needs a few seconds of CPU can take longer than that, so the same input gave a solid in one run and `nil` in another. The faceted cutter, which is the last candidate, now runs with no time bound. The analytic and smooth candidates keep the bound and fall through to the next when it passes.
+
+### `pipeShell(solid: true)` returns nil instead of an invalid solid (#3680)
+
+`pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` now check a solid with `BRepCheck_Analyzer` and return `nil` when it fails. OCCT reports success for these: a spine with a corner under `.transformed` (use `.rightCorner` or `.roundCorner`), a profile wider than the bend it turns, and a spine that leaves the shell with free edges. A round corner between sections of different size can also need `withContact: true`. `solid: false` returns the shell as before.
+
+### `Shape.sweep(profile:along:)` returns the solid it documents (#3679)
+
+A closed planar profile now sweeps to a solid, with end caps on an open path. It used to sweep to an open shell, so `volume` was `nil`. An open or non-planar profile still sweeps to a shell.
+
+`sweep` now returns `nil` when the profile crosses itself, when the solid would be invalid (a sharp corner in the path can do that), and when it would be flat because the profile's plane holds the path's tangent. For a path with corners use `pipeShell` with `.rightCorner` or `.roundCorner`.
+
+### Shape.volume reads a solid bounded by a many-span BSpline curve correctly (#3628)
+
+A prism over a many-lobed BSpline outline read 5% to 183% off, and in one case negative (so `volume` was `nil`), because OCCT's default quadrature gives its extruded side 18 Gauss points and its caps at most 61 whatever the number of knot spans. A face whose boundary or swept curve asks for more is now also integrated with OCCT's Gauss-Kronrod rule, which is taken where the two disagree by more than 1e-5. It covers `volume`, `properties`, `centerOfMass` and `volumeInertia`, for extrusions, revolutions and wavy boundaries. Surface area still has the defect (#3671).
+
+### STEP export: `STEPWriterModes.metadata` controls the named values written for a label (#3652)
+
+Strings, integers and reals set on a label with `setNamedString`, `setNamedInteger` and `setNamedReal` are written to STEP as user defined attributes of the label's product, and `Document.loadSTEP` reads them back. This was already so, since OCCT has the mode on by default; it is now documented and tested, and `STEPWriterModes(metadata: false)` leaves them out.
+
+### `Exporter.writeSTEP(name:)` writes the name as given (#3650)
+
+The `PRODUCT` entity was written as `name 1`, so the name read back with a number appended. Its id and name are now exactly `name`, and `Document.loadSTEP` reads it back unchanged. For a compound, written as an assembly, the root takes the name exactly and the components are numbered after it (`name 1.1`). A name no longer carries over into a later export that gives none.
+
+### `datumFeature` stands its triangle on the feature (#3685)
+
+The datum triangle pointed its apex at the feature. **Behaviour change:** its base is now centred on `target`, its apex faces the letter frame, and the leader runs from the frame's edge to the apex, as ISO 5459 and ASME Y14.5 draw a datum feature. The direction is measured from the frame's centre, not its bottom-left corner, so the leader no longer crosses the letter, and it is left out where the triangle reaches the frame.
+
+### A through hole seen along its axis is annotated once (#3677)
+
+Its two rims project onto one another, and `addAutoDimensions` wrote the same diameter twice while `addAutoCentermarks` wrote the same mark twice. Circles whose centres and radii agree on the page, within `OCCTPrecision.confusion` (1e-7), are now annotated once. Holes of one radius at different centres each keep their annotations, and so do concentric circles of different radii, a counterbore's. A solid cylinder seen from the top now gets one mark and one diameter.
+
+### threadedShaft builds the same thread from a meshed blank, and boundingBoxOptimal can ignore a triangulation (#3633)
+
+`Shape.bounds` and `boundingBoxOptimal()` box a meshed face from its triangulation and grow by the mesh deflection. `threadedShaft` read the blank's extent from `bounds`, so meshing a cylinder first changed the thread it built (an M10 rod gained a 0.01 mm unthreaded shoulder and four faces). It now reads the geometry. `boundingBoxOptimal(useShapeTolerance:useTriangulation:)` takes OCCT's `useTriangulation` flag; pass `false` for a box that meshing does not change. `bounds` itself keeps OCCT's default and now says so.
+
 ### A thread cut reads each candidate's volume once, so `threadedHole` is faster (#3626)
 
 `threadedHole`, and `threadedShaft` where it takes the cut path, integrated the volume of the accepted candidate twice and reread the blank for every candidate. On three hole cases (M10x1.5, M10x1 and M30) process CPU time fell by about a third (for example 3.0 s to 2.0 s), with the same solid returned. The direct shaft build is unchanged: its time grows roughly with the square of the number of turns, which `threadedShaft`, `threadedRod` and `threadedHole` now document.

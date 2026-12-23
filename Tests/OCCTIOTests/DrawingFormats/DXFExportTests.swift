@@ -43,7 +43,7 @@ struct DXFExportTests {
         #expect(data.contains("SECTION"))
         #expect(data.contains("HEADER"))
         #expect(data.contains("ENTITIES"))
-        #expect(data.contains("LINE") || data.contains("LWPOLYLINE"))
+        #expect(data.contains("LINE") || data.contains("POLYLINE"))
         #expect(data.contains("EOF"))
         // Layer table present
         #expect(data.contains("VISIBLE"))
@@ -143,5 +143,54 @@ struct DXFExportTests {
         let actualCount = tableBody.components(separatedBy: "0\nLTYPE\n").count - 1
 
         #expect(declaredCount == actualCount)
+    }
+
+    private func written(_ writer: DXFWriter) throws -> String {
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("r12_3663_\(UUID()).dxf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try writer.write(to: url)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    @Test("A polyline is written with R12's POLYLINE, VERTEX and SEQEND (#3663)")
+    func polylineIsR12() throws {
+        let writer = DXFWriter()
+        writer.addPolyline(
+            [SIMD2(0, 0), SIMD2(1, 0), SIMD2(1, 2)], closed: true, layer: "HIDDEN")
+        let content = try written(writer)
+        #expect(!content.contains("LWPOLYLINE"))
+        let header = "0\nPOLYLINE\n8\nHIDDEN\n66\n1\n"
+        let flags = "10\n0.000000\n20\n0.000000\n30\n0.000000\n70\n1\n"
+        #expect(content.contains(header + flags))
+        #expect(content.components(separatedBy: "0\nVERTEX\n8\nHIDDEN\n").count == 4)
+        #expect(
+            content.contains("10\n1.000000\n20\n2.000000\n30\n0.000000\n0\nSEQEND\n8\nHIDDEN\n"))
+    }
+
+    @Test("Text outside ASCII is written as R12 codes (#3663)")
+    func textIsASCII() throws {
+        let writer = DXFWriter()
+        writer.addText("\u{2300}10 \u{00B1}0.1 90\u{00B0}", at: .zero)
+        writer.addText("\u{00D8} \u{00D7}2 \u{2316}", at: .zero)
+        writer.addText("50%\u{00B0}", at: .zero)
+        writer.addText("two\nlines", at: .zero)
+        writer.addLine(from: .zero, to: SIMD2(1, 1), layer: "M\u{00B0}")
+        writer.addLine(from: .zero, to: SIMD2(2, 2), layer: "a/b:c")
+        let content = try written(writer)
+        #expect(content.utf8.allSatisfy { $0 < 0x80 })
+        #expect(content.contains("1\n%%c10 %%p0.1 90%%d\n"))
+        #expect(content.contains("1\n\\U+00D8 \\U+00D72 \\U+2316\n"))
+        #expect(content.contains("1\n50%\\U+00B0\n"))
+        #expect(content.contains("1\ntwo lines\n"))
+        #expect(content.contains("0\nLINE\n8\nM_\n"))
+        #expect(content.contains("0\nLINE\n8\na_b_c\n"))
+    }
+
+    @Test("A character above U+FFFF makes write throw (#3663)")
+    func unwritableCharacter() throws {
+        let inText = DXFWriter()
+        inText.addText("part \u{1F600}", at: .zero)
+        #expect(throws: DXFError.self) { try written(inText) }
     }
 }

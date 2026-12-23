@@ -59,6 +59,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -113,8 +114,10 @@
 #include <BRepCheck_ListOfStatus.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
-#include <Bnd_Box.hxx>    // #943: the shared bounding-box helper below
-#include <BRepBndLib.hxx> // #943: same
+#include <Bnd_Box.hxx>      // #943: the shared bounding-box helper below
+#include <BRepBndLib.hxx>   // #943: same
+#include <BRepGProp.hxx>    // #3627: occtSolidEnclosesNothing
+#include <GProp_GProps.hxx> // #3627: same
 #include <BRepFeat_MakeCylindricalHole.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepTools_Quilt.hxx> // #1628: occtQuiltShells, hoisted here from two .mm files
@@ -963,14 +966,21 @@ class GProp_GProps;
 // #3625: OCCT's default rule gives a face one Gauss rule capped at 61 points, which cannot resolve
 // a BSpline surface of hundreds of knot spans (the thread surface of a threadedHole read up to 2.2%
 // off). A shape holding such a face is integrated face by face with that face split at its knot
-// spans; every other shape takes OCCT's own call unchanged. The reasoning and the measurements are
-// at the definition.
+// spans. #3628: the same holds for a face whose boundary pcurve, or whose swept basis curve, has
+// that many spans (a prism over a many-lobed outline read -183%), and those are also run through
+// OCCT's Gauss-Kronrod integral, which is taken where the two disagree. Every other shape takes
+// OCCT's own call unchanged. The reasoning and the measurements are at the definition.
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
 // Surface (area) properties. No `OnlyClosed` analogue exists or is needed: the area integral is
 // well defined over any set of faces. Only the mass test applies, and it fails for a shape with no
 // faces at all (a wire, edge or vertex), where the area centroid is the location sentinel again.
 bool occtSurfaceMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
+
+// BRepGProp::SurfaceProperties(shape, props), except that a face the default Gauss rule cannot
+// resolve (#3671) is split at its knots first. Every area the bridge reports goes through this; the
+// reasoning is at the definition.
+void occtSurfaceProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
 // Linear (length) properties. As above; fails for a shape with no edges, such as a lone vertex.
 bool occtLinearMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
@@ -2631,6 +2641,37 @@ inline TopoDS_Shape occtSubShapeAt(const TopoDS_Shape& shape, int32_t type, int3
 // it served OCCTShapeBoundingBox/OCCTShapeBoundingBoxOptimal; OCCTShapeGetBounds lives in
 // OCCTBridge_Properties.mm and could not reach a file-static, which is how the two implementations
 // drifted apart in the first place.
+
+// #3627: `BRepOffsetAPI_ThruSections` answers `IsDone` with a `TopoDS_Solid` for sections that
+// enclose nothing (all in one plane, or out and back over themselves), and `BRepCheck_Analyzer`
+// calls the flat one valid. Its own callers (the `thrusections` DRAW command) test `IsDone` only,
+// so nothing upstream answers this. The measure is the mean thickness, volume over area, against
+// `Precision::Confusion()`: measured, a flat loft gives at most 1e-8 volume at a 1e6 offset from
+// the origin with area 100, and two discs 1e-5 apart give 5e-4. Anything but a solid is not judged,
+// since the volume integral of an open shell is not a volume.
+inline bool occtSolidEnclosesNothing(const TopoDS_Shape& shape)
+{
+  if (shape.IsNull() || shape.ShapeType() != TopAbs_SOLID)
+    return false;
+  GProp_GProps volume, area;
+  BRepGProp::VolumeProperties(shape, volume);
+  BRepGProp::SurfaceProperties(shape, area);
+  return std::abs(volume.Mass()) <= area.Mass() * Precision::Confusion();
+}
+
+// #3648: the deadline a watchdog compares against is 64 bit nanoseconds on the steady clock, which
+// ends about 9.2e9 s out, so converting a larger `seconds` (or adding it to now) wrapped into the
+// past and the operation was over before it started. A bound past half of what the clock has left,
+// over a century, is no bound. NaN is too, though the callers build no watchdog for it.
+inline std::chrono::steady_clock::time_point occtDeadlineAfter(double seconds)
+{
+  using Clock                              = std::chrono::steady_clock;
+  const Clock::time_point             now  = Clock::now();
+  const std::chrono::duration<double> left = Clock::time_point::max() - now;
+  if (!(seconds < left.count() / 2))
+    return Clock::time_point::max();
+  return now + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(seconds));
+}
 
 /// Builds `forShape`'s axis-aligned bounding box and writes its six corners, returning false when
 /// there is no box to report.
@@ -4517,6 +4558,14 @@ inline bool occtPipeShellSetMode(BRepOffsetAPI_MakePipeShell& pipeShell,
 // the caller asked for: every other failure in this function already signals nullptr, and
 // this project has already made the equivalent call for BRepOffsetAPI_ThruSections::MakeSolid
 // (#905): fail visibly rather than silently demote the result.
+//
+// #3680: IsDone() and MakeSolid() are both true for solids BRepCheck_Analyzer rejects: a cornered
+// spine under BRepBuilderAPI_Transformed, which BRepOffsetAPI_MakePipeShell.hxx says "assumes
+// building a self-intersected shell", a section wider than the bend it turns, and a spline spine
+// that leaves the shell with free edges. OCCT's own caller (DRAW `buildsweep`,
+// BRepTest_SweepCommands.cxx) reports only those two flags and leaves validity to `checkshape`, so
+// this goes further than OCCT does, because the result is handed to the caller as a solid. A shell
+// makes no such claim and is returned unchecked.
 inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, bool solid)
 {
   pipeShell.SetIsBuildHistory(false); // avoid SEGV on closed spine+profile (OCCT bug)
@@ -4530,6 +4579,12 @@ inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, 
     if (!pipeShell.MakeSolid())
       return nullptr;
     result = pipeShell.Shape();
+    if (!BRepCheck_Analyzer(result).IsValid())
+      return nullptr;
+    // #3700: a profile whose plane holds the spine's tangent gives a flat solid that the analyzer
+    // passes.
+    if (occtSolidEnclosesNothing(result))
+      return nullptr;
   }
   return new OCCTShape(result);
 }

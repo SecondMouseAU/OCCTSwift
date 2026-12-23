@@ -1894,6 +1894,7 @@ bool OCCTShapeBoundingBox(OCCTShapeRef _Nonnull shape,
 /// @return false when the box is void (e.g. an empty shape), see ``OCCTShapeBoundingBox`` (#900).
 bool OCCTShapeBoundingBoxOptimal(OCCTShapeRef _Nonnull shape,
                                  bool useShapeTolerance,
+                                 bool useTriangulation,
                                  double* _Nonnull xmin,
                                  double* _Nonnull ymin,
                                  double* _Nonnull zmin,

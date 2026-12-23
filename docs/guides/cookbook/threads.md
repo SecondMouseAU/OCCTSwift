@@ -54,6 +54,9 @@ threaded.bounds?.max.x              // ~6.8, pole hull, misleading
 threaded.boundingBoxOptimal()?.max.x // ~6.0, the real crest radius (= nominal/2)
 ```
 
+Both boxes read a triangulation when the shape has one and grow by its deflection. After meshing,
+ask for `boundingBoxOptimal(useTriangulation: false)` to get the box of the geometry.
+
 ## Specs from a string
 
 `ThreadSpec.parse` reads the usual designations, metric `M…x…` and Unified `…-… UNC/UNF` (with the

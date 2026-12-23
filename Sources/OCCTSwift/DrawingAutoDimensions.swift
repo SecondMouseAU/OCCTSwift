@@ -23,11 +23,26 @@ extension Drawing {
     /// bounding box, plus a diameter dimension on every visible circle whose radius is at
     /// least `minRadius`.
     ///
+    /// The box is that of the geometry (``Shape/boundingBoxOptimal(useShapeTolerance:useTriangulation:)``
+    /// with `useTriangulation: false`), so meshing the shape first does not change the overall
+    /// dimensions. A shape that is only a triangulation is measured from the triangulation.
+    ///
+    /// ```swift
+    /// let cylinder = Shape.cylinder(radius: 5, height: 6)!
+    /// let top = Drawing.topView(of: cylinder)!
+    /// _ = cylinder.mesh(linearDeflection: 0.5)
+    /// let result = top.addAutoDimensions(from: cylinder, viewDirection: SIMD3(0, 0, 1))
+    /// print(result.added.map(\.value))  // overall extents 10 and 10, and the diameter
+    /// ```
+    ///
     /// A circle is dimensioned when its edges cover more than half a turn, the rule
     /// ``addAutoCentermarks(from:viewDirection:extent:minRadius:bounds:)`` uses: a circle split
     /// into several arcs counts as one and gets one diameter, and the arc at the end of a fillet
     /// or a round, or the semicircle at the end of a slot, gets no dimension, radius or
     /// diameter, and is not listed in `skipped`. Add those with `addRadialDimension`.
+    /// Circles that fall on one another in the view, the two rims of a through hole seen along its
+    /// axis, get one diameter: centres and radii within `OCCTPrecision.confusion` (1e-7) on the
+    /// page. Concentric circles of different radii each get their own.
     ///
     /// - Parameters:
     ///   - shape: Source 3D shape (the one this drawing was projected from).
@@ -60,7 +75,11 @@ extension Drawing {
         // --- 1. Overall extents from shape's 3D bounding box ---
         // A shape with no bounding box (#943) has no overall extents to dimension. Step 2 below
         // does not read the box, so it still runs: this skips the extents, not the whole call.
-        if let bb3 = shape.bounds {
+        //
+        // The box of the geometry, not `shape.bounds`, which follows the triangulation and reads a
+        // meshed part larger than it is (#3670). A part that is only a triangulation (an OBJ or
+        // glTF import) has no geometry to box, so it is boxed from that.
+        if let bb3 = shape.boundingBoxOptimal(useTriangulation: false) ?? shape.bounds {
             let corners3D: [SIMD3<Double>] = [
                 SIMD3(bb3.min.x, bb3.min.y, bb3.min.z),
                 SIMD3(bb3.max.x, bb3.min.y, bb3.min.z),
@@ -112,7 +131,7 @@ extension Drawing {
 
         // --- 2. Diameter dimensions on visible circular edges ---
         var diameterIndex = 0
-        forEachWholeCircle(of: shape) { edge in
+        forEachWholeCircle(of: shape, in: frame) { edge in
             guard
                 let vis = testCircleVisibility(
                     edge: edge,

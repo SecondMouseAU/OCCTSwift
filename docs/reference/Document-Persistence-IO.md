@@ -847,7 +847,8 @@ public func writeSTEP(to url: URL, modelType: StepModelType = .asIs, modes: STEP
 - **Parameters:**
   - `url`: output file URL.
   - `modelType`: STEP representation type (default `.asIs`).
-  - `modes`: `STEPWriterModes` controlling color, name, layer, dim/tol, material export.
+  - `modes`: `STEPWriterModes` controlling color, name, layer, dim/tol, material and metadata
+    (named value) export.
 - **Returns:** `true` on success.
 - **OCCT:** `STEPCAFControl_Writer`.
 
@@ -964,13 +965,14 @@ public struct STEPWriterModes: Sendable {
     public var layer: Bool      // default true
     public var dimTol: Bool     // default false
     public var material: Bool   // default true
+    public var metadata: Bool   // default true
 
     public init(color: Bool = true, name: Bool = true, layer: Bool = true,
-                dimTol: Bool = false, material: Bool = true)
+                dimTol: Bool = false, material: Bool = true, metadata: Bool = true)
 }
 ```
 
-- **OCCT:** `STEPCAFControl_Writer::SetColorMode`, `SetNameMode`, `SetLayerMode`, `SetDimTolMode`, `SetMatMode`.
+- **OCCT:** `STEPCAFControl_Writer::SetColorMode`, `SetNameMode`, `SetLayerMode`, `SetDimTolMode`, `SetMaterialMode`, `SetMetadataMode`.
 
 | Field | Default | Meaning |
 |-------|---------|---------|
@@ -978,11 +980,24 @@ public struct STEPWriterModes: Sendable {
 | `name` | `true` | Export name/label information (`SetNameMode`). |
 | `layer` | `true` | Export layer information (`SetLayerMode`). |
 | `dimTol` | `false` | Export dimension/tolerance (GD&T) data (`SetDimTolMode`). |
-| `material` | `true` | Export material data (`SetMatMode`). |
+| `material` | `true` | Export material data (`SetMaterialMode`). |
+| `metadata` | `true` | Export the named values set on labels (`SetMetadataMode`). |
 
 *(Per-field anchors below, for cross-reference; the table above has the actual meaning of each.)*
 
 #### `STEPWriterModes.layer`
+
+#### `STEPWriterModes.metadata`
+
+The strings, integers and reals set with `AssemblyNode.setNamedString(_:value:)`,
+`setNamedInteger(_:value:)` and `setNamedReal(_:value:)` (`TDataStd_NamedData`) are written as
+`PROPERTY_DEFINITION` "user defined attribute" entities on the label's product, one per name.
+`Document.loadSTEP(from:)` reads them back onto the same label. The mode is on by default, as in
+OCCT, so every `writeSTEP` of a document writes them; pass `false` to leave them out.
+
+Which labels are written (`STEPCAFControl_Writer::writeMetadata`, OCCT 8.0.2): the labels the
+writer translates, which are the top level shapes and, for an assembly, the parts its components
+refer to. Set a value on the part's label rather than on a component occurrence.
 
 ---
 

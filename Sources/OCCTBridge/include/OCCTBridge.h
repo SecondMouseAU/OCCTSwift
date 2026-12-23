@@ -123,8 +123,8 @@ typedef enum
 // Approx_CurvilinearParameter         → OCCTApproxCurvilinearParameter
 //
 // --- BOPAlgo ---
-// BOPAlgo_ArgumentAnalyzer            → OCCTBOPAlgoAnalyzeArguments
-// BOPAlgo_BuilderFace                 → OCCTBOPAlgoBuilderFace
+// BOPAlgo_ArgumentAnalyzer            → OCCTBOPAlgoAnalyzeArguments,
+// OCCTShapeSelfIntersectionFaults BOPAlgo_BuilderFace                 → OCCTBOPAlgoBuilderFace
 // BOPAlgo_BuilderSolid                → OCCTBOPAlgoBuilderSolid
 // BOPAlgo_CellsBuilder                → OCCTCellsBuilder* (the incremental builder;
 // OCCTBOPAlgoSplit

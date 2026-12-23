@@ -1393,15 +1393,17 @@ public var boundingBox: (min: SIMD3<Double>, max: SIMD3<Double>)?
 
 ---
 
-### `Shape.boundingBoxOptimal(useShapeTolerance:)`
+### `Shape.boundingBoxOptimal(useShapeTolerance:useTriangulation:)`
 
-Optimal (tight) axis-aligned bounding box using precise geometry evaluation.
+Optimal (tight) axis-aligned bounding box. A face that carries a triangulation is boxed from its
+mesh and enlarged by the mesh deflection, so pass `useTriangulation: false` for a box that meshing
+does not change.
 
 ```swift
-public func boundingBoxOptimal(useShapeTolerance: Bool = false) -> (min: SIMD3<Double>, max: SIMD3<Double>)?
+public func boundingBoxOptimal(useShapeTolerance: Bool = false, useTriangulation: Bool = true) -> (min: SIMD3<Double>, max: SIMD3<Double>)?
 ```
 
-- **Parameters:** `useShapeTolerance`, include shape tolerances in box inflation.
+- **Parameters:** `useShapeTolerance`, include shape tolerances in box inflation. `useTriangulation`, box a face from its triangulation when it has one (OCCT's default).
 - **Returns:** `(min, max)`, or `nil` for a void shape (`Bnd_Box::IsVoid()`), same distinction as `boundingBox` above; a point-vertex shape at the world origin legitimately returns `(min: .zero, max: .zero)` (#900).
 - **OCCT:** `OCCTShapeBoundingBoxOptimal` → `BRepBndLib::AddOptimal`.
 

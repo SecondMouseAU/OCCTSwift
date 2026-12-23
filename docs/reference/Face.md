@@ -458,7 +458,9 @@ public func area(tolerance: Double = 1e-6) -> Double
 
 - **Parameters:** `tolerance`, numerical integration tolerance (default 1e-6).
 - **Returns:** Area in squared model units; returns `-1.0` on error.
-- **OCCT:** `BRepGProp::SurfaceProperties` + `GProp_GProps::Mass`.
+- **OCCT:** `BRepGProp::SurfaceProperties` + `GProp_GProps::Mass`. A face with more knot spans
+  than the 61-point Gauss rule covers is integrated split at its knots (#3671; see
+  `Shape.surfaceArea`).
 - **Example:**
   ```swift
   let topFace = Shape.box(width: 10, height: 5, depth: 2)!
