@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A thread cut reads each candidate's volume once, so `threadedHole` is faster (#3626)
+
+`threadedHole`, and `threadedShaft` where it takes the cut path, integrated the volume of the accepted candidate twice and reread the blank for every candidate. On three hole cases (M10x1.5, M10x1 and M30) process CPU time fell by about a third (for example 3.0 s to 2.0 s), with the same solid returned. The direct shaft build is unchanged: its time grows roughly with the square of the number of turns, which `threadedShaft`, `threadedRod` and `threadedHole` now document.
+
 ### The thread cut path refuses a custom profile with more than one groove per pitch (#3669)
 
 `threadedHole`, and `threadedShaft` where it takes the cut path, cut a custom `ThreadProfile` with several teeth per pitch as one symmetric trapezoid of the summed flat widths, with no sign that the profile had been dropped. Both now return `nil` for it. The refusal is per side: an extra excursion from the root line refuses the hole, one from the crest line refuses the external cut. The direct rod build, which follows the profile segment by segment, is unaffected, as is every built-in form.
