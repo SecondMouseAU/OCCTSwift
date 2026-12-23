@@ -977,6 +977,11 @@ bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 // faces at all (a wire, edge or vertex), where the area centroid is the location sentinel again.
 bool occtSurfaceMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
+// BRepGProp::SurfaceProperties(shape, props), except that a face the default Gauss rule cannot
+// resolve (#3671) is split at its knots first. Every area the bridge reports goes through this; the
+// reasoning is at the definition.
+void occtSurfaceProperties(const TopoDS_Shape& shape, GProp_GProps& props);
+
 // Linear (length) properties. As above; fails for a shape with no edges, such as a lone vertex.
 bool occtLinearMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 

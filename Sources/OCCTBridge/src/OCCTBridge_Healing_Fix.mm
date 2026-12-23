@@ -634,7 +634,7 @@ OCCTShapeRef OCCTShapeRemoveSmallFaces(OCCTShapeRef shape, double minArea)
       TopoDS_Face face = TopoDS::Face(exp.Current());
 
       GProp_GProps props;
-      BRepGProp::SurfaceProperties(face, props);
+      occtSurfaceProperties(face, props);
       double area = props.Mass();
 
       if (area < minArea)
