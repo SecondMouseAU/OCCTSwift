@@ -18,7 +18,9 @@ which holds breaking changes, moves the second number. Drawing views follow OCCT
 orientations, so `frontView`, `sideView` and the isometric views draw a different picture, and
 `DrawingAnnotation` has a new case. Threads, fillets, chamfers, the PDF writer and `Shape.volume`
 have correctness fixes, some of which refuse a request they used to accept. `Shape.sweep` returns a
-solid for a closed profile, and the pipe-shell sweeps return `nil` for a solid OCCT built invalid. The kernel is the one
+solid for a closed profile, and the lofts and pipe-shell sweeps return `nil` for a solid OCCT built
+invalid or flat. `Shape.surfaceArea` is corrected the same way, and `DXFWriter` writes R12 that R12
+readers load. The kernel is the one
 4.0.1 pins. Read [the v4.1.0 break set](SEMVER.md#v410) before updating.
 
 ---

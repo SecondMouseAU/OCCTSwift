@@ -2236,6 +2236,9 @@ of the old type wraps it in a closure.
 | `PDFWriter.write(to:)` and `Exporter.writePDF` throw for a character the fonts cannot show (#3645) | a thrown `PDFError.writeFailed` where garbled text was written; the diameter sign and the GD&T symbols are drawn | restrict text to WinAnsi and those symbols |
 | `pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` check a solid result (#3680) | `nil` where OCCT reported success for an invalid solid: a cornered spine under `.transformed`, a profile wider than the bend, a spine that leaves free edges | use `.rightCorner` or `.roundCorner`, or `withContact: true` between sections of different size; `solid: false` is unchanged |
 | The thread cut path refuses a custom profile with more than one groove per pitch (#3669) | `nil` from `threadedHole`, and from `threadedShaft` on the cut path, where one summed trapezoid was cut | use the direct rod build, or one groove per pitch |
+| `Shape.loft`, `ThruSectionsBuilder.build()`, the three `pipeShell` sweeps and `PipeShellBuilder.makeSolid()` refuse a solid that encloses nothing (#3627, #3705, #3700, #3721) | `nil`, or `false` and a `nil` `shape` from the builders, where a flat `Solid` without volume came back: sections all in one plane, a stack that goes out and comes back, or a profile edge-on to the spine. A thin solid and a shell are still built | ask for a shell, or check the result |
+| `PipeShellBuilder.makeSolid()` checks the solid with `BRepCheck_Analyzer`, as the `pipeShell` sweeps do (#3721) | `false`, and a `nil` `shape`, where `true` and an invalid solid came back | check the `Bool` |
+| `DXFWriter.write(to:)` throws for a text with a character above U+FFFF (#3663) | a thrown `DXFError.writeFailed` where the character was written as UTF-8 | keep text within the Basic Multilingual Plane |
 
 **An answer changes because the old one was wrong.** These are fixes, named here because the value
 moves.
@@ -2246,18 +2249,25 @@ moves.
 | `threadedHole` cuts buttress and knuckle grooves to the profile's own outline (#3624) | flank angles and rounding of the form, where a symmetric trapezoid was cut |
 | The faceted thread cutter shares its chord sag (#3621) | faceted threads reach their nominal diameters |
 | `Shape.volume`, `properties`, `centerOfMass` and `volumeInertia` on a solid with a BSpline face of many knot spans (#3625) | a threaded hole's volume moves by up to 2.2%, and a thread solid takes longer to measure |
-| The same four on a solid bounded by a many-span BSpline curve, or with an extruded or revolved side over one (#3628) | a prism over a many-lobed outline read 5% to 183% off; it now reads correctly. Surface area still has the defect (#3671) |
+| The same four on a solid bounded by a many-span BSpline curve, or with an extruded or revolved side over one (#3628) | a prism over a many-lobed outline read 5% to 183% off; it now reads correctly |
 | `Exporter.writeSTEP(name:)` writes the name as given (#3650) | the `PRODUCT` is `name`, where it was `name 1`, and a name no longer carries into a later export that gives none |
 | `threadedShaft` reads a meshed blank's geometry (#3633) | the same thread whether or not the blank was meshed first |
 | `Wire.orderedEdgePoints(at:)` runs a reversed edge's points in traversal order (#3607) | the opposite order for reversed edges; a caller that reversed them itself stops |
 | A fault outside OCCT ends the process by its signal (#3584) | exit status 139, 138, 132, 136 or 140 in a shell where it was 1, and a handler the host installed first now runs |
 | `FilletBuilder.simulate` returns on a contour with no radius, and `build()` takes a radius set on part of a contour (#3590, #3604) | a result where there was a crash or `nil` |
 | The PDF millimetre matrix is 72 / 25.4 (#3646), and PDF text is written as WinAnsi bytes (#3645) | page content 0.0016% larger, and the diameter sign reads correctly |
+| `Shape.surfaceArea` on faces over many-span BSpline curves (#3671) | areas that read 6.7% to 88% low now read correctly; a threaded solid's area moves by less than 1e-5 and takes about 0.8 s to measure where it took 0.04 s |
+| `DXFWriter` writes R12 that R12 readers load (#3663) | `POLYLINE` with `VERTEX` and `SEQEND` where `LWPOLYLINE` was written, and an ASCII file: `%%d`, `%%p` and `%%c` for the degree, plus-minus and diameter signs, `\U+XXXX` for other characters; a consumer that searched the file for either changes its search |
+| Auto dimensions measure a meshed part from its geometry (#3670) | the overall dimensions of a shape that was meshed first change to its true size |
+| A faceted thread cut is not bounded by the 120 s boolean limit on its last candidate (#3687) | an external knuckle thread that came back `nil` on a loaded machine is returned |
+| A very large `timeout:` is no bound, where it gave up at once (#3648) | a result where `nil` came back for a limit past about 9.2e9 s |
+| `AssemblyNode.materialCount` and `materials` report the materials a document holds (#3649) | values where they reported none |
 
 **Additive.** `SketchProfile` and `Sketch.buildExactProfile(in:graph:)` (#3598), and
 `addFilledPolygon(_:layer:)` on `DXFWriter`, `PDFWriter`, `SVGWriter` and `DrawingWriter` (#3647),
 `boundingBoxOptimal(useShapeTolerance:useTriangulation:)` (#3633) and
-`STEPWriterModes.metadata` (#3652).
+`STEPWriterModes.metadata` (#3652), `Shape.selfIntersectionFaults(timeout:)` (#3658) and
+`AssemblyNode.setPhysicalMaterial(name:description:density:densityName:densityValueType:)` (#3649).
 
 ### Third number, `x.y.Z`
 
