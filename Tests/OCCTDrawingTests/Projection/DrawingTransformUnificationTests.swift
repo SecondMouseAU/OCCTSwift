@@ -28,10 +28,13 @@ private final class RecordingSink: DrawingPrimitiveSink {
         centre: SIMD2<Double>, radius: Double,
         startAngleDeg: Double, endAngleDeg: Double, layer: String
     ) {}
+    var texts: [String] = []
     func addText(
         _ text: String, at position: SIMD2<Double>,
         height: Double, rotationDeg: Double, layer: String
-    ) {}
+    ) {
+        texts.append(text)
+    }
 }
 
 /// #1183: the four `scale * p + translate` sites now share one implementation.
@@ -123,5 +126,25 @@ struct DrawingTransformUnificationTests {
         #expect(abs(gotMaxX - expectedMax.x) < 1e-6)
         #expect(abs(gotMinY - expectedMin.y) < 1e-6)
         #expect(abs(gotMaxY - expectedMax.y) < 1e-6)
+    }
+}
+
+/// #3637: a dimension collected at a scale states the size of the part, not its size on paper.
+@Suite("#3637 Collected dimension text ignores the view scale")
+struct ScaledDimensionTextTests {
+    @Test("linear, radial, diameter and ordinate text is unchanged by scale")
+    func textStatesThePartSize() throws {
+        let box = try #require(Shape.box(width: 10, height: 10, depth: 10))
+        for scale in [1.0, 2.0, 0.5] {
+            let drawing = try #require(Drawing.topView(of: box))
+            drawing.addLinearDimension(from: SIMD2(-5, -5), to: SIMD2(5, -5))
+            drawing.addRadialDimension(centre: SIMD2(0, 0), radius: 3)
+            drawing.addDiameterDimension(centre: SIMD2(0, 0), radius: 4)
+            drawing.addOrdinateDimensions(
+                origin: SIMD2(-5, -5), features: [(position: SIMD2(2, 4), label: nil)])
+            let sink = RecordingSink()
+            collectDrawing(drawing, translate: SIMD2(100, 200), scale: scale, into: sink)
+            #expect(sink.texts == ["10.00", "R3.00", "⌀8.00", "7.00", "9.00"], "scale \(scale)")
+        }
     }
 }
