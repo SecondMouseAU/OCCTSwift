@@ -4519,6 +4519,14 @@ inline bool occtPipeShellSetMode(BRepOffsetAPI_MakePipeShell& pipeShell,
 // the caller asked for: every other failure in this function already signals nullptr, and
 // this project has already made the equivalent call for BRepOffsetAPI_ThruSections::MakeSolid
 // (#905): fail visibly rather than silently demote the result.
+//
+// #3680: IsDone() and MakeSolid() are both true for solids BRepCheck_Analyzer rejects: a cornered
+// spine under BRepBuilderAPI_Transformed, which BRepOffsetAPI_MakePipeShell.hxx says "assumes
+// building a self-intersected shell", a section wider than the bend it turns, and a spline spine
+// that leaves the shell with free edges. OCCT's own caller (DRAW `buildsweep`,
+// BRepTest_SweepCommands.cxx) reports only those two flags and leaves validity to `checkshape`, so
+// this goes further than OCCT does, because the result is handed to the caller as a solid. A shell
+// makes no such claim and is returned unchecked.
 inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, bool solid)
 {
   pipeShell.SetIsBuildHistory(false); // avoid SEGV on closed spine+profile (OCCT bug)
@@ -4532,6 +4540,8 @@ inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, 
     if (!pipeShell.MakeSolid())
       return nullptr;
     result = pipeShell.Shape();
+    if (!BRepCheck_Analyzer(result).IsValid())
+      return nullptr;
   }
   return new OCCTShape(result);
 }
