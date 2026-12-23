@@ -1378,8 +1378,8 @@ struct SheetStandardLayoutTests {
     // #1572: the doc (here and in docs/reference/SheetMetal.md) promises "margin on each
     // outer edge and margin/2 between cells", but the code used to compute
     // `cellW = (innerW - margin) / 2` and step columns by `cellW + margin`, which produces a
-    // *full*-margin gap, not margin/2. `front` sits in column 0 for both projection angles, so
-    // its x-offset tracks the column-0 cell centre exactly (view geometry and the applied scale
+    // *full*-margin gap, not margin/2. The front and side views share a row, so whichever of the two
+    // lands further left is on the column-0 cell centre exactly (view geometry and the applied scale
     // are held fixed across the two calls below via a tiny `.custom` scale well under the
     // fit-to-cell scale, so only `margin` varies). The documented algorithm gives
     // `cellW(margin) = ((frameW - 2*margin) - margin/2) / 2`, which is linear in `margin`, so the
@@ -1413,9 +1413,18 @@ struct SheetStandardLayoutTests {
             frame.min.x + margin + expectedCellW(margin) / 2
         }
         let expectedDelta = expectedColumn0Centre(margin2) - expectedColumn0Centre(margin1)
-        let actualDelta = layout2.front.offset.x - layout1.front.offset.x
+        func column0(_ layout: StandardLayout) -> Double? {
+            guard let front = landedCentre(layout.front), let side = landedCentre(layout.side)
+            else { return nil }
+            return min(front.x, side.x)
+        }
+        guard let left1 = column0(layout1), let left2 = column0(layout2) else {
+            Issue.record("placed view has no bounds")
+            return
+        }
+        let actualDelta = left2 - left1
 
-        // Pre-fix (full-margin gap), the same fixture moves front's centre by only
+        // Pre-fix (full-margin gap), the same fixture moves the column-0 centre by only
         // 0.25 * (margin2 - margin1) = 10, not the documented 0.375 * 40 = 15; asserting equality
         // against `expectedDelta` (the margin/2-gap prediction) fails against that code and passes
         // against the fix.

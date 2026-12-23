@@ -205,10 +205,9 @@ internal func collectDrawing(
         drawing.hiddenEdges, layer: "HIDDEN",
         translate: translate, scale: scale,
         deflection: sink.deflection, into: sink)
-    collectProjectedEdges(
-        drawing.outlineEdges, layer: "OUTLINE",
-        translate: translate, scale: scale,
-        deflection: sink.deflection, into: sink)
+    // No `outlineEdges` pass: `visibleEdges` and `hiddenEdges` already hold the visible and
+    // hidden silhouettes, so staging that set too wrote each silhouette twice, and drew a
+    // hidden one continuous over its dashed copy. #3638.
     // Annotations/dimensions are comparatively low-volume and their dispatchers need to stay
     // format-agnostic (shared with `addDimension`'s single-value entry point), so they go
     // through the (now-cached) closure bundle.
@@ -223,7 +222,8 @@ internal func collectDrawing(
         let t =
             (translate == .zero && scale == 1.0)
             ? d : d.transformed(translate: translate, scale: scale)
-        emitDimension(t, into: ops)
+        // The text states the size of the part, so it is read from the untransformed `d`. #3637.
+        emitDimension(t, measuring: d, into: ops)
     }
 }
 
@@ -235,7 +235,7 @@ internal func collectDrawing(
 /// in a drawing, #800 review).
 ///
 /// Shared by every `collectDrawing` call for the
-/// visible/hidden/outline edge passes — previously three (PDF/SVG/DXF) independently
+/// visible/hidden edge passes: previously three (PDF/SVG/DXF) independently
 /// hand-written copies of the identical loop. #795.
 private func collectProjectedEdges(
     _ compound: Shape?, layer: String,
@@ -404,13 +404,26 @@ private func emitHatch(_ h: DrawingAnnotation.Hatch, into ops: DrawingPrimitiveO
 
 // MARK: - Dimension dispatch (with tolerance rendering)
 
-internal func emitDimension(_ d: DrawingDimension, into ops: DrawingPrimitiveOps) {
+/// Stage one dimension: its geometry comes from `d`, its measured text from `source`.
+///
+/// `collectDrawing` passes the placed (translated, scaled) dimension as `d` and the one as
+/// authored as `source`, so a view drawn at 2:1 still states the size of the part (#3637).
+/// `source` must be the same case as `d`, with the same features; `nil` means `d` itself.
+internal func emitDimension(
+    _ d: DrawingDimension,
+    measuring source: DrawingDimension? = nil,
+    into ops: DrawingPrimitiveOps
+) {
+    let source = source ?? d
     switch d {
-    case .linear(let lin): emitLinear(lin, into: ops)
-    case .radial(let rad): emitRadial(rad, into: ops)
-    case .diameter(let dia): emitDiameter(dia, into: ops)
+    case .linear(let lin): emitLinear(lin, measured: source.value, into: ops)
+    case .radial(let rad): emitRadial(rad, measured: source.value, into: ops)
+    case .diameter(let dia): emitDiameter(dia, measured: source.value, into: ops)
+    // An angle is the same at every uniform scale.
     case .angular(let ang): emitAngular(ang, into: ops)
-    case .ordinate(let ord): emitOrdinate(ord, into: ops)
+    case .ordinate(let ord):
+        guard case .ordinate(let measured) = source else { return }
+        emitOrdinate(ord, measured: measured, into: ops)
     }
 }
 
@@ -473,7 +486,9 @@ private func emitTolerancedText(
     }
 }
 
-private func emitLinear(_ d: DrawingDimension.Linear, into ops: DrawingPrimitiveOps) {
+private func emitLinear(
+    _ d: DrawingDimension.Linear, measured: Double, into ops: DrawingPrimitiveOps
+) {
     // Coincident endpoints have no direction to offset along; emit nothing rather than NaN lines.
     guard vectorLength(d.to - d.from) > 0 else { return }
     let dir = normalizedVector(d.to - d.from)
@@ -484,7 +499,7 @@ private func emitLinear(_ d: DrawingDimension.Linear, into ops: DrawingPrimitive
     ops.addLine(d.to, to2, "DIMENSION")
     ops.addLine(from2, to2, "DIMENSION")
     let mid = (from2 + to2) / 2
-    let base = d.label ?? String(cFormat: "%.2f", d.value)
+    let base = d.label ?? String(cFormat: "%.2f", measured)
     let rotDeg = atan2(dir.y, dir.x) * 180 / .pi
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
     emitTolerancedText(
@@ -492,7 +507,9 @@ private func emitLinear(_ d: DrawingDimension.Linear, into ops: DrawingPrimitive
         rotationDeg: rotDeg, stackOffset: perp * 2.0, into: ops)
 }
 
-private func emitRadial(_ d: DrawingDimension.Radial, into ops: DrawingPrimitiveOps) {
+private func emitRadial(
+    _ d: DrawingDimension.Radial, measured: Double, into ops: DrawingPrimitiveOps
+) {
     let endOnCircle = SIMD2(
         d.centre.x + d.radius * cos(d.leaderAngle),
         d.centre.y + d.radius * sin(d.leaderAngle))
@@ -501,9 +518,8 @@ private func emitRadial(_ d: DrawingDimension.Radial, into ops: DrawingPrimitive
         d.centre.y + (d.radius + 10) * sin(d.leaderAngle))
     ops.addCircle(d.centre, d.radius, "DIMENSION")
     ops.addLine(endOnCircle, leaderTip, "DIMENSION")
-    // .radial reports its raw radius (DrawingDimension.value does the same; #1185
-    // moved that formula off the now-shared `Circular` struct, which has no `.value`).
-    let base = d.label ?? String(cFormat: "R%.2f", d.radius)
+    // `measured` is `DrawingDimension.value`, which for .radial is the radius.
+    let base = d.label ?? String(cFormat: "R%.2f", measured)
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
     let perp = leftPerpendicular2D(of: SIMD2(cos(d.leaderAngle), sin(d.leaderAngle)))
     emitTolerancedText(
@@ -511,16 +527,17 @@ private func emitRadial(_ d: DrawingDimension.Radial, into ops: DrawingPrimitive
         stackOffset: perp * 2.0, into: ops)
 }
 
-private func emitDiameter(_ d: DrawingDimension.Diameter, into ops: DrawingPrimitiveOps) {
+private func emitDiameter(
+    _ d: DrawingDimension.Diameter, measured: Double, into ops: DrawingPrimitiveOps
+) {
     let cos = cos(d.leaderAngle)
     let sin = sin(d.leaderAngle)
     let pA = SIMD2(d.centre.x - d.radius * cos, d.centre.y - d.radius * sin)
     let pB = SIMD2(d.centre.x + d.radius * cos, d.centre.y + d.radius * sin)
     ops.addLine(pA, pB, "DIMENSION")
     let tip = SIMD2(pB.x + 5 * cos, pB.y + 5 * sin)
-    // .diameter reports 2 * radius (DrawingDimension.value does the same; #1185
-    // moved that formula off the now-shared `Circular` struct, which has no `.value`).
-    let base = d.label ?? String(cFormat: "⌀%.2f", 2 * d.radius)
+    // `measured` is `DrawingDimension.value`, which for .diameter is twice the radius.
+    let base = d.label ?? String(cFormat: "⌀%.2f", measured)
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
     let perp = leftPerpendicular2D(of: SIMD2(cos, sin))
     emitTolerancedText(
@@ -608,7 +625,10 @@ private func emitOrdinateAxisFeature(
         stackOffset: stackOffset, into: ops)
 }
 
-private func emitOrdinate(_ d: DrawingDimension.Ordinate, into ops: DrawingPrimitiveOps) {
+private func emitOrdinate(
+    _ d: DrawingDimension.Ordinate, measured: DrawingDimension.Ordinate,
+    into ops: DrawingPrimitiveOps
+) {
     let crossExtent = 3.0
     ops.addLine(
         SIMD2(d.origin.x - crossExtent, d.origin.y),
@@ -618,19 +638,21 @@ private func emitOrdinate(_ d: DrawingDimension.Ordinate, into ops: DrawingPrimi
         SIMD2(d.origin.x, d.origin.y + crossExtent), "DIMENSION")
 
     let tickLen = 2.0
-    for feature in d.features {
+    for (feature, source) in zip(d.features, measured.features) {
         let dx = feature.position.x - d.origin.x
         let dy = feature.position.y - d.origin.y
 
         if dx != 0 {
             emitOrdinateAxisFeature(
-                origin: d.origin, featurePosition: feature.position, offset: dx,
+                origin: d.origin, featurePosition: feature.position,
+                offset: source.position.x - measured.origin.x,
                 label: feature.label, tolerance: d.tolerance, tickLen: tickLen,
                 alongIsX: true, rotationDeg: 90, stackOffset: SIMD2(2.0, 0), into: ops)
         }
         if dy != 0 {
             emitOrdinateAxisFeature(
-                origin: d.origin, featurePosition: feature.position, offset: dy,
+                origin: d.origin, featurePosition: feature.position,
+                offset: source.position.y - measured.origin.y,
                 label: feature.label, tolerance: d.tolerance, tickLen: tickLen,
                 alongIsX: false, rotationDeg: 0, stackOffset: SIMD2(0, 2.0), into: ops)
         }

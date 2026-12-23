@@ -451,7 +451,8 @@ The front-view placed drawing.
 public let front: PlacedView
 ```
 
-Position within the 2×2 grid follows ISO 5456-2: lower-left cell for first-angle; lower-left cell for third-angle as well (both conventions place the front view at the primary position).
+Upper row for first angle, lower row for third angle. It is in the column the side view leaves
+free: see [`StandardLayout.side`](#standardlayoutside).
 
 ---
 
@@ -463,19 +464,22 @@ The top-view placed drawing.
 public let top: PlacedView
 ```
 
-First-angle: lower-left cell (below front). Third-angle: upper-left cell (above front).
+In the front view's column: below it for first angle, above it for third angle.
 
 ---
 
 ### `StandardLayout.side`
 
-The right-side-view placed drawing.
+The side-view placed drawing.
 
 ```swift
 public let side: PlacedView
 ```
 
-First-angle: upper-right cell (beside front). Third-angle: lower-right cell.
+In the front view's row, on the side ISO 5456-2:1996 gives the direction it is seen from: the view
+from the right goes to the left of the front view in first angle and to its right in third angle,
+and the view from the left the other way round. Which of the two `Drawing.sideView` is depends on
+which way `Drawing.frontView` looks, and the layout measures both.
 
 ---
 
@@ -487,7 +491,7 @@ The isometric-view placed drawing, or `nil` if `includeIso: false` was passed.
 public let iso: PlacedView?
 ```
 
-Always placed in the remaining corner: upper-right for third-angle; lower-right for first-angle.
+Placed in the fourth cell: the side view's column and the top view's row.
 
 ---
 
@@ -578,7 +582,9 @@ public func standardLayout(of shape: Shape,
 1. Generate `Drawing.frontView`, `topView`, `sideView` (and optionally `isometricView`) via the `Drawing` projection API.
 2. Compute the sheet's inner frame, subtract `margin` on each outer edge and `margin/2` between cells to get four equal cells.
 3. Choose a uniform `appliedScale = min(callerScale, fit-to-cell scale)` that prevents any view from overflowing its cell.
-4. Assign views to the 2×2 grid slots per the sheet's `projection` setting (`.first` or `.third`).
+4. Assign views to the 2×2 grid slots per the sheet's `projection` setting (`.first` or `.third`)
+   and the directions the front and side views are seen from. Front and side share a row, front and
+   top share a column.
 5. Compute each view's `offset` so the view's bounding-box centre aligns with its cell centre.
 
 - **Parameters:**
