@@ -46,12 +46,14 @@ OCCTDrawingRef _Nullable OCCTDrawingCreate(OCCTShapeRef       shape,
 /// @param shape The shape to project
 /// @param dirX, dirY, dirZ View direction vector
 /// @param deflection Deflection for triangulation (must be > 0)
+/// @param xAxis As OCCTDrawingCreate's
 /// @return Drawing reference, or NULL on failure. Caller must release with OCCTDrawingRelease.
 OCCTDrawingRef _Nullable OCCTDrawingCreatePoly(OCCTShapeRef shape,
                                                double       dirX,
                                                double       dirY,
                                                double       dirZ,
-                                               double       deflection);
+                                               double       deflection,
+                                               const double* _Nullable xAxis);
 
 /// Extract edges of a specific type from a drawing.
 /// @param drawing The drawing reference
