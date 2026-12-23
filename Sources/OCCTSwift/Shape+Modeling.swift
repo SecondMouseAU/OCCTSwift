@@ -446,11 +446,16 @@ extension Shape {
     ///     unusable (`.fixed(binormal:)` given a zero-length vector, or `.auxiliary(spine:)`
     ///     given a spine OCCT rejects) returns nil rather than quietly sweeping some other
     ///     mode, which is what the pre-#503 bridge did.
-    ///   - transition: How to handle transitions at spine corners
+    ///   - transition: How to handle transitions at spine corners. A spine with corners needs
+    ///     `.rightCorner` or `.roundCorner`: OCCT's default, `.transformed`, builds a
+    ///     self-intersecting shell there.
     ///   - withContact: If true, the profile is moved to touch the spine before sweeping
     ///   - withCorrection: If true, the profile is rotated to stay orthogonal to the spine
     ///   - solid: If true, create a solid; if false, create a shell
-    /// - Returns: Swept shape, or nil on failure
+    /// - Returns: Swept shape, or nil on failure. With `solid: true` it is also nil when the
+    ///   solid OCCT builds fails `BRepCheck_Analyzer`, as at a corner under `.transformed` or
+    ///   where the profile is wider than the bend. The same sweep with `solid: false` returns the
+    ///   shell, unchecked.
     public static func pipeShell(
         spine: Wire,
         profile: Wire,
@@ -471,6 +476,9 @@ extension Shape {
     ///
     /// The law function defines how the profile scales along the spine.
     /// A law value of 1.0 means no scaling; 2.0 means double size, etc.
+    ///
+    /// With `solid: true` the result is nil when the solid OCCT builds fails
+    /// `BRepCheck_Analyzer`.
     public static func pipeShellWithLaw(
         spine: Wire,
         profile: Wire,
@@ -516,7 +524,8 @@ extension Shape {
     ///   - withContact: If true, each profile is moved to touch the spine before sweeping.
     ///   - withCorrection: If true, each profile is rotated to stay orthogonal to the spine.
     ///   - solid: If true, create a solid; if false, a shell.
-    /// - Returns: Swept shape, or nil on failure.
+    /// - Returns: Swept shape, or nil on failure. With `solid: true` it is also nil when the
+    ///   solid fails `BRepCheck_Analyzer`.
     public static func pipeShellMultiSection(
         spine: Wire,
         profiles: [Wire],

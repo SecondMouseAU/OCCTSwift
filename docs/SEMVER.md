@@ -2201,6 +2201,12 @@ Two functions gain a defaulted parameter and compile unchanged at every call: `W
 `Wire.helixTapered` take `leftHanded:` (#3618). A caller that holds one of them as a function value
 of the old type wraps it in a closure.
 
+**The same call returns a different kind of shape.**
+
+| Change | What a consumer sees | Migration |
+|---|---|---|
+| `Shape.sweep(profile:along:)` sweeps a closed planar profile to a solid, as documented (#3679) | a solid with end caps where an open shell came back, and `nil` for a profile that crosses itself or a solid that would be invalid or flat | for the shell, take the solid's shell, or sweep with `pipeShell(solid: false)` |
+
 **The same call draws a different picture.**
 
 | Change | What a consumer sees | Migration |
@@ -2213,6 +2219,8 @@ of the old type wraps it in a closure.
 | `collectFromDrawing` writes each silhouette edge once (#3638) | nothing collected from a `Drawing` is on the `OUTLINE` layer | read `Drawing.outlineEdges` |
 | A dimension collected at a scale states the size of the part (#3637) | dimension text on a view collected at a scale other than 1 changes from the paper length to the part length | remove a `label` set to compensate |
 | Auto centre marks, centre lines and diameter dimensions need arcs covering more than half a turn (#3640, #3654) | none on fillets, rounds or slot ends, one for a rim split into arcs, and the `auto-dia-N` ids number only the ones kept | add a mark to an arc with `addCentermark` |
+| A through hole seen along its axis is annotated once (#3677) | one diameter and one centre mark where there were two on top of each other | none |
+| `datumFeature` stands its triangle's base on the feature (#3685) | the triangle is turned round, and the leader runs from the frame's edge to the apex | none |
 | PDF and SVG draw the geometry on `TEXT` and on layers outside the fixed list (#3644) | output gains geometry that was staged and not written | none |
 
 **A request that was accepted is now refused.** Each return type already allowed the refusal.
@@ -2226,6 +2234,8 @@ of the old type wraps it in a closure.
 | A multi-start `threadedHole` cuts its starts at the lead (#3622), an external faceted cut with a covered groove is refused (#3621) | `nil` where a thread with a start missing, or a skinned solid, was returned | fall back to a single start |
 | An arc too short to build is refused (#3606) | `nil` where a whole circle or ellipse came back for a sliver | none |
 | `PDFWriter.write(to:)` and `Exporter.writePDF` throw for a character the fonts cannot show (#3645) | a thrown `PDFError.writeFailed` where garbled text was written; the diameter sign and the GD&T symbols are drawn | restrict text to WinAnsi and those symbols |
+| `pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` check a solid result (#3680) | `nil` where OCCT reported success for an invalid solid: a cornered spine under `.transformed`, a profile wider than the bend, a spine that leaves free edges | use `.rightCorner` or `.roundCorner`, or `withContact: true` between sections of different size; `solid: false` is unchanged |
+| The thread cut path refuses a custom profile with more than one groove per pitch (#3669) | `nil` from `threadedHole`, and from `threadedShaft` on the cut path, where one summed trapezoid was cut | use the direct rod build, or one groove per pitch |
 
 **An answer changes because the old one was wrong.** These are fixes, named here because the value
 moves.
@@ -2236,13 +2246,18 @@ moves.
 | `threadedHole` cuts buttress and knuckle grooves to the profile's own outline (#3624) | flank angles and rounding of the form, where a symmetric trapezoid was cut |
 | The faceted thread cutter shares its chord sag (#3621) | faceted threads reach their nominal diameters |
 | `Shape.volume`, `properties`, `centerOfMass` and `volumeInertia` on a solid with a BSpline face of many knot spans (#3625) | a threaded hole's volume moves by up to 2.2%, and a thread solid takes longer to measure |
+| The same four on a solid bounded by a many-span BSpline curve, or with an extruded or revolved side over one (#3628) | a prism over a many-lobed outline read 5% to 183% off; it now reads correctly. Surface area still has the defect (#3671) |
+| `Exporter.writeSTEP(name:)` writes the name as given (#3650) | the `PRODUCT` is `name`, where it was `name 1`, and a name no longer carries into a later export that gives none |
+| `threadedShaft` reads a meshed blank's geometry (#3633) | the same thread whether or not the blank was meshed first |
 | `Wire.orderedEdgePoints(at:)` runs a reversed edge's points in traversal order (#3607) | the opposite order for reversed edges; a caller that reversed them itself stops |
 | A fault outside OCCT ends the process by its signal (#3584) | exit status 139, 138, 132, 136 or 140 in a shell where it was 1, and a handler the host installed first now runs |
 | `FilletBuilder.simulate` returns on a contour with no radius, and `build()` takes a radius set on part of a contour (#3590, #3604) | a result where there was a crash or `nil` |
 | The PDF millimetre matrix is 72 / 25.4 (#3646), and PDF text is written as WinAnsi bytes (#3645) | page content 0.0016% larger, and the diameter sign reads correctly |
 
 **Additive.** `SketchProfile` and `Sketch.buildExactProfile(in:graph:)` (#3598), and
-`addFilledPolygon(_:layer:)` on `DXFWriter`, `PDFWriter`, `SVGWriter` and `DrawingWriter` (#3647).
+`addFilledPolygon(_:layer:)` on `DXFWriter`, `PDFWriter`, `SVGWriter` and `DrawingWriter` (#3647),
+`boundingBoxOptimal(useShapeTolerance:useTriangulation:)` (#3633) and
+`STEPWriterModes.metadata` (#3652).
 
 ### Third number, `x.y.Z`
 
