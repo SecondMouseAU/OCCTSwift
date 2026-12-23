@@ -626,8 +626,10 @@ public func inertiaProperties() -> InertiaProperties?
   revolution basis curve, asks for more than 61 points has its mass compared with
   `BRepGProp_VinertGK`'s (Gauss-Kronrod, what DRAW's `vpropsgk` runs), and that integral is
   taken where the two differ by more than 1e-5: a prism over a many-lobed
-  BSpline outline read 5% to 183% off before (#3628). Surface area still uses the default
-  rule (#3671).
+  BSpline outline read 5% to 183% off before (#3628). `surfaceArea` and the area properties have
+  their own rule for the same faces (#3671): each is integrated with the `Eps` overload of
+  `BRepGProp_Sinert`, which splits it at its knots, after `BRepBuilderAPI_NurbsConvert` where it
+  is swept from a many-span curve. A prism over a many-lobed outline read up to 88% off before.
 - **Every field is an artefact outside the volume domain, not merely a zero** (#609): the centre of
   mass is the shape's location origin, the principal axes are the identity basis that `math_Jacobi`
   returns for a zero matrix, and both symmetry flags read `true` because all three moments are equal

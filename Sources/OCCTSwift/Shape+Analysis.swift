@@ -125,6 +125,10 @@ extension Shape {
     /// reach for (#885). This is the canonical explanation of that divergence; the other
     /// area-measure properties below point back here instead of restating it.
     ///
+    /// A face whose surface, boundary or swept basis curve has more knot spans than OCCT's
+    /// 61-point Gauss rule can cover is split at its knots before it is integrated; a prism over
+    /// a many-lobed BSpline outline read up to 88% off before (#3671).
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 20, depth: 30)!
     /// box.surfaceArea                        // 2200, one whole-shape integral

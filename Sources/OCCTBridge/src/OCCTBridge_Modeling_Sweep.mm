@@ -2746,7 +2746,7 @@ OCCTShapeRef OCCTShapeCreatePipeSweep(OCCTWireRef profile, OCCTWireRef path)
         return nullptr;
       GProp_GProps volume, area;
       BRepGProp::VolumeProperties(maker.Shape(), volume);
-      BRepGProp::SurfaceProperties(maker.Shape(), area);
+      occtSurfaceProperties(maker.Shape(), area);
       // Mean thickness below OCCT's own confusion tolerance.
       if (std::abs(volume.Mass()) <= Precision::Confusion() * area.Mass())
         return nullptr;
