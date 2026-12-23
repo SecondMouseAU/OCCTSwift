@@ -20,6 +20,16 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `RunoutStyle` is honoured: `.tapered(turns:)` fades the groove and `.filleted(radius:)` refuses what it cannot build (#3623)
+
+`.tapered(turns:)` ignored `turns` and filleted by half a pitch; `.filleted(radius:)` returned the plain thread when the kernel could not fillet it. A tapered runout now shallows the groove linearly to 2 per cent of its depth over the last `turns * lead` of the thread, ending at its far end, in `threadedShaft` and `threadedHole` alike. `.filleted` returns the kernel's answer, so a radius that cannot be built is `nil` and no longer the plain thread. A `.tapered` turn count that is not a positive finite number is `nil`.
+
+```swift
+let bolt = blank.threadedShaft(
+    axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, length: 20,
+    runout: .tapered(turns: 2))   // the last two turns fade out
+```
+
 ### `threadedHole(starts: n)` cuts n interleaved starts of lead `n * pitch` (#3622)
 
 An n-start `threadedHole` advanced every start by one pitch per turn, so its n helices overlapped into one wide groove, removed far more material than a single start, and took minutes. The lead is now `starts * pitch` and the starts sit `360 / starts` degrees apart, as `threadedShaft` already built them; the volume removed per mm of depth is that of a single-start thread of the same pitch. The boolean sometimes dropped one start of a multi-start cut and still reported success, so each start is now checked in the result: a thread with a start missing is rebuilt from the next cutter variant, and the call answers `nil` when none has every start.
