@@ -2874,6 +2874,13 @@ public final class Shape: @unchecked Sendable {
     ///   `BOPAlgo_BadType`, which says nothing about self-intersection and involves no timeout
     ///   at all.
     ///
+    /// - Important: Two shapes are answered wrongly, because this is what
+    ///   `BOPAlgo_ArgumentAnalyzer` itself records for them (#3675, `Scripts/repro/3675/`).
+    ///   A solid with a B-spline face closed on itself, such as a loft whose last profile is its
+    ///   first, reads `true` although it is sound: the closing seam is recorded as an
+    ///   intersection. A face folded back onto itself, so that two parts of it coincide, such as a
+    ///   loft through circles at z = 0, 10 and 5, reads `false`.
+    ///
     /// - Parameter timeout: Seconds before the check *asks* OCCT to give up (default 30), the
     ///   actual return can be much later if an un-polled phase is reached. `0`/negative = unbounded,
     ///   and so is a bound of a century or more, `.greatestFiniteMagnitude` included (#3648).
@@ -2886,7 +2893,7 @@ public final class Shape: @unchecked Sendable {
     ///   `nil` if the check could not complete within `timeout`, or could not answer the question
     ///   at all (**indeterminate**, treat as "unknown", not "clean").
     ///
-    /// Validate-at-the-source recipe for a loft result before using it in a boolean:
+    /// Validate-at-the-source recipe for an open loft result before using it in a boolean:
     /// ```swift
     /// guard let solid = Shape.loft(profiles: ps, ruled: false)?.orientedForward(),
     ///       solid.isSelfIntersecting() == false else { /* reject */ }

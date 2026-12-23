@@ -89,6 +89,7 @@ Tests/OCCTModelingTests/IntegrationDraftAnalysisTests.swift	Tests/OCCTModelingTe
 Tests/OCCTModelingTests/IntegrationThicknessAnalysisTests.swift	Tests/OCCTModelingTests/Offsets/IntegrationThicknessAnalysisTests.swift	Offsets	-	wall thickness of a shelled box
 Tests/OCCTModelingTests/Issue1020SplitEdgeRangeTests.swift	Tests/OCCTModelingTests/Splitting/SplitEdgeRangeTests.swift	Splitting	-	Edge.split bounded by the edge's own range
 Tests/OCCTModelingTests/Issue1054SelfIntersectFaultKindTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectFaultKindTests.swift	BOPAlgo	-	self-intersection check fault kinds
+Tests/OCCTModelingTests/Issue3675SelfIntersectClosedLoftTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectClosedLoftTests.swift	BOPAlgo	-	self-intersection answers for closed and folded lofts
 Tests/OCCTModelingTests/Issue1067BooleanOutcomeTests.swift	Tests/OCCTModelingTests/Booleans/BooleanOutcomeTests.swift	Booleans	-	boolean timeout versus failure outcome
 Tests/OCCTModelingTests/Issue1068SelfIntersectionDetailedTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectionDetailedTests.swift	BOPAlgo	-	detailed self-intersection API, timeouts and cost estimate
 Tests/OCCTModelingTests/Issue1089PocketFeatureIsOpenCompoundTests.swift	Tests/OCCTModelingTests/FeatureRecognition/PocketFeatureIsOpenCompoundTests.swift	FeatureRecognition	-	PocketFeature.isOpen on a compound
