@@ -155,6 +155,7 @@ Tests/OCCTModelingTests/LocOpeLinearFormTests.swift	Tests/OCCTModelingTests/LocO
 Tests/OCCTModelingTests/LocOpeSpliterTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterTests.swift	LocOpe	#2696	LocOpe_Spliter
 Tests/OCCTModelingTests/LocOpeSpliterV71Tests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterByWireTests.swift	LocOpe	#2696	LocOpe_Spliter splitByWireOnFace and auto split
 Tests/OCCTModelingTests/LocOpeSplitShapeTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSplitShapeTests.swift	LocOpe	#2696	LocOpe_SplitShape
+Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Lofts	-	loft refuses a solid that encloses nothing
 Tests/OCCTModelingTests/LoftPolarMethodCrashTests.swift	Tests/OCCTModelingTests/Lofts/LoftPolarMethodCrashTests.swift	Lofts	#2705	loft polar-method crash regression
 Tests/OCCTModelingTests/LoftTooFewSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftTooFewSectionsTests.swift	Lofts	-	loft refuses too few sections
 Tests/OCCTModelingTests/LoftVertexEndpointTests.swift	Tests/OCCTModelingTests/Lofts/LoftVertexEndpointTests.swift	Lofts	#2705	loft with vertex endpoints
@@ -217,4 +218,7 @@ Tests/OCCTModelingTests/Blends/FilletBuilderPartialRadiusTests.swift	Tests/OCCTM
 Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	FeatureReconstruction	-	buildJSON throws on a coordinate array shorter than it indexes (#3593)
 Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Sweeps	-	sweep(profile:along:) returns a solid for a closed planar profile (#3679)
 Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Sweeps	-	pipeShell refuses a solid that fails BRepCheck (#3680)
+Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Lofts	-	ThruSectionsBuilder refuses a solid that encloses nothing
+Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Sweeps	-	pipeShell refuses a solid that encloses nothing
+Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Sweeps	-	PipeShellBuilder.makeSolid refuses the solids pipeShell refuses
 Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Sweeps	-	which spine parameter a pipeShellWithLaw scale law follows (#3682)
