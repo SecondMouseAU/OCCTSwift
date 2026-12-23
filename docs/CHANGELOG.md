@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Shape.biTgteBlend` documents that it rounds past the edges named (#3674)
+
+The edges passed are where the rolling ball starts: `BiTgte_Blend` carries it on across the faces it meets, so one box edge with a negative radius rounds every edge, and one pocket edge with a positive radius rounds the whole pocket. The method now says so, and that the sign picks concave (positive) or convex (negative) edges. No behaviour change; use `filleted(edges:radius:)` to round only the named edges.
+
 ### Surface area of faces over many-span BSpline curves is measured correctly (#3671)
 
 `Shape.surfaceArea`, `surfaceInertia`, `surfaceInertiaProperties()`, `properties(density:)` and `Face.area` under-integrated a face whose surface, boundary or swept basis curve has more knot spans than OCCT's 61-point Gauss rule covers: a prism over a many-lobed BSpline outline read up to 88% low. Such a face is now split at its knots before it is integrated. The small-face checks that compare an area against a threshold use the same measurement.

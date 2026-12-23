@@ -3483,8 +3483,22 @@ extension Shape {
     /// The whole request is refused (`nil`) if any index names no edge, rather than blending the
     /// rest, a partial blend is not distinguishable from a complete one (#568).
     ///
-    /// The sign of `radius` is OCCT's choice of the side the ball rolls on. 0, NaN and the
-    /// infinities are refused (`nil`, #3613).
+    /// The sign of `radius` is OCCT's choice of the side the ball rolls on: a positive radius rounds
+    /// a concave edge and leaves a convex one as it is, a negative radius does the reverse. 0, NaN
+    /// and the infinities are refused (`nil`, #3613).
+    ///
+    /// - Important: `edgeIndices` says where the ball **starts**, not which edges get rounded.
+    ///   `BiTgte_Blend` carries the ball on across the faces it meets, so naming one edge of a box
+    ///   with a negative radius rounds all twelve, and one floor or wall edge of a square pocket with
+    ///   a positive radius rounds the whole pocket (#3674). Where only the named edges are wanted,
+    ///   use ``filleted(edges:radius:)``. OCCT limits the roll with stopping faces, which this method
+    ///   does not take. The result is a shell, and it may have free edges.
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let rolled = box.biTgteBlend(edgeIndices: [0], radius: -1)!
+    /// print(rolled.faces().count)  // 26: every edge and corner, not edge 0 alone
+    /// ```
     public func biTgteBlend(
         edgeIndices: [Int], radius: Double, tolerance: Double = 1e-3, nubs: Bool = false
     ) -> Shape? {
