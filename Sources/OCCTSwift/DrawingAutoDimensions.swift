@@ -47,6 +47,7 @@ extension Drawing {
                 added: [], skipped: ["view direction is zero or not finite"])
         }
         let viewZ = normalizedVector(viewDirection)
+        let frame = frame(for: viewZ)
         var added: [DrawingDimension] = []
         var skipped: [String] = []
 
@@ -64,7 +65,7 @@ extension Drawing {
                 SIMD3(bb3.min.x, bb3.max.y, bb3.max.z),
                 SIMD3(bb3.max.x, bb3.max.y, bb3.max.z),
             ]
-            let corners2D = corners3D.map { projectPointToPlane($0, viewDirection: viewZ) }
+            let corners2D = corners3D.map { projectPointToPlane($0, frame: frame) }
             if corners2D.isEmpty {
                 skipped.append("empty bounding box")
             } else {
@@ -108,7 +109,7 @@ extension Drawing {
         for edge in shape.edges() where edge.curveType == .circle {
             if let vis = testCircleVisibility(
                 edge: edge,
-                viewZ: viewZ,
+                frame: frame,
                 minRadius: minRadius,
                 bounds: bounds,
                 onSkip: { skipped.append($0) }

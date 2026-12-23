@@ -641,7 +641,7 @@ Creates a top (plan) view, looking down the −Z axis.
 public static func topView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`.
+Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`: model +X runs across the page and +Y up it.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**
@@ -653,13 +653,13 @@ Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`.
 
 ### `Drawing.frontView(of:)`
 
-Creates a front view, looking down the −Y axis.
+Creates a front view, looking from -Y: model +X runs across the page and +Z up it.
 
 ```swift
 public static func frontView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(0, 1, 0))`.
+The projection direction is `(0, -1, 0)`; pass that as `viewDirection` to the annotation helpers. It is not the same as `project(shape, direction: SIMD3(0, -1, 0))`, whose axes `gp_Ax2` picks from the direction alone.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**
@@ -671,13 +671,13 @@ Shorthand for `project(shape, direction: SIMD3(0, 1, 0))`.
 
 ### `Drawing.sideView(of:)`
 
-Creates a right side view, looking down the −X axis.
+Creates a right side view, looking from +X: model +Y runs across the page and +Z up it.
 
 ```swift
 public static func sideView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(1, 0, 0))`.
+The projection direction is `(1, 0, 0)`.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**

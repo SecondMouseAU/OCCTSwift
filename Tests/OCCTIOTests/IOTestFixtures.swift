@@ -161,7 +161,9 @@ final class ProgressRecorder: ImportProgress, @unchecked Sendable {
 
 func makeGolden795Drawing() throws -> Drawing {
     let box = try #require(Shape.box(width: 40, height: 25, depth: 15))
-    let drawing = try #require(Drawing.frontView(of: box))
+    // The projection the goldens were captured in. It was `frontView` then; #3641 gave that
+    // other axes, and these bytes pin the writers, not the standard views.
+    let drawing = try #require(Drawing.project(box, direction: SIMD3(0, 1, 0)))
 
     drawing.addCentreLine(from: SIMD2(-5, 12.5), to: SIMD2(45, 12.5))
     drawing.addCentermark(centre: SIMD2(20, 12.5), extent: 6)

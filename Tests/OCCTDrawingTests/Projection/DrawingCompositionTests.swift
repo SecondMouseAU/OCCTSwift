@@ -21,13 +21,12 @@ struct DrawingCompositionTests {
             #expect(b.min.x.isFinite && b.max.x.isFinite)
             #expect(b.max.x > b.min.x)
             // Finite and ordered held for any box, including one with x and y swapped. The
-            // centred 100 x 50 x 25 box seen down +Y projects to x in [-12.5, 12.5] and
-            // y in [-50, 50] in the projector's frame. Kernel values (HLRBRep_Algo on the same
-            // box and projector) from Scripts/repro/766-math-drawing-eigen-solvers/transcript.txt.
-            #expect(abs(b.min.x + 12.5) < 1e-6)
-            #expect(abs(b.max.x - 12.5) < 1e-6)
-            #expect(abs(b.min.y + 50) < 1e-6)
-            #expect(abs(b.max.y - 50) < 1e-6)
+            // box is 100 along X, 50 along Y and 25 along Z, and the front view shows X across
+            // the page and Z up it (#3641).
+            #expect(abs(b.min.x + 50) < 1e-6)
+            #expect(abs(b.max.x - 50) < 1e-6)
+            #expect(abs(b.min.y + 12.5) < 1e-6)
+            #expect(abs(b.max.y - 12.5) < 1e-6)
         }
     }
 

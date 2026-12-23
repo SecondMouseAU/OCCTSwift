@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Drawing.frontView` and `Drawing.sideView` put the model's Z axis up the page (#3641)
+
+Both drew model Z across the page, so the front view of a 40 x 30 x 20 box was 20 wide and 40 tall and no feature lined up with the top view, in `Sheet.standardLayout` included. **Behaviour change:** `frontView` now looks from -Y (it looked from +Y), with +X across the page and +Z up it; `sideView` still looks from +X, with +Y across and +Z up. The front view of that box is 40 by 20 and the side view 30 by 20. 2D coordinates a caller placed by hand on these two views (dimensions, labels, hatches) refer to the old axes and need converting. The annotation helpers that take a `viewDirection` use the drawing's own axes when the direction runs along its line of sight, either way. `topView`, `project`, `projectFast` and the isometric views are unchanged. `OCCTDrawingCreate` takes a view x axis as a new last argument.
+
 ### The 2D writers can fill a polygon: `addFilledPolygon(_:layer:)` (#3647)
 
 `DXFWriter`, `PDFWriter`, `SVGWriter` and the `DrawingWriter` protocol gain a solid fill, for arrowheads, datum triangles and the like. The polygon must be simple and may be concave.

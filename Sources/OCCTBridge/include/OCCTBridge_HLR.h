@@ -31,13 +31,16 @@ typedef enum
 /// @param dirX, dirY, dirZ View direction vector
 /// @param projectionType Orthographic or perspective projection
 /// @param focus Focus distance for perspective projection (must be > 0)
+/// @param xAxis The view's x axis as three doubles, perpendicular to the view direction, or NULL
+/// to let gp_Ax2 pick it from the direction
 /// @return Drawing reference, or NULL on failure. Caller must release with OCCTDrawingRelease.
 OCCTDrawingRef _Nullable OCCTDrawingCreate(OCCTShapeRef       shape,
                                            double             dirX,
                                            double             dirY,
                                            double             dirZ,
                                            OCCTProjectionType projectionType,
-                                           double             focus);
+                                           double             focus,
+                                           const double* _Nullable xAxis);
 
 /// Create an HLR drawing using polygonal (triangulation-based) algorithm.
 /// @param shape The shape to project
