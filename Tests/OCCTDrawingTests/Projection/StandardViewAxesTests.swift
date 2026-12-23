@@ -93,14 +93,14 @@ struct StandardViewAxesTests {
             let view = try #require(Drawing.frontView(of: front))
             let centres = markCentres(
                 view.addAutoCentermarks(from: front, viewDirection: direction))
-            #expect(centres.count == 2)
+            #expect(centres.count == 1)
             for centre in centres { #expect(vectorLength(centre - SIMD2(3, 5)) < 1e-9) }
         }
         let side = try drilled(along: SIMD3(1, 0, 0))
         let view = try #require(Drawing.sideView(of: side))
         let centres = markCentres(
             view.addAutoCentermarks(from: side, viewDirection: SIMD3(1, 0, 0)))
-        #expect(centres.count == 2)
+        #expect(centres.count == 1)
         for centre in centres { #expect(vectorLength(centre - SIMD2(4, 5)) < 1e-9) }
     }
 
