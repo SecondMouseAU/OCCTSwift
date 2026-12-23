@@ -783,7 +783,7 @@ Human-readable reasons for edges/features that were not dimensioned, e.g. a circ
 
 ### `Drawing.addAutoDimensions(from:viewDirection:minRadius:dimensionOffset:bounds:)`
 
-Heuristically adds overall width and height dimensions plus a diameter dimension on every visible circular edge.
+Heuristically adds overall width and height dimensions plus a diameter dimension on every visible hole and boss. A circle is dimensioned when its edges cover more than half a turn, the rule `addAutoCentermarks` uses: a circle split into several arcs gets one diameter, and a fillet or round arc, or the semicircle at the end of a slot, gets no dimension. Add a radius to those with `addRadialDimension`.
 
 ```swift
 @discardableResult
@@ -794,7 +794,7 @@ public func addAutoDimensions(from shape: Shape,
                                bounds: (min: SIMD2<Double>, max: SIMD2<Double>)? = nil) -> AutoDimensionResult
 ```
 
-Projects all eight corners of the shape's 3D bounding box into the view plane to derive overall X and Y extents, then places `addLinearDimension` calls for each non-zero extent. Then iterates circular edges: skips edge-on circles (`abs(dot(circleNormal, viewDirection)) < 0.1`), skips circles with radius below `minRadius`, and places `addDiameterDimension` for each remaining circle.
+Projects all eight corners of the shape's 3D bounding box into the view plane to derive overall X and Y extents, then places `addLinearDimension` calls for each non-zero extent. Then iterates the circles that cover more than half a turn: skips edge-on circles (`abs(dot(circleNormal, viewDirection)) < 0.1`), skips circles with radius below `minRadius`, and places one `addDiameterDimension` for each remaining circle. Partial circles are not listed in `skipped`.
 
 - **Parameters:**
   - `shape`: the 3D source shape.

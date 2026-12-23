@@ -4,7 +4,7 @@ import OCCTPlatform
 //
 // Given a `Drawing` already projected from `shape`, heuristically add the
 // dimensions a reader expects on any engineering view: overall width/height of
-// the in-view bounding box plus a diameter on every visible circular edge.
+// the in-view bounding box plus a diameter on every visible hole and boss.
 //
 // The goal isn't to replace a drafter's judgement, it's to get an agent-driven
 // drawing from "unannotated projection" to "readable" in one call. Callers that
@@ -20,8 +20,14 @@ extension Drawing {
     }
 
     /// Heuristic dimensions: overall X+Y extent of the shape's projected
-    /// bounding box, plus a diameter dimension on every visible circular edge
-    /// whose radius is at least `minRadius`.
+    /// bounding box, plus a diameter dimension on every visible circle whose radius is at
+    /// least `minRadius`.
+    ///
+    /// A circle is dimensioned when its edges cover more than half a turn, the rule
+    /// ``addAutoCentermarks(from:viewDirection:extent:minRadius:bounds:)`` uses: a circle split
+    /// into several arcs counts as one and gets one diameter, and the arc at the end of a fillet
+    /// or a round, or the semicircle at the end of a slot, gets no dimension, radius or
+    /// diameter, and is not listed in `skipped`. Add those with `addRadialDimension`.
     ///
     /// - Parameters:
     ///   - shape: Source 3D shape (the one this drawing was projected from).
@@ -106,22 +112,24 @@ extension Drawing {
 
         // --- 2. Diameter dimensions on visible circular edges ---
         var diameterIndex = 0
-        for edge in shape.edges() where edge.curveType == .circle {
-            if let vis = testCircleVisibility(
-                edge: edge,
-                frame: frame,
-                minRadius: minRadius,
-                bounds: bounds,
-                onSkip: { skipped.append($0) }
-            ) {
-                let dim = addDiameterDimension(
-                    centre: vis.centre2D,
-                    radius: vis.radius,
-                    leaderAngle: .pi / 4,
-                    id: "auto-dia-\(diameterIndex)")
-                added.append(dim)
-                diameterIndex += 1
-            }
+        forEachWholeCircle(of: shape) { edge in
+            guard
+                let vis = testCircleVisibility(
+                    edge: edge,
+                    frame: frame,
+                    minRadius: minRadius,
+                    bounds: bounds,
+                    onSkip: { skipped.append($0) }
+                )
+            else { return false }
+            let dim = addDiameterDimension(
+                centre: vis.centre2D,
+                radius: vis.radius,
+                leaderAngle: .pi / 4,
+                id: "auto-dia-\(diameterIndex)")
+            added.append(dim)
+            diameterIndex += 1
+            return true
         }
 
         return AutoDimensionResult(added: added, skipped: skipped)
