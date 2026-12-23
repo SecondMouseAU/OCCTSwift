@@ -3444,6 +3444,9 @@ extension Shape {
     ///
     /// The whole request is refused (`nil`) if any index names no edge, rather than blending the
     /// rest, a partial blend is not distinguishable from a complete one (#568).
+    ///
+    /// The sign of `radius` is OCCT's choice of the side the ball rolls on. 0, NaN and the
+    /// infinities are refused (`nil`, #3613).
     public func biTgteBlend(
         edgeIndices: [Int], radius: Double, tolerance: Double = 1e-3, nubs: Bool = false
     ) -> Shape? {

@@ -712,7 +712,8 @@ extension Shape {
     ///   - edge2: Second edge.
     ///   - d1: Distance on first edge.
     ///   - d2: Distance on second edge.
-    /// - Returns: Chamfer result with edges, or nil on failure.
+    /// - Returns: Chamfer result with edges, or nil on failure, and for a distance that is not
+    ///   finite and above 0 (#3613).
     public static func chamfer2dEdges(edge1: Shape, edge2: Shape, d1: Double, d2: Double)
         -> Chamfer2DEdgeResult?
     {

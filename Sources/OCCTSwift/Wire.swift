@@ -1095,7 +1095,8 @@ extension Wire {
     /// Some corners may not be fillettable if the radius is too large.
     ///
     /// - Parameter radius: Fillet radius for all corners
-    /// - Returns: Wire with filleted corners, or original wire if some failed
+    /// - Returns: Wire with filleted corners, or original wire if some failed. `nil` for a radius
+    ///   that is not finite and above 0 (#3613).
     ///
     /// ## Example
     ///
@@ -1144,7 +1145,8 @@ extension Wire {
     /// The wire must be planar. Each corner gets a symmetric chamfer.
     ///
     /// - Parameter distance: Chamfer distance for all corners
-    /// - Returns: Wire with chamfered corners, or original wire if some failed
+    /// - Returns: Wire with chamfered corners, or original wire if some failed. `nil` for a
+    ///   distance that is not finite and above 0 (#3613).
     ///
     /// ## Example
     ///
