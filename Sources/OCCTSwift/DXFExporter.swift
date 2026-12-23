@@ -167,7 +167,7 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
     /// Write the staged entities as a DXF R12 ASCII file.
     ///
     /// Throws `DXFError.writeFailed` for a text holding a character above U+FFFF, which R12's
-    /// four-digit `\U+XXXX` escape cannot express.
+    /// four-digit `\U+XXXX` escape cannot express, and when the file cannot be written.
     public func write(to url: URL) throws {
         try checkEncodable()
         var out = ""
