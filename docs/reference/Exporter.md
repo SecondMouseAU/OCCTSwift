@@ -143,7 +143,8 @@ public static func writeSTEP(
 ```
 
 STEP is the standard CAD interchange format and is importable by Fusion 360, SolidWorks, FreeCAD,
-and most CAM tools. When `name` is supplied it is embedded as the product name in the STEP file.
+and most CAM tools. When `name` is supplied it is written as the id and name of the `PRODUCT` entity, exactly as
+given (issue #3650). Without it OCCT writes its own translator name followed by a number.
 
 - **Parameters:** `shape`, shape to export; `url`, output URL (conventionally `.step` or `.stp`);
   `name`: optional product name.

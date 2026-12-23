@@ -67,7 +67,7 @@ struct Issue900BoundingBoxOutParamZeroingTests {
         var ymax = -999.0
         var zmax = -999.0
         let ok = OCCTShapeBoundingBoxOptimal(
-            voidShape.handle, false, &xmin, &ymin, &zmin, &xmax, &ymax, &zmax)
+            voidShape.handle, false, true, &xmin, &ymin, &zmin, &xmax, &ymax, &zmax)
 
         #expect(!ok)
         #expect(xmin == 0.0)
@@ -108,7 +108,7 @@ struct Issue900BoundingBoxOutParamZeroingTests {
         var ymax = -999.0
         var zmax = -999.0
         let ok = OCCTShapeBoundingBoxOptimal(
-            nullShape, false, &xmin, &ymin, &zmin, &xmax, &ymax, &zmax)
+            nullShape, false, true, &xmin, &ymin, &zmin, &xmax, &ymax, &zmax)
 
         #expect(!ok)
         #expect(xmin == 0.0)

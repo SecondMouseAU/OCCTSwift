@@ -8,7 +8,7 @@ import OCCTPlatform
 // risked regressions with no user-visible benefit (the original rationale for keeping it
 // separate, recorded below until #795). The dispatch lives here as free functions that
 // take a `DrawingPrimitiveOps` closure bundle; any writer implementing the five 2D
-// primitives (addLine, addPolyline, addCircle, addArc, addText) gets full annotation +
+// primitives (addLine, addPolyline, addCircle, addArc, addText) and addFilledPolygon gets full annotation +
 // dimension rendering for free.
 //
 // #795 found that DXFWriter's inline copy had drifted into being the SAME logic, not a
@@ -35,6 +35,7 @@ internal struct DrawingPrimitiveOps {
     let addCircle: (SIMD2<Double>, Double, String) -> Void
     let addArc: (SIMD2<Double>, Double, Double, Double, String) -> Void
     let addText: (String, SIMD2<Double>, Double, Double, String) -> Void
+    let addFilledPolygon: ([SIMD2<Double>], String) -> Void
 }
 
 /// Shared entity storage for the five 2D drawing primitives DXF, PDF and SVG all stage
@@ -135,6 +136,7 @@ internal protocol DrawingPrimitiveSink: AnyObject {
     func addText(
         _ text: String, at position: SIMD2<Double>,
         height: Double, rotationDeg: Double, layer: String)
+    func addFilledPolygon(_ points: [SIMD2<Double>], layer: String)
 }
 
 /// Public protocol for the common 2D drawing writer interface shared by
@@ -199,6 +201,9 @@ extension DrawingPrimitiveSink {
             },
             addText: { [weak self] txt, pos, h, rot, layer in
                 self?.addText(txt, at: pos, height: h, rotationDeg: rot, layer: layer)
+            },
+            addFilledPolygon: { [weak self] pts, layer in
+                self?.addFilledPolygon(pts, layer: layer)
             }
         )
         cachedPrimitiveOps = built
@@ -358,6 +363,8 @@ internal func emitAnnotation(_ a: DrawingAnnotation, into ops: DrawingPrimitiveO
             arc.centre, arc.radius,
             arc.startAngle * 180 / .pi, arc.endAngle * 180 / .pi,
             arc.layer)
+    case .filledPolygon(let fill):
+        ops.addFilledPolygon(fill.points, fill.layer)
     }
 }
 
@@ -429,7 +436,53 @@ private func emitHatch(_ h: DrawingAnnotation.Hatch, into ops: DrawingPrimitiveO
     }
 }
 
+// MARK: - Dimension arrowheads (#3662)
+
+/// Whether a dimension's two arrowheads go outside its extension lines.
+///
+/// The rule is `PrsDim_Dimension`'s for `Prs3d_DAO_Fit`, OCCT's default: outside when the span
+/// between the arrow tips is shorter than the label and two arrowheads. OCCT measures the label
+/// in its own font; the writers have no metrics, so this takes Helvetica's digit width, 0.556 of
+/// the text height, for every character.
+private func arrowsAreExternal(span: Double, label: String) -> Bool {
+    let labelWidth = 0.556 * dimensionTextHeight * Double(label.count)
+    return span < labelWidth + 2 * DimensionArrow.length
+}
+
+/// One filled arrowhead with its tip at `tip`, pointing along the unit vector `direction`.
+private func emitArrowhead(
+    tip: SIMD2<Double>, direction: SIMD2<Double>, into ops: DrawingPrimitiveOps
+) {
+    let (left, right) = arrowheadBasePoints(
+        apex: tip, direction: direction, backset: DimensionArrow.length,
+        halfWidth: DimensionArrow.halfWidth)
+    ops.addFilledPolygon([tip, left, right], "DIMENSION")
+}
+
+/// The straight dimension line from `a` to `b` with its two arrowheads.
+///
+/// Inside, the heads point outwards and the line runs between their bases; outside, they point
+/// inwards, the line joins the tips and each head gets a tail, as `PrsDim_Dimension` draws them.
+private func emitDimensionLine(
+    from a: SIMD2<Double>, to b: SIMD2<Double>, external: Bool, into ops: DrawingPrimitiveOps
+) {
+    let u = normalizedVector(b - a)
+    let head = u * DimensionArrow.length
+    if external {
+        let tail = u * (DimensionArrow.length + DimensionArrow.tail)
+        ops.addLine(a, b, "DIMENSION")
+        ops.addLine(a - head, a - tail, "DIMENSION")
+        ops.addLine(b + head, b + tail, "DIMENSION")
+    } else {
+        ops.addLine(a + head, b - head, "DIMENSION")
+    }
+    emitArrowhead(tip: a, direction: external ? u : -u, into: ops)
+    emitArrowhead(tip: b, direction: external ? -u : u, into: ops)
+}
+
 // MARK: - Dimension dispatch (with tolerance rendering)
+
+private let dimensionTextHeight = 3.5
 
 /// Stage one dimension: its geometry comes from `d`, its measured text from `source`.
 ///
@@ -524,13 +577,16 @@ private func emitLinear(
     let to2 = d.to + perp * d.offset
     ops.addLine(d.from, from2, "DIMENSION")
     ops.addLine(d.to, to2, "DIMENSION")
-    ops.addLine(from2, to2, "DIMENSION")
     let mid = (from2 + to2) / 2
     let base = d.label ?? String(cFormat: "%.2f", measured)
     let rotDeg = atan2(dir.y, dir.x) * 180 / .pi
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
+    emitDimensionLine(
+        from: from2, to: to2,
+        external: arrowsAreExternal(span: vectorLength(to2 - from2), label: parts.main),
+        into: ops)
     emitTolerancedText(
-        parts, at: mid + perp * 2, height: 3.5,
+        parts, at: mid + perp * 2, height: dimensionTextHeight,
         rotationDeg: rotDeg, stackOffset: perp * 2.0, into: ops)
 }
 
@@ -545,6 +601,12 @@ private func emitRadial(
         d.centre.y + (d.radius + 10) * sin(d.leaderAngle))
     ops.addCircle(d.centre, d.radius, "DIMENSION")
     ops.addLine(endOnCircle, leaderTip, "DIMENSION")
+    // One arrowhead, outside the circle on the leader, pointing at the centre.
+    if d.radius > 0 {
+        emitArrowhead(
+            tip: endOnCircle, direction: -SIMD2(cos(d.leaderAngle), sin(d.leaderAngle)),
+            into: ops)
+    }
     // `measured` is `DrawingDimension.value`, which for .radial is the radius.
     let base = d.label ?? String(cFormat: "R%.2f", measured)
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
@@ -561,11 +623,16 @@ private func emitDiameter(
     let sin = sin(d.leaderAngle)
     let pA = SIMD2(d.centre.x - d.radius * cos, d.centre.y - d.radius * sin)
     let pB = SIMD2(d.centre.x + d.radius * cos, d.centre.y + d.radius * sin)
-    ops.addLine(pA, pB, "DIMENSION")
-    let tip = SIMD2(pB.x + 5 * cos, pB.y + 5 * sin)
     // `measured` is `DrawingDimension.value`, which for .diameter is twice the radius.
     let base = d.label ?? String(cFormat: "⌀%.2f", measured)
     let parts = formatTolerance(base: base, tolerance: d.tolerance)
+    let external = arrowsAreExternal(span: 2 * d.radius, label: parts.main)
+    if d.radius > 0 {
+        emitDimensionLine(from: pA, to: pB, external: external, into: ops)
+    }
+    // Outside arrowheads push the label past the end of the tail.
+    let reach = external ? DimensionArrow.length + DimensionArrow.tail + 1 : 5
+    let tip = SIMD2(pB.x + reach * cos, pB.y + reach * sin)
     let perp = leftPerpendicular2D(of: SIMD2(cos, sin))
     emitTolerancedText(
         parts, at: tip, height: 3.5, rotationDeg: 0,
@@ -591,17 +658,49 @@ private func emitAngular(_ d: DrawingDimension.Angular, into ops: DrawingPrimiti
         end = temp + 2 * .pi
         sweep = 2 * .pi - sweep
     }
-    ops.addArc(d.vertex, d.arcRadius, start * 180 / .pi, end * 180 / .pi, "DIMENSION")
+    let base = d.label ?? String(cFormat: "%.1f°", d.value * 180 / .pi)
+    let parts = formatTolerance(base: base, tolerance: d.tolerance)
+    emitDimensionArc(
+        centre: d.vertex, radius: d.arcRadius, start: start, end: end,
+        external: arrowsAreExternal(span: 2 * d.arcRadius * sin(sweep / 2), label: parts.main),
+        into: ops)
     let midAngle = (start + end) / 2
     let textPos = SIMD2(
         d.vertex.x + (d.arcRadius + 3) * cos(midAngle),
         d.vertex.y + (d.arcRadius + 3) * sin(midAngle))
-    let base = d.label ?? String(cFormat: "%.1f°", d.value * 180 / .pi)
-    let parts = formatTolerance(base: base, tolerance: d.tolerance)
     let radial = SIMD2(cos(midAngle), sin(midAngle))
     emitTolerancedText(
         parts, at: textPos, height: 3.5, rotationDeg: 0,
         stackOffset: radial * 2.0, into: ops)
+}
+
+/// The dimension arc from `start` to `end` (radians, counter-clockwise) with its arrowheads,
+/// tangent to the arc at its ends and placed as `PrsDim_AngleDimension` places them.
+private func emitDimensionArc(
+    centre: SIMD2<Double>, radius: Double, start: Double, end: Double, external: Bool,
+    into ops: DrawingPrimitiveOps
+) {
+    func point(_ angle: Double) -> SIMD2<Double> {
+        centre + SIMD2(cos(angle), sin(angle)) * radius
+    }
+    // The counter-clockwise tangent.
+    func tangent(_ angle: Double) -> SIMD2<Double> { SIMD2(-sin(angle), cos(angle)) }
+    // Inside, the arc runs between the arrow bases, which sit on the end tangents.
+    let trim = external || radius <= 0 ? 0 : atan(DimensionArrow.length / radius)
+    ops.addArc(
+        centre, radius, (start + trim) * 180 / .pi, (end - trim) * 180 / .pi, "DIMENSION")
+    guard radius > 0 else { return }
+    let sense = external ? 1.0 : -1.0
+    let first = tangent(start) * sense
+    let second = -tangent(end) * sense
+    emitArrowhead(tip: point(start), direction: first, into: ops)
+    emitArrowhead(tip: point(end), direction: second, into: ops)
+    if external {
+        let base = DimensionArrow.length
+        let far = DimensionArrow.length + DimensionArrow.tail
+        ops.addLine(point(start) - first * base, point(start) - first * far, "DIMENSION")
+        ops.addLine(point(end) - second * base, point(end) - second * far, "DIMENSION")
+    }
 }
 
 /// The leader/tick/tolerance-text recipe `emitOrdinate` draws once per axis per feature: an

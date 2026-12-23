@@ -261,7 +261,7 @@ public func addAutoCentermarks(from shape: Shape,
                                 bounds: (min: SIMD2<Double>, max: SIMD2<Double>)? = nil) -> AutoCentermarkResult
 ```
 
-Only a circle whose edges cover more than half a turn is marked. A circle split into several arcs counts as one and gets one mark; the arc at the end of a fillet or a round, and the semicircle at the end of a slot, are neither marked nor listed in `skipped`.
+Only a circle whose edges cover more than half a turn is marked. A circle split into several arcs counts as one and gets one mark; the arc at the end of a fillet or a round, and the semicircle at the end of a slot, are neither marked nor listed in `skipped`. Circles that fall on one another in the view, the two rims of a through hole seen along its axis, get one mark: centres and radii within `OCCTPrecision.confusion` (1e-7) on the page. Concentric circles of different radii, a counterbore's, each get their own mark.
 
 A circle is considered edge-on (and is skipped) when `abs(dot(circleNormal, viewDirection)) < 0.1`. This complements `addAutoCentrelines`, which handles revolution axes.
 
@@ -672,7 +672,7 @@ Generates the outer rectangle, vertical cell dividers, the symbol glyph, toleran
 
 ### `DrawingAnnotation.datumFeature(label:at:pointingTo:)`
 
-Produces an ISO 1101 datum feature symbol, a letter in a square box with a filled-triangle pointer.
+Produces a datum feature symbol: a letter in a square frame, a leader and a filled datum triangle. The base of the triangle lies on the feature and its apex faces the frame, as ISO 5459 (figures 17, 20 and 26 of the 1981 edition) and ASME Y14.5 (figures 3-2 and 3-3 of the 2009 edition) draw it. OCCT has no presentation of this symbol to follow.
 
 ```swift
 public static func datumFeature(
@@ -682,12 +682,12 @@ public static func datumFeature(
 ) -> [DrawingAnnotation]
 ```
 
-Generates a 8×8 box with the label text centred, then a filled triangle (rendered as three lines) pointing from the box edge toward `target`, connected by a leader line.
+Generates an 8×8 frame with the label text, a filled triangle (one `.filledPolygon` on the `DIMENSION` layer) with its base centred on `target`, and a leader from the edge of the frame to the apex. The base is drawn square to the line from the frame's centre to `target`, so put the frame straight out from the feature for the base to lie along its outline or extension line. The leader is left out where the apex falls inside the frame.
 
 - **Parameters:**
   - `label`: single-letter datum identifier, e.g. `"A"`.
   - `position`: bottom-left corner of the datum box.
-  - `target`: the feature surface point the triangle points to.
+  - `target`: the point on the feature outline or its extension line that the triangle stands on.
 - **Returns:** Array of `DrawingAnnotation` values.
 - **Example:**
   ```swift
@@ -783,7 +783,7 @@ Human-readable reasons for edges/features that were not dimensioned, e.g. a circ
 
 ### `Drawing.addAutoDimensions(from:viewDirection:minRadius:dimensionOffset:bounds:)`
 
-Heuristically adds overall width and height dimensions plus a diameter dimension on every visible hole and boss. A circle is dimensioned when its edges cover more than half a turn, the rule `addAutoCentermarks` uses: a circle split into several arcs gets one diameter, and a fillet or round arc, or the semicircle at the end of a slot, gets no dimension. Add a radius to those with `addRadialDimension`.
+Heuristically adds overall width and height dimensions plus a diameter dimension on every visible hole and boss. A circle is dimensioned when its edges cover more than half a turn, the rule `addAutoCentermarks` uses: a circle split into several arcs gets one diameter, and a fillet or round arc, or the semicircle at the end of a slot, gets no dimension. Add a radius to those with `addRadialDimension`. Circles that fall on one another in the view, the two rims of a through hole seen along its axis, get one diameter: centres and radii within `OCCTPrecision.confusion` (1e-7) on the page. Concentric circles of different radii each get their own.
 
 ```swift
 @discardableResult

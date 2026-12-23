@@ -65,14 +65,17 @@ struct BiTgteBlendTests {
         try #require(corner.count == 1)
 
         // A ball of radius 3 rolling in that corner adds three blend surfaces (17 faces) and fills
-        // the corner, so the shell encloses a little more than the solid it was made from: the
-        // kernel's 24076.815 against 24000. A radius of 1.5 gives 24019.261 (measured), so the
-        // volume also says the radius reached the kernel. The result is a SHELL, the input a SOLID.
+        // the corner, so the shell encloses a little more than the solid it was made from:
+        // 24076.832 against 24000. A radius of 1.5 gives 24019.261 (measured), so the volume also
+        // says the radius reached the kernel. The result is a SHELL, the input a SOLID.
+        // One of the blend faces has a pcurve asking for 696 Gauss points, and OCCT's default rule,
+        // capped at 61, reads 24076.815: the Gauss-Kronrod and adaptive integrals and a fine
+        // triangulation all give 24076.832 (#3628).
         let blend = try #require(lShape.biTgteBlend(edgeIndices: [corner[0].index], radius: 3))
         #expect(blend.shapeType == .shell)
         #expect(blend.isValid)
         #expect(blend.subShapes(ofType: .face).count == 17)
         let volume = try #require(blend.volume)
-        #expect(abs(volume - 24076.815240690972) < 1e-4)
+        #expect(abs(volume - 24076.831998538) < 1e-4)
     }
 }
