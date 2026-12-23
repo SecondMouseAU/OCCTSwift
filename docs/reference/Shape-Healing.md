@@ -2578,7 +2578,9 @@ public func chamferedWithFullHistory(distance: Double, edges: [Int])
   replaces. A chamfered edge is deleted, with its chamfer face in `generated`; an edge or vertex the
   chamfer leaves alone is not.
 - **Note:** an index naming no edge of this shape fails the whole call rather than being skipped
-  (#568), matching `filletedWithFullHistory(radius:edges:)` (#520).
+  (#568), matching `filletedWithFullHistory(radius:edges:)` (#520). So does an edge OCCT makes no
+  chamfer contour of, one between tangent faces or on a free boundary (#3617): the other edges used
+  to be chamfered and that one left sharp.
 - **Example:**
   ```swift
   if let (chamfered, history) = part.chamferedWithFullHistory(distance: 1, edges: [4, 5]) { }

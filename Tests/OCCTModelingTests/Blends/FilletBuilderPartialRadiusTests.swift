@@ -78,16 +78,16 @@ struct FilletBuilderPartialRadiusTests {
         expectSame(single.build(), wanted, "one vertex of a single edge")
     }
 
-    // `faultyContourCount` is 1 once OCCT has been asked and declined, so 0 says it was not asked.
-    @Test("a radius of zero or less is refused without running, and the contour takes another")
+    // #3613 refuses these at the call, so no contour ever holds one.
+    @Test("a radius of zero or less is refused by the call, and the contour takes another")
     func nonPositiveRadius() throws {
         let (shape, rim, filleted) = try roundedBox()
         for radius in [0.0, -1.0] {
             let builder = try #require(FilletBuilder(shape: shape))
-            try #require(builder.addEdge(rim, radius: radius))
-            #expect(builder.build() == nil, "radius \(radius)")
-            #expect(builder.faultyContourCount == 0, "radius \(radius) reached OCCT")
-            try #require(builder.setRadius(1, contour: 1, edge: rim))
+            #expect(!builder.addEdge(rim, radius: radius), "radius \(radius)")
+            #expect(builder.contourCount == 0, "radius \(radius)")
+            try #require(builder.addEdge(rim, radius: 1))
+            #expect(!builder.setRadius(radius, contour: 1, edge: rim), "radius \(radius)")
             expectSame(builder.build(), filleted, "after radius \(radius)")
         }
     }
