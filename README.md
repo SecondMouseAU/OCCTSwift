@@ -9,7 +9,7 @@
 
 A comprehensive Swift wrapper for [OpenCASCADE Technology (OCCT)](https://www.opencascade.com/) 8.0.2, providing B-Rep solid modeling for macOS and iOS. **v4.0.2. SemVer-stable; see [SEMVER.md](docs/SEMVER.md#v400) before upgrading from v3.x.**
 
-**4,410 wrapped operations** | macOS 12+ / iOS 15+ (arm64), visionOS and tvOS untested | OCCT 8.0.2
+**4,414 wrapped operations** | macOS 12+ / iOS 15+ (arm64), visionOS and tvOS untested | OCCT 8.0.2
 ## Quick Start
 
 ### Installation

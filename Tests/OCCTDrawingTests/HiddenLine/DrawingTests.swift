@@ -131,4 +131,73 @@ struct DrawingTests {
             Drawing.sideView(of: box)?.visibleEdges, count: 4,
             min: SIMD2(-10.0000001, -15.0000001), max: SIMD2(10.0000001, 15.0000001), "side")
     }
+
+    // #3638: `.visible` and `.hidden` already hold the silhouettes, and the collection staged
+    // `.outline` as well. A cylinder half behind a plate has a silhouette of each kind.
+    @Test("collectFromDrawing writes each silhouette edge once, never on OUTLINE")
+    func silhouettesAreCollectedOnce() throws {
+        let cylinder = try #require(Shape.cylinder(radius: 2, height: 10))
+        let plate = try #require(
+            Shape.box(width: 8, height: 1, depth: 6)?.translated(by: SIMD3(0, 5, 0)))
+        let scene = try #require(Shape.compound([cylinder, plate]))
+
+        var layersSeen: Set<String> = []
+        for direction in [SIMD3<Double>(0, -1, 0), SIMD3<Double>(0, 1, 0)] {
+            let drawing = try #require(Drawing.project(scene, direction: direction))
+            let sink = LayeredPolylineSink()
+            collectDrawing(drawing, translate: .zero, scale: 1, into: sink)
+            #expect(!sink.polylines.contains { $0.layer == "OUTLINE" })
+
+            let silhouettes = try #require(drawing.outlineEdges)
+                .allEdgePolylines(deflection: sink.deflection)
+            #expect(!silhouettes.isEmpty)
+            for silhouette in silhouettes {
+                let first = try #require(silhouette.first)
+                let last = try #require(silhouette.last)
+                let ends = [SIMD2(first.x, first.y), SIMD2(last.x, last.y)]
+                let matches = sink.polylines.filter { $0.hasEnds(ends) }
+                #expect(matches.count == 1, "\(ends) staged \(matches.map(\.layer))")
+                layersSeen.formUnion(matches.map(\.layer))
+            }
+        }
+        #expect(layersSeen == ["VISIBLE", "HIDDEN"])
+    }
+}
+
+/// Records each staged line or polyline with its layer.
+private final class LayeredPolylineSink: DrawingPrimitiveSink {
+    struct Staged {
+        let points: [SIMD2<Double>]
+        let layer: String
+
+        func hasEnds(_ ends: [SIMD2<Double>]) -> Bool {
+            func same(_ a: SIMD2<Double>?, _ b: SIMD2<Double>) -> Bool {
+                guard let a else { return false }
+                return abs(a.x - b.x) < 1e-6 && abs(a.y - b.y) < 1e-6
+            }
+            return (same(points.first, ends[0]) && same(points.last, ends[1]))
+                || (same(points.first, ends[1]) && same(points.last, ends[0]))
+        }
+    }
+
+    var deflection: Double = 0.1
+    var cachedPrimitiveOps: DrawingPrimitiveOps?
+    var entityBuffer = DrawingEntityBuffer()
+    var polylines: [Staged] = []
+
+    func addLine(from a: SIMD2<Double>, to b: SIMD2<Double>, layer: String) {
+        polylines.append(Staged(points: [a, b], layer: layer))
+    }
+    func addPolyline(_ points: [SIMD2<Double>], closed: Bool, layer: String) {
+        polylines.append(Staged(points: points, layer: layer))
+    }
+    func addCircle(centre: SIMD2<Double>, radius: Double, layer: String) {}
+    func addArc(
+        centre: SIMD2<Double>, radius: Double,
+        startAngleDeg: Double, endAngleDeg: Double, layer: String
+    ) {}
+    func addText(
+        _ text: String, at position: SIMD2<Double>,
+        height: Double, rotationDeg: Double, layer: String
+    ) {}
 }

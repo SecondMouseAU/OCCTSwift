@@ -4,7 +4,7 @@ import OCCTPlatform
 //
 // OCCT ships no DXF reader or writer. This is a pure-Swift implementation of the
 // DXF R12 ASCII subset sufficient to round-trip 2D engineering drawings into
-// LibreCAD / QCAD / AutoCAD. It covers LINE, CIRCLE, ARC, LWPOLYLINE, TEXT, and
+// LibreCAD / QCAD / AutoCAD. It covers LINE, CIRCLE, ARC, LWPOLYLINE, SOLID, TEXT, and
 // the DIMENSION entity (as exploded LINE/TEXT geometry — most consumers can
 // read full DIMENSION entities but composing them correctly across implementations
 // is finicky, and the exploded form is universally readable).
@@ -293,6 +293,15 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
                 + pair(10, c.centre.x) + pair(20, c.centre.y) + pair(30, 0.0)
                 + pair(40, c.radius)
         }
+        // R12 has no HATCH, so a fill is SOLID triangles; a triangle repeats its third corner.
+        for f in entityBuffer.fills {
+            for t in DXFWriter.triangles(of: f.points) {
+                s += pair(0, "SOLID") + pair(8, f.layer)
+                for (i, p) in [t.0, t.1, t.2, t.2].enumerated() {
+                    s += pair(10 + i, p.x) + pair(20 + i, p.y) + pair(30 + i, 0.0)
+                }
+            }
+        }
         for a in entityBuffer.arcs {
             s +=
                 pair(0, "ARC") + pair(8, a.layer)
@@ -312,11 +321,67 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         return s
     }
 
+    /// Ear clipping of a simple polygon into counter-clockwise triangles.
+    ///
+    /// Repeated and collinear points are dropped on the way. An outline that crosses itself has
+    /// no further ear at some stage, and the rest of it is left out.
+    static func triangles(
+        of polygon: [SIMD2<Double>]
+    ) -> [(SIMD2<Double>, SIMD2<Double>, SIMD2<Double>)] {
+        func turn(_ a: SIMD2<Double>, _ b: SIMD2<Double>, _ c: SIMD2<Double>) -> Double {
+            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        }
+        var twiceArea = 0.0
+        for (i, p) in polygon.enumerated() {
+            let q = polygon[(i + 1) % polygon.count]
+            twiceArea += p.x * q.y - q.x * p.y
+        }
+        var rest = twiceArea < 0 ? polygon.reversed() : polygon
+        var result: [(SIMD2<Double>, SIMD2<Double>, SIMD2<Double>)] = []
+        var i = 0
+        var passed = 0
+        while rest.count >= 3, passed < rest.count {
+            let n = rest.count
+            let a = rest[(i + n - 1) % n]
+            let b = rest[i % n]
+            let c = rest[(i + 1) % n]
+            let t = turn(a, b, c)
+            let blocked = rest.contains { p in
+                p != a && p != b && p != c
+                    && turn(a, b, p) >= 0 && turn(b, c, p) >= 0 && turn(c, a, p) >= 0
+            }
+            if t == 0 || (t > 0 && !blocked) {
+                if t > 0 { result.append((a, b, c)) }
+                rest.remove(at: i % n)
+                passed = 0
+            } else {
+                i += 1
+                passed += 1
+            }
+            i %= max(rest.count, 1)
+        }
+        return result
+    }
+
     private func eof() -> String {
         pair(0, "EOF")
     }
 
     // MARK: - Introspection (used by tests)
+
+    /// Stage a solid filled polygon, written as one `SOLID` entity per triangle of it.
+    ///
+    /// The outline closes itself. It must be a simple polygon; it may be concave. Fewer than
+    /// three points stage nothing.
+    ///
+    /// ```swift
+    /// let writer = DXFWriter()
+    /// writer.addFilledPolygon(
+    ///     [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+    /// ```
+    public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE") {
+        entityBuffer.addFilledPolygon(points, layer: layer)
+    }
 
     public var entityCounts: (lines: Int, polylines: Int, circles: Int, arcs: Int, texts: Int) {
         entityBuffer.entityCounts

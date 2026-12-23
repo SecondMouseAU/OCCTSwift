@@ -162,7 +162,14 @@ so you never convert units yourself.
 
 Per-layer ISO 128-20 stroke weights: 0.5 mm (VISIBLE, OUTLINE, BORDER, TITLE), 0.25 mm
 (HIDDEN, CENTER, DIMENSION, TEXT), 0.18 mm (HATCH). HIDDEN and CENTER layers carry dashed / chain
-dash patterns automatically.
+dash patterns automatically. A layer of any other name (`SECTION`, or your own) is drawn too, at
+0.25 mm, solid, after the layers listed here.
+
+Text is shown in Helvetica with `/WinAnsiEncoding`, one byte to a character (ISO 32000-1 Annex D).
+The drafting characters WinAnsi lacks that this library writes are drawn by a Type 3 font defined
+in the file, with a `/ToUnicode` map so they extract as themselves: `⌀`, the `GDTSymbol.glyph`
+characters `⌒ ⌓ ⊥ ∥ ∠ ⌖ ⊙ ◎ ↗`, and `Ⓜ Ⓛ`. Any other character outside WinAnsi makes
+`write(to:)` throw `PDFError.writeFailed`, naming its code point, and no file is written.
 
 ```swift
 public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink
@@ -198,6 +205,30 @@ Tessellation deflection used when collecting edge polylines from a `Drawing`.
 ```swift
 public let deflection: Double
 ```
+
+---
+
+### `PDFWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Painted as a closed path with the fill operator `f`, in black. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = PDFWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
 
 ---
 
@@ -337,12 +368,16 @@ public func collectFromDrawing(_ drawing: Drawing,
                                 scale: Double = 1.0)
 ```
 
-Walks `drawing.visibleEdges`, `hiddenEdges`, and `outlineEdges` through `Shape.allEdgePolylines`
-and stages the resulting polylines on the matching layers. Then dispatches all
+Walks `drawing.visibleEdges` and `hiddenEdges` through `Shape.allEdgePolylines` and stages the
+resulting polylines on the `VISIBLE` and `HIDDEN` layers. Those two sets already include the
+silhouettes, so `outlineEdges` is not collected as well, and nothing is staged on `OUTLINE`.
+Then dispatches all
 `DrawingAnnotation` and `DrawingDimension` values.
 
 - **Parameters:** `drawing`, source drawing; `translate`, 2D offset applied to all coordinates;
-  `scale`: uniform scale applied before the translation.
+  `scale`: uniform scale applied before the translation. It scales geometry only: a dimension's
+  measured text (length, radius, diameter, ordinate offset) states the size of the part at every
+  scale, so a 10 mm span collected at 2:1 reads `10.00`.
 - **OCCT:** Pure-Swift (edge tessellation uses the bridge indirectly via `Shape.allEdgePolylines`).
 
 ---
@@ -483,7 +518,8 @@ arbitrary entities.
 
 Pure-Swift SVG 1.1 writer. Emits one `<g>` group per layer (VISIBLE, OUTLINE, BORDER, TITLE,
 HIDDEN, CENTER, DIMENSION, HATCH, TEXT) with per-layer `stroke-width` and `stroke-dasharray`
-attributes following ISO 128-20. Mathematical Y (up) is mapped to SVG screen Y (down) by a
+attributes following ISO 128-20. A layer of any other name gets its own group too, after those,
+at 0.25 mm, solid. Mathematical Y (up) is mapped to SVG screen Y (down) by a
 group-level `transform="translate(0,maxY) scale(1,-1)"`; each `<text>` carries its own
 counter-transform so glyphs read right-side up.
 
@@ -527,6 +563,30 @@ Tessellation deflection used when collecting edge polylines from a `Drawing`.
 ```swift
 public let deflection: Double
 ```
+
+---
+
+### `SVGWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Written as a `<polygon>` with a black fill and no stroke. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = SVGWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
 
 ---
 
@@ -790,8 +850,8 @@ projection returns `nil`.
 
 ## DXFWriter
 
-Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, LWPOLYLINE, and TEXT entity
-types. Dimensions are emitted as exploded LINE + TEXT geometry (universally readable across DXF
+Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, LWPOLYLINE, SOLID, and TEXT
+entity types. Dimensions are emitted as exploded LINE + TEXT geometry (universally readable across DXF
 consumers). Public so callers can compose DXF files from mixed sources or write unit tests
 against the staged entity counts.
 
@@ -822,6 +882,30 @@ Tessellation deflection used when collecting from a `Drawing`.
 ```swift
 public let deflection: Double
 ```
+
+---
+
+### `DXFWriter.addFilledPolygon(_:layer:)`
+
+Stage a solid filled polygon, such as an arrowhead or a datum triangle.
+
+```swift
+public func addFilledPolygon(_ points: [SIMD2<Double>], layer: String = "VISIBLE")
+```
+
+Written as one `SOLID` entity per triangle of the polygon, since R12 has no `HATCH`. The outline closes itself, so the first point is not repeated. It must be a
+simple polygon (no edge crossing another) and may be concave. Fewer than three points stage
+nothing, and filled polygons are not counted in `entityCounts`. Also a requirement of
+`DrawingWriter`, whose default for a conformer outside this package strokes the outline.
+
+- **Parameters:** `points`, the corners in mm, in either winding; `layer`, DXF-style layer name.
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let writer = DXFWriter()
+  writer.addFilledPolygon(
+      [SIMD2(10, 10), SIMD2(13, 9.2), SIMD2(13, 10.8)], layer: "DIMENSION")
+  ```
 
 ---
 
