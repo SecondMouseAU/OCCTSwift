@@ -26,7 +26,7 @@ struct AutoCentermarkArcTests {
         #expect(result.skipped == 0)
     }
 
-    @Test("A hole through a rounded plate is still marked, top and bottom")
+    @Test("A hole through a rounded plate is still marked, once")
     func filletedPlateWithHole() throws {
         let box = try #require(Shape.box(width: 40, height: 30, depth: 10))
         let plate = try #require(box.filleted(radius: 3))
@@ -34,7 +34,7 @@ struct AutoCentermarkArcTests {
         let holed = try #require(plate.subtracting(drill))
         let plan = try #require(Drawing.project(holed, direction: up))
         let marks = plan.addAutoCentermarks(from: holed, viewDirection: up)
-        #expect(marks.added.count == 2)
+        #expect(marks.added.count == 1)
         // The hole's axis is parallel to the view, so it is the one skipped axis, and no
         // fillet axis is drawn or skipped.
         let lines = plan.addAutoCentrelines(from: holed, viewDirection: up)
@@ -42,7 +42,7 @@ struct AutoCentermarkArcTests {
         #expect(lines.skipped.count == 1)
     }
 
-    @Test("A circle split into two halves is one hole with one mark per end")
+    @Test("A circle split into several arcs is one hole with one mark")
     func splitHole() throws {
         let block = try #require(Shape.box(width: 40, height: 30, depth: 10))
         let drill = try #require(Shape.cylinder(radius: 4, height: 40))
@@ -56,7 +56,7 @@ struct AutoCentermarkArcTests {
         let arcs = holed.edges().filter { $0.curveType == .circle }
         #expect(arcs.count == 6)
         let result = try annotate(holed)
-        #expect(result.marks == 2)
+        #expect(result.marks == 1)
         #expect(result.skipped == 1)
     }
 
@@ -83,7 +83,7 @@ struct AutoCentermarkArcTests {
         let flat = try #require(shaft.subtracting(cutter.translated(by: SIMD3(17, 0, 0))!))
         #expect(flat.faces().count > shaft.faces().count)
         let result = try annotate(flat)
-        #expect(result.marks == 2)
+        #expect(result.marks == 1)
         #expect(result.skipped == 1)
     }
 }

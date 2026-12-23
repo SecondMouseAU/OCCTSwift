@@ -516,17 +516,19 @@ public static func torus(
 
 ### `Shape.sweep(profile:along:)`
 
-Sweep a 2D profile wire along a path wire to create a solid.
+Sweep a profile wire along a path wire, giving a solid when the profile bounds a plane face.
 
 ```swift
 public static func sweep(profile: Wire, along path: Wire) -> Shape?
 ```
 
+A closed planar profile is made into a face before `BRepOffsetAPI_MakePipe` sweeps it, so the result is a solid (with end caps on an open path). An open or non-planar profile bounds no face and sweeps to a shell, which is what OCCT does with a wire: check `shapeType` if the profile may be either.
+
 The result is orientation-normalised so its faces always point outward (positive volume), regardless of how the profile's normal relates to the path tangent. You do not need to manually orient the section against the tangent.
 
-- **Parameters:** `profile`, closed cross-section wire placed at the path's start; `path`, spine wire.
-- **Returns:** Swept solid, or `nil` on failure.
-- **OCCT:** `BRepOffsetAPI_MakePipe`.
+- **Parameters:** `profile`, cross-section wire placed at the path's start; `path`, spine wire, G1 continuous (for corners use `pipeShell` with `.rightCorner` or `.roundCorner`).
+- **Returns:** The solid or shell, or `nil` when OCCT fails, when the profile crosses itself, or when the solid it would give is invalid (a sharp corner can do that) or flat (the profile's plane holds the path's tangent, so it sweeps no volume).
+- **OCCT:** `BRepBuilderAPI_MakeFace` (plane only), then `BRepOffsetAPI_MakePipe`.
 - **Example:**
   ```swift
   guard let section = Wire.circle(origin: SIMD3(16, 0, 0),
@@ -534,7 +536,7 @@ The result is orientation-normalised so its faces always point outward (positive
         let path = Wire.arc(center: .zero, radius: 16,
                             startAngle: 0, endAngle: .pi / 2),
         let elbow = Shape.sweep(profile: section, along: path) else { return }
-  // elbow.isValid == true
+  // elbow.shapeType == .solid, elbow.isValid == true
   ```
 
 ---

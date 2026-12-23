@@ -813,7 +813,7 @@ extension Document {
             handle, url.path,
             modelType.rawValue,
             modes.color, modes.name, modes.layer,
-            modes.dimTol, modes.material, nil)
+            modes.dimTol, modes.material, modes.metadata, nil)
     }
 
     /// Write the document to a STEP file with model type and mode control.
@@ -826,7 +826,7 @@ extension Document {
             handle, path,
             modelType.rawValue,
             modes.color, modes.name, modes.layer,
-            modes.dimTol, modes.material, nil)
+            modes.dimTol, modes.material, modes.metadata, nil)
     }
 }
 

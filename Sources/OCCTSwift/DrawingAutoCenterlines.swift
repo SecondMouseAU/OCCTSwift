@@ -92,6 +92,9 @@ extension Drawing {
     /// Only a circle whose edges cover more than half a turn is marked. A circle split into
     /// several arcs counts as one and gets one mark; the arc at the end of a fillet or a round
     /// is neither marked nor listed in `skipped`, and nor is the semicircle at the end of a slot.
+    /// Circles that fall on one another in the view, the two rims of a through hole seen along its
+    /// axis, get one mark: centres and radii within `OCCTPrecision.confusion` (1e-7) on the page.
+    /// Concentric circles of different radii, a counterbore's, each get their own mark.
     ///
     /// A circle is visible when its plane normal is roughly parallel to the view direction
     /// (the circle faces the viewer). A circle whose normal is roughly perpendicular to the
@@ -109,13 +112,14 @@ extension Drawing {
             return AutoCentermarkResult(added: [], skipped: [])
         }
         let viewZ = normalizedVector(viewDirection)
+        let frame = frame(for: viewZ)
         var added: [DrawingAnnotation] = []
         var skipped: [Edge] = []
-        forEachWholeCircle(of: shape) { edge in
+        forEachWholeCircle(of: shape, in: frame) { edge in
             guard
                 let vis = testCircleVisibility(
                     edge: edge,
-                    frame: frame(for: viewZ),
+                    frame: frame,
                     minRadius: minRadius,
                     bounds: bounds,
                     onSkip: { reason in
@@ -138,18 +142,33 @@ extension Drawing {
 
 // MARK: - How much of a turn (#3640)
 
-/// Offers `body` the circular edges of `shape` that lie on a circle covering more than half a
-/// turn, until it returns true for one of them: that circle's other arcs are then passed over.
+/// Offers `body` the circular edges of `shape` that lie on a circle covering more than half a turn.
+///
+/// Once `body` returns true for an edge, that circle's other arcs are passed over, and so is every
+/// other circle that falls on it on the page of `frame` with the same radius (#3677). Both
+/// comparisons are within `OCCTPrecision.confusion`.
 ///
 /// The automatic centre marks and diameter dimensions both walk circles through this, so that
 /// they agree on which arcs are holes and bosses and which are fillets (#3640, #3654).
-internal func forEachWholeCircle(of shape: Shape, _ body: (Edge) -> Bool) {
+internal func forEachWholeCircle(of shape: Shape, in frame: ViewFrame, _ body: (Edge) -> Bool) {
+    let tolerance = OCCTPrecision.confusion
+    var used: [(centre: SIMD2<Double>, radius: Double)] = []
     let circles = shape.edges().filter { $0.curveType == .circle }
     var taken: Set<Int> = []
     for (edge, circle) in zip(circles, wholeCircleIndices(of: circles)) {
         // nil: these arcs do not add up to a hole or a boss.
-        guard let circle, !taken.contains(circle) else { continue }
-        if body(edge) { taken.insert(circle) }
+        guard let circle, !taken.contains(circle), let props = edge.curve3D?.circleProperties
+        else { continue }
+        let centre = projectPointToPlane(props.center, frame: frame)
+        let coincides = used.contains {
+            vectorLength($0.centre - centre) <= tolerance
+                && abs($0.radius - props.radius) <= tolerance
+        }
+        if coincides { continue }
+        if body(edge) {
+            taken.insert(circle)
+            used.append((centre, props.radius))
+        }
     }
 }
 

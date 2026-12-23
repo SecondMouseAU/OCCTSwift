@@ -963,8 +963,10 @@ class GProp_GProps;
 // #3625: OCCT's default rule gives a face one Gauss rule capped at 61 points, which cannot resolve
 // a BSpline surface of hundreds of knot spans (the thread surface of a threadedHole read up to 2.2%
 // off). A shape holding such a face is integrated face by face with that face split at its knot
-// spans; every other shape takes OCCT's own call unchanged. The reasoning and the measurements are
-// at the definition.
+// spans. #3628: the same holds for a face whose boundary pcurve, or whose swept basis curve, has
+// that many spans (a prism over a many-lobed outline read -183%), and those are also run through
+// OCCT's Gauss-Kronrod integral, which is taken where the two disagree. Every other shape takes
+// OCCT's own call unchanged. The reasoning and the measurements are at the definition.
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
 // Surface (area) properties. No `OnlyClosed` analogue exists or is needed: the area integral is

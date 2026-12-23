@@ -20,6 +20,44 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Shape.sweep(profile:along:)` returns the solid it documents (#3679)
+
+A closed planar profile now sweeps to a solid, with end caps on an open path. It used to sweep to an open shell, so `volume` was `nil`. An open or non-planar profile still sweeps to a shell.
+
+`sweep` now returns `nil` when the profile crosses itself, when the solid would be invalid (a sharp corner in the path can do that), and when it would be flat because the profile's plane holds the path's tangent. For a path with corners use `pipeShell` with `.rightCorner` or `.roundCorner`.
+
+### Shape.volume reads a solid bounded by a many-span BSpline curve correctly (#3628)
+
+A prism over a many-lobed BSpline outline read 5% to 183% off, and in one case negative (so `volume` was `nil`), because OCCT's default quadrature gives its extruded side 18 Gauss points and its caps at most 61 whatever the number of knot spans. A face whose boundary or swept curve asks for more is now also integrated with OCCT's Gauss-Kronrod rule, which is taken where the two disagree by more than 1e-5. It covers `volume`, `properties`, `centerOfMass` and `volumeInertia`, for extrusions, revolutions and wavy boundaries. Surface area still has the defect (#3671).
+
+### STEP export: `STEPWriterModes.metadata` controls the named values written for a label (#3652)
+
+Strings, integers and reals set on a label with `setNamedString`, `setNamedInteger` and `setNamedReal` are written to STEP as user defined attributes of the label's product, and `Document.loadSTEP` reads them back. This was already so, since OCCT has the mode on by default; it is now documented and tested, and `STEPWriterModes(metadata: false)` leaves them out.
+
+### `Exporter.writeSTEP(name:)` writes the name as given (#3650)
+
+The `PRODUCT` entity was written as `name 1`, so the name read back with a number appended. Its id and name are now exactly `name`, and `Document.loadSTEP` reads it back unchanged. For a compound, written as an assembly, the root takes the name exactly and the components are numbered after it (`name 1.1`). A name no longer carries over into a later export that gives none.
+
+### `datumFeature` stands its triangle on the feature (#3685)
+
+The datum triangle pointed its apex at the feature. **Behaviour change:** its base is now centred on `target`, its apex faces the letter frame, and the leader runs from the frame's edge to the apex, as ISO 5459 and ASME Y14.5 draw a datum feature. The direction is measured from the frame's centre, not its bottom-left corner, so the leader no longer crosses the letter, and it is left out where the triangle reaches the frame.
+
+### A through hole seen along its axis is annotated once (#3677)
+
+Its two rims project onto one another, and `addAutoDimensions` wrote the same diameter twice while `addAutoCentermarks` wrote the same mark twice. Circles whose centres and radii agree on the page, within `OCCTPrecision.confusion` (1e-7), are now annotated once. Holes of one radius at different centres each keep their annotations, and so do concentric circles of different radii, a counterbore's. A solid cylinder seen from the top now gets one mark and one diameter.
+
+### threadedShaft builds the same thread from a meshed blank, and boundingBoxOptimal can ignore a triangulation (#3633)
+
+`Shape.bounds` and `boundingBoxOptimal()` box a meshed face from its triangulation and grow by the mesh deflection. `threadedShaft` read the blank's extent from `bounds`, so meshing a cylinder first changed the thread it built (an M10 rod gained a 0.01 mm unthreaded shoulder and four faces). It now reads the geometry. `boundingBoxOptimal(useShapeTolerance:useTriangulation:)` takes OCCT's `useTriangulation` flag; pass `false` for a box that meshing does not change. `bounds` itself keeps OCCT's default and now says so.
+
+### A thread cut reads each candidate's volume once, so `threadedHole` is faster (#3626)
+
+`threadedHole`, and `threadedShaft` where it takes the cut path, integrated the volume of the accepted candidate twice and reread the blank for every candidate. On three hole cases (M10x1.5, M10x1 and M30) process CPU time fell by about a third (for example 3.0 s to 2.0 s), with the same solid returned. The direct shaft build is unchanged: its time grows roughly with the square of the number of turns, which `threadedShaft`, `threadedRod` and `threadedHole` now document.
+
+### The thread cut path refuses a custom profile with more than one groove per pitch (#3669)
+
+`threadedHole`, and `threadedShaft` where it takes the cut path, cut a custom `ThreadProfile` with several teeth per pitch as one symmetric trapezoid of the summed flat widths, with no sign that the profile had been dropped. Both now return `nil` for it. The refusal is per side: an extra excursion from the root line refuses the hole, one from the crest line refuses the external cut. The direct rod build, which follows the profile segment by segment, is unaffected, as is every built-in form.
+
 ### Dimensions have filled arrowheads and the datum triangle is filled (#3662)
 
 `addDimension` and `collectFromDrawing` on `DXFWriter`, `PDFWriter` and `SVGWriter` drew no terminators. Linear, diameter and angular dimensions now have two filled arrowheads and radial dimensions one (ordinate dimensions none), with OCCT's `Prs3d_DimensionAspect` sizes: 6 long, 12 degrees either side, in paper units. A span shorter than the label and two heads gets them outside with 6 long tails, and a diameter label then moves out past the tail; otherwise the dimension line or arc stops at the arrow bases. **Behaviour change:** every dimensioned export changes, line endpoints and counts included, and `DrawingAnnotation.datumFeature` returns its triangle as one new `.filledPolygon` annotation in place of three `.centreline` segments, on the `DIMENSION` layer. `DrawingAnnotation` gains the `filledPolygon(FilledPolygon)` case, so an exhaustive `switch` over it needs a new arm.

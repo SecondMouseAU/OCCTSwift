@@ -783,6 +783,8 @@ public var bounds: (min: SIMD3<Double>, max: SIMD3<Double>)? { get }
 
 Uses OCCT's default `Bnd_Box`, which for B-spline and faceted surfaces is the **control-point hull** and can over-report the true extent. For a tight AABB use `boundingBoxOptimal()` (`Bnd_Box::AddOptimal`), or the ground-truth min/max of `mesh(...)` vertices.
 
+The box follows the shape's triangulation (`BRepBndLib::Add` with OCCT's default `useTriangulation`), so once a shape has been meshed it grows by about the mesh deflection, and `size` and `center` follow it. For a box that meshing does not change use `boundingBoxOptimal(useTriangulation: false)` (#3633).
+
 - **Returns:** Tuple of min and max AABB corners, or `nil` when there is no box. A shape that contributes no geometry to the box (`Bnd_Box::IsVoid()`, e.g. the empty result of a disjoint intersection) returns `nil`. A shape whose box genuinely measures zero, such as a point-vertex at the world origin, returns that all-zero box: the verdict comes from OCCT across the bridge as a `Bool`, never from comparing the returned coordinates against zero (#943).
 - **OCCT:** `BRepBndLib::Add` (via `OCCTShapeGetBounds`, which returns `false` for a void box).
 - **Note (#834, #943):** `bounds` and [`boundingBox`](Document-Transforms.md) compute the identical `Bnd_Box` through one shared bridge helper and answer `nil` on exactly the same inputs. They used to disagree: `boundingBox` returned `nil` for a void shape while `bounds` fabricated `(0,0,0)-(0,0,0)`.
