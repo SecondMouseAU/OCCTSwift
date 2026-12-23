@@ -218,3 +218,4 @@ Tests/OCCTModelingTests/Blends/FilletBuilderPartialRadiusTests.swift	Tests/OCCTM
 Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	FeatureReconstruction	-	buildJSON throws on a coordinate array shorter than it indexes (#3593)
 Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Sweeps	-	sweep(profile:along:) returns a solid for a closed planar profile (#3679)
 Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Sweeps	-	pipeShell refuses a solid that fails BRepCheck (#3680)
+Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Lofts	-	ThruSectionsBuilder refuses a solid that encloses nothing

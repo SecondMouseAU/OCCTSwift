@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `ThruSectionsBuilder` refuses a solid that encloses nothing (#3705)
+
+With `isSolid: true`, `build()` returned `true` and `shape` was a `Solid` of no volume for sections in one plane, the same wire twice, or sections that go out and come back. `build()` now returns `false` and `shape` is `nil`, as `Shape.loft` answers for the same sections. A thin solid is still built, and `isSolid: false` is unchanged.
+
 ### `Shape.loft` refuses a solid that encloses nothing (#3627)
 
 With `solid: true`, `Shape.loft` returned a `Solid` of no volume, often one `isValid` accepted, for profiles in one plane, for the same profile twice, and for profiles that go out and come back over themselves. Both overloads now return `nil`. The line is volume over area at `Precision::Confusion()` (1e-7), so a thin solid is still built, and `solid: false` is unchanged. `ThruSectionsBuilder` is not covered.

@@ -2571,8 +2571,11 @@ bool OCCTThruSectionsBuild(OCCTThruSectionsRef ref)
     // IsDone() alone is not enough: see the struct's own comment. GetStatus() reports what
     // Build() actually decided, including the two WrongUsage returns that leave IsDone() in
     // whatever state a PRIOR successful build left it.
-    ts->built =
-      ts->builder->IsDone() && ts->builder->GetStatus() == BRepFill_ThruSectionErrorStatus_Done;
+    // #3705: a solid that encloses nothing is refused here, as OCCTShapeCreateLoft refuses it,
+    // so build(), shape and generatedFace agree. A shell is not judged.
+    ts->built = ts->builder->IsDone()
+                && ts->builder->GetStatus() == BRepFill_ThruSectionErrorStatus_Done
+                && !occtSolidEnclosesNothing(ts->builder->Shape());
     return ts->built;
   }
   catch (...)
