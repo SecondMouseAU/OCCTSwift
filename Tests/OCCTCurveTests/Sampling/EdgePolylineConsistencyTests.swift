@@ -10,7 +10,7 @@ struct EdgePolylineConsistencyTests {
     func loftedShapeEdgePolylines() throws {
         // Two circles at different Z heights
         guard let circle1 = Wire.circle(radius: 10),
-            let circle2 = Wire.circle(radius: 5)
+            let circle2 = Wire.circle(origin: SIMD3(0, 0, 8), radius: 5)
         else {
             Issue.record("Failed to create circle wires")
             return
