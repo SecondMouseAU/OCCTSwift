@@ -701,12 +701,19 @@ public struct FeatureReconstructor: Sendable {
                 return
             }
         }
-        guard let indices = edgeIndices else {
+        guard var indices = edgeIndices else {
             recordSkip(
                 ctx: &ctx, id: c.id,
                 reason: .occtFailure("uniform chamfer failed"),
                 stage: .finishing)
             return
+        }
+        // `.all` and `.onFeature` collect edges by position or history, seams between tangent
+        // faces included, and the chamfer refuses a list naming one (#3617). A `.nearPoint`
+        // selection names its edge, so it is left to be refused.
+        if case .nearPoint = c.edgeSelector {
+        } else {
+            indices = chamferableEdges(of: target, among: indices, distance: c.distance)
         }
         if let r = target.chamferedWithFullHistory(distance: c.distance, edges: indices) {
             ctx.current = r.result
@@ -736,6 +743,18 @@ public struct FeatureReconstructor: Sendable {
     }
 
     // MARK: - Edge-selector helpers
+
+    /// The members of `indices` that OCCT makes a chamfer contour of, which `ChamferBuilder`
+    /// answers per edge.
+    private static func chamferableEdges(of shape: Shape, among indices: [Int], distance: Double)
+        -> [Int]
+    {
+        guard let builder = ChamferBuilder(shape: shape) else { return indices }
+        let edges = shape.edges()
+        return indices.filter {
+            !edges.indices.contains($0) || builder.addEdge(edges[$0], distance: distance)
+        }
+    }
 
     /// Edge indices in `shape` whose midpoint lies within `tolerance` of `point`.
     ///

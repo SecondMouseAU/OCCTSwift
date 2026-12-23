@@ -2627,7 +2627,8 @@ public static func chamfer2dEdges(edge1: Shape, edge2: Shape, d1: Double, d2: Do
 ```
 
 - **Parameters:** `edge1`/`edge2`, linear edges sharing a vertex. `d1`/`d2`, chamfer distances on each edge.
-- **Returns:** `Chamfer2DEdgeResult` with chamfer edge and trimmed originals, or `nil` on failure.
+- **Returns:** `Chamfer2DEdgeResult` with chamfer edge and trimmed originals, or `nil` on failure, including a
+  distance that is not finite and above 0 (#3613).
 - **OCCT:** `ChFi2d_ChamferAPI`
 - **Example:**
   ```swift

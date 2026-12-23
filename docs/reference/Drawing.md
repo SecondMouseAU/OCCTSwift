@@ -641,7 +641,7 @@ Creates a top (plan) view, looking down the −Z axis.
 public static func topView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`.
+Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`: model +X runs across the page and +Y up it.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**
@@ -653,13 +653,13 @@ Shorthand for `project(shape, direction: SIMD3(0, 0, 1))`.
 
 ### `Drawing.frontView(of:)`
 
-Creates a front view, looking down the −Y axis.
+Creates a front view, looking from -Y: model +X runs across the page and +Z up it.
 
 ```swift
 public static func frontView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(0, 1, 0))`.
+The projection direction is `(0, -1, 0)`; pass that as `viewDirection` to the annotation helpers. It is not the same as `project(shape, direction: SIMD3(0, -1, 0))`, whose axes `gp_Ax2` picks from the direction alone.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**
@@ -671,13 +671,13 @@ Shorthand for `project(shape, direction: SIMD3(0, 1, 0))`.
 
 ### `Drawing.sideView(of:)`
 
-Creates a right side view, looking down the −X axis.
+Creates a right side view, looking from +X: model +Y runs across the page and +Z up it.
 
 ```swift
 public static func sideView(of shape: Shape) -> Drawing?
 ```
 
-Shorthand for `project(shape, direction: SIMD3(1, 0, 0))`.
+The projection direction is `(1, 0, 0)`.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**
@@ -689,7 +689,7 @@ Shorthand for `project(shape, direction: SIMD3(1, 0, 0))`.
 
 ### `Drawing.isometricView(of:)`
 
-Creates an isometric view, looking from direction (1, 1, 1) / √3.
+Creates an isometric view showing the right, front and top of the model, with +Z up the page. It looks from (1, -1, 1) / √3, OCCT's `V3d_TypeOfOrientation_Zup_AxoRight`, with page x along (1, 1, 0) / √2: +X runs right and downwards at 30 degrees and +Y right and upwards. Annotation helpers that take a `viewDirection` use these axes when given `SIMD3(1, -1, 1)`.
 
 ```swift
 public static func isometricView(of shape: Shape) -> Drawing?
@@ -757,13 +757,13 @@ Shorthand for `projectFast(shape, direction: SIMD3(0, 0, 1), deflection: deflect
 
 ### `Drawing.fastIsometricView(of:deflection:)`
 
-Creates a fast polygon-based isometric view.
+Creates a fast polygon-based isometric view, with the same frame as `isometricView(of:)`.
 
 ```swift
 public static func fastIsometricView(of shape: Shape, deflection: Double = 0.01) -> Drawing?
 ```
 
-Shorthand for `projectFast(shape, direction: SIMD3(1,1,1)/√3, deflection: deflection)`.
+Polygon HLR from (1, -1, 1) / √3 with page x along (1, 1, 0) / √2.
 
 - **Returns:** `Drawing?`, `nil` on failure.
 - **Example:**

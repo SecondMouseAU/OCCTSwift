@@ -307,9 +307,7 @@ extension DrawingAnnotation {
             let (baseL, baseR) = arrowheadBasePoints(
                 apex: apex, direction: u, backset: triangleSize, halfWidth: triangleSize / 2)
             let baseMid = target - u * triangleSize
-            result.append(.centreline(.init(from: apex, to: baseL, style: .solid)))
-            result.append(.centreline(.init(from: apex, to: baseR, style: .solid)))
-            result.append(.centreline(.init(from: baseL, to: baseR, style: .solid)))
+            result.append(.filledPolygon(.init(points: [apex, baseL, baseR])))
             // Leader from box to triangle base
             let boxEdge = SIMD2(position.x + boxSize / 2, position.y + boxSize / 2)
             result.append(.centreline(.init(from: boxEdge, to: baseMid, style: .solid)))
