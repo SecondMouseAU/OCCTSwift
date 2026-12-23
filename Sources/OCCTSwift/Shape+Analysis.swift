@@ -59,8 +59,11 @@ extension Shape {
     ///
     /// A BSpline face of hundreds of knot spans, such as the helical surface a `threadedHole`
     /// leaves, is integrated span by span. OCCT's default quadrature would give such a face 61
-    /// points over its whole range and read a thread up to 2.2% off (#3625). The same rule feeds
-    /// ``properties(density:)``, ``volumeInertia`` and ``centerOfMass``.
+    /// points over its whole range and read a thread up to 2.2% off (#3625). A face that spans as
+    /// many knots along its boundary, or along the curve an extrusion or a surface of revolution is
+    /// swept from, is integrated with OCCT's Gauss-Kronrod rule; a prism over a many-lobed outline
+    /// read up to 183% off before (#3628). The same rule feeds ``properties(density:)``,
+    /// ``volumeInertia`` and ``centerOfMass``.
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 20, depth: 30)!
@@ -716,6 +719,65 @@ extension Shape {
         public let overlapCount: Int
         /// Whether the check completed successfully.
         public let isDone: Bool
+    }
+
+    /// One self-interference `BOPAlgo_ArgumentAnalyzer` recorded, as the sub-shapes it names.
+    public struct SelfIntersectionFault: Sendable, Hashable {
+        /// A sub-shape of the analysed shape.
+        public struct SubShape: Sendable, Hashable {
+            /// The topological type: usually a face, an edge or a vertex.
+            public let type: ShapeType
+            /// The 0-based index of the sub-shape among those of its type.
+            ///
+            /// ``Shape/subShape(type:index:)`` takes it, and for a face ``Shape/face(at:)`` does
+            /// too. It is valid only on the analysed shape.
+            public let index: Int
+        }
+
+        /// The two sub-shapes that interfere, or one sub-shape interfering with itself.
+        public let subShapes: [SubShape]
+    }
+
+    /// The sub-shapes behind a ``isSelfIntersecting(timeout:)`` answer of `true`.
+    ///
+    /// Runs the same `BOPAlgo_ArgumentAnalyzer` analysis with `StopOnFirstFaulty` off and returns
+    /// every `BOPAlgo_SelfIntersect` result it records. It costs what that check costs, and
+    /// `timeout` is cooperative in the same way.
+    ///
+    /// The faults are the analyzer's own, including the ones #3675 describes: a B-spline face
+    /// closed on itself is named although it is sound, and a face folded onto itself is not named.
+    ///
+    /// ```swift
+    /// let a = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let b = a.translated(by: SIMD3(5, 5, 5))!
+    /// let both = Shape.compound([a, b])!
+    /// if let faults = both.selfIntersectionFaults() {
+    ///     for fault in faults {
+    ///         for sub in fault.subShapes {
+    ///             let shape = both.subShape(type: sub.type, index: sub.index)!
+    ///             print(sub.type, sub.index, shape.bounds)
+    ///         }
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// - Parameter timeout: Seconds before the check asks OCCT to give up (default 30).
+    ///   `0` or negative = unbounded.
+    /// - Returns: The faults, empty when the shape is clean, or `nil` when the answer is
+    ///   indeterminate, in the cases where ``isSelfIntersecting(timeout:)`` is `nil`.
+    public func selfIntersectionFaults(timeout: Double = 30) -> [SelfIntersectionFault]? {
+        var buffer: UnsafeMutablePointer<OCCTSelfIntersectionFault>?
+        var count: Int32 = 0
+        guard OCCTShapeSelfIntersectionFaults(handle, timeout, &buffer, &count) else { return nil }
+        defer { OCCTSelfIntersectionFaultsRelease(buffer) }
+        return UnsafeBufferPointer(start: buffer, count: Int(count)).map { raw in
+            let named = [(raw.type1, raw.index1), (raw.type2, raw.index2)].filter { $0.1 >= 0 }
+            return SelfIntersectionFault(
+                subShapes: named.map {
+                    SelfIntersectionFault.SubShape(
+                        type: ShapeType(rawValue: Int($0.0)) ?? .unknown, index: Int($0.1))
+                })
+        }
     }
 
     /// Result of a detailed self-intersection check (BOPAlgo-based, using ArgumentAnalyzer).
@@ -2613,14 +2675,32 @@ extension Shape {
         unwrapAxisComponentsIfSuccessful { OCCTShapeBoundingBox(handle, $0, $1, $2, $3, $4, $5) }
     }
 
-    /// Optimal (tight) axis-aligned bounding box using precise geometry.
+    /// Optimal (tight) axis-aligned bounding box (`BRepBndLib::AddOptimal`).
     ///
-    /// Returns `nil` only when the box is void (e.g. an empty shape), see ``boundingBox`` (#900).
-    public func boundingBoxOptimal(useShapeTolerance: Bool = false) -> (
-        min: SIMD3<Double>, max: SIMD3<Double>
-    )? {
+    /// A face that carries a triangulation is boxed from its mesh and enlarged by the mesh
+    /// deflection, so after ``mesh(linearDeflection:angularDeflection:)`` the box of a shape is no
+    /// longer the box of its geometry. Pass `useTriangulation: false` for a box that meshing does
+    /// not change, which is what DRAW's `bounding -optimal -notriangulation` computes.
+    ///
+    /// ```swift
+    /// let cylinder = Shape.cylinder(radius: 5, height: 6)!
+    /// _ = cylinder.mesh(linearDeflection: 0.5)
+    /// let meshed = cylinder.boundingBoxOptimal()!                          // z above 6
+    /// let exact = cylinder.boundingBoxOptimal(useTriangulation: false)!    // z 0 to 6
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - useShapeTolerance: Enlarge the box by the shape tolerances.
+    ///   - useTriangulation: Box a face from its triangulation when it has one, as OCCT does by
+    ///     default.
+    /// - Returns: The corners, or `nil` only when the box is void (e.g. an empty shape), see
+    ///   ``boundingBox`` (#900).
+    public func boundingBoxOptimal(
+        useShapeTolerance: Bool = false, useTriangulation: Bool = true
+    ) -> (min: SIMD3<Double>, max: SIMD3<Double>)? {
         unwrapAxisComponentsIfSuccessful {
-            OCCTShapeBoundingBoxOptimal(handle, useShapeTolerance, $0, $1, $2, $3, $4, $5)
+            OCCTShapeBoundingBoxOptimal(
+                handle, useShapeTolerance, useTriangulation, $0, $1, $2, $3, $4, $5)
         }
     }
 

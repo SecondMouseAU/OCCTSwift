@@ -322,4 +322,59 @@ struct AsymmetricThreadGrooveTests {
             "the space is the pitch less the 0.26 P crest at the crest line")
         #expect(space.map(\.axial) == space.map(\.axial).sorted())
     }
+
+    // MARK: A profile the cut path cannot describe
+
+    /// A custom profile from `(axial, depth)` pairs.
+    private func custom(_ points: [(Double, Double)]) -> ThreadProfile? {
+        ThreadProfile(vertices: points.map { .init(axial: $0.0, depth: $0.1) })
+    }
+
+    /// Regression for #3669: two teeth per pitch have no single groove outline, and the cutter
+    /// fell back to one symmetric trapezoid of the summed flat widths.
+    @Test("a custom profile with two teeth per pitch is refused, not cut as one trapezoid")
+    func twoToothProfileIsRefused() throws {
+        let profile = try #require(
+            custom([
+                (0, 1), (0.05, 1), (0.10, 0), (0.25, 0), (0.30, 1), (0.50, 1), (0.60, 0),
+                (0.65, 0), (0.75, 1), (1, 1),
+            ]))
+        #expect(!profile.isSymmetricTrapezoid)
+        #expect(profile.grooveOutline(internal: true) == nil)
+        #expect(profile.grooveOutline(internal: false) == nil)
+        let spec = ThreadSpec(customProfile: profile, nominalDiameter: 20, pitch: 4, cutDepth: 1.2)
+
+        #expect(tappedHole(spec, depth: 8, blockHeight: 12) == nil)
+        // Four flank segments, and the direct rod build takes at most two, so the shaft takes the
+        // cut path.
+        let rod = try #require(Shape.cylinder(radius: 10, height: 12))
+        let shaft = rod.threadedShaft(
+            axisOrigin: .zero, axisDirection: Self.up, spec: spec, length: 12)
+        #expect(shaft == nil)
+    }
+
+    @Test("the refusal is per side: a notched root floor refuses the hole but not the external cut")
+    func notchedRootRefusesOnlyTheHole() throws {
+        // One crest per pitch, so one external groove. The bump on the root floor makes two
+        // excursions from the root line, which is two teeth for the internal cut.
+        let profile = try #require(
+            custom([
+                (0, 1), (0.10, 1), (0.15, 0.8), (0.20, 1), (0.35, 1), (0.45, 0), (0.60, 0),
+                (0.70, 1), (1, 1),
+            ]))
+        #expect(profile.grooveOutline(internal: true) == nil)
+        #expect(profile.grooveOutline(internal: false) != nil)
+        let spec = ThreadSpec(customProfile: profile, nominalDiameter: 20, pitch: 4, cutDepth: 1.2)
+        #expect(tappedHole(spec, depth: 8, blockHeight: 12) == nil)
+
+        func cutter(apexSign: Double) -> Shape? {
+            Shape.screwSweptThreadCutter(
+                axisOrigin: .zero, axis: Self.up, radial0: SIMD3(1, 0, 0),
+                tangential0: SIMD3(0, 1, 0), spec: spec, lead: 4, turns: 1, apexSign: apexSign,
+                helixRadius: apexSign > 0 ? spec.minorDiameter / 2 : 10, phase: 0, handed: 1,
+                nSections: 24, ruled: true)
+        }
+        #expect(cutter(apexSign: 1) == nil)
+        #expect(cutter(apexSign: -1) != nil)
+    }
 }

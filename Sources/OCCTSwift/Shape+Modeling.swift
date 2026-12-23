@@ -446,11 +446,24 @@ extension Shape {
     ///     unusable (`.fixed(binormal:)` given a zero-length vector, or `.auxiliary(spine:)`
     ///     given a spine OCCT rejects) returns nil rather than quietly sweeping some other
     ///     mode, which is what the pre-#503 bridge did.
-    ///   - transition: How to handle transitions at spine corners
+    ///   - transition: How to handle transitions at spine corners. A spine with corners needs
+    ///     `.rightCorner` or `.roundCorner`: OCCT's default, `.transformed`, builds a
+    ///     self-intersecting shell there.
     ///   - withContact: If true, the profile is moved to touch the spine before sweeping
     ///   - withCorrection: If true, the profile is rotated to stay orthogonal to the spine
     ///   - solid: If true, create a solid; if false, create a shell
-    /// - Returns: Swept shape, or nil on failure
+    /// - Returns: Swept shape, or nil on failure. With `solid: true` it is also nil when the
+    ///   solid OCCT builds fails `BRepCheck_Analyzer`, as at a corner under `.transformed` or
+    ///   where the profile is wider than the bend, or when it encloses nothing, as for a profile
+    ///   whose plane holds the spine's tangent (#3700). The same sweep with `solid: false` returns
+    ///   the shell, unchecked.
+    ///
+    /// ```swift
+    /// let line = Wire.line(from: .zero, to: SIMD3(100, 0, 0))!
+    /// let edgeOn = Wire.circle(radius: 2)!  // XY plane, which holds +X
+    /// print(Shape.pipeShell(spine: line, profile: edgeOn) == nil)  // true
+    /// print(Shape.pipeShell(spine: line, profile: edgeOn, solid: false) != nil)  // true
+    /// ```
     public static func pipeShell(
         spine: Wire,
         profile: Wire,
@@ -471,6 +484,28 @@ extension Shape {
     ///
     /// The law function defines how the profile scales along the spine.
     /// A law value of 1.0 means no scaling; 2.0 means double size, etc.
+    ///
+    /// The law's own parameter range is stretched over the whole spine. OCCT places each edge
+    /// junction by **arc length**, and runs the law linearly in the **curve parameter** inside an
+    /// edge (`BRepFill_Sweep`). On a line, arc or helix edge the two agree. On a B-spline edge
+    /// (``Wire/interpolate(through:)`` and the like) they need not, so the section half way along
+    /// the edge's length is not the section at the law's mid-point. For a law in arc length,
+    /// reparameterise the edge first:
+    ///
+    /// ```swift
+    /// let spine = Wire.interpolate(through: [
+    ///     SIMD3(0, 0, 0), SIMD3(2, 0, 6), SIMD3(6, 3, 11), SIMD3(6, 8, 16),
+    /// ])!
+    /// let edge = Shape.fromWire(spine)!.subShapes(ofType: .edge).first!
+    /// let byLength = Wire.wireFromEdges([Edge(edge.curvilinearParameter()!)!])!
+    /// let horn = Shape.pipeShellWithLaw(
+    ///     spine: byLength, profile: Wire.circle(radius: 1)!,
+    ///     law: LawFunction.linear(from: 1, to: 2)!)
+    /// print(horn != nil)  // true
+    /// ```
+    ///
+    /// With `solid: true` the result is nil when the solid OCCT builds fails
+    /// `BRepCheck_Analyzer` or encloses nothing.
     public static func pipeShellWithLaw(
         spine: Wire,
         profile: Wire,
@@ -516,7 +551,10 @@ extension Shape {
     ///   - withContact: If true, each profile is moved to touch the spine before sweeping.
     ///   - withCorrection: If true, each profile is rotated to stay orthogonal to the spine.
     ///   - solid: If true, create a solid; if false, a shell.
-    /// - Returns: Swept shape, or nil on failure.
+    /// - Returns: Swept shape, or nil on failure. That includes some profiles with different
+    ///   numbers of edges, such as an L-shaped polygon and a circle (#3681); see
+    ///   ``loft(profiles:solid:ruled:firstVertex:lastVertex:)``. With `solid: true` it is also
+    ///   nil when the solid fails `BRepCheck_Analyzer` or encloses nothing.
     public static func pipeShellMultiSection(
         spine: Wire,
         profiles: [Wire],

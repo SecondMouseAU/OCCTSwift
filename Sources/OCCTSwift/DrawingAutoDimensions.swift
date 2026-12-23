@@ -28,6 +28,9 @@ extension Drawing {
     /// into several arcs counts as one and gets one diameter, and the arc at the end of a fillet
     /// or a round, or the semicircle at the end of a slot, gets no dimension, radius or
     /// diameter, and is not listed in `skipped`. Add those with `addRadialDimension`.
+    /// Circles that fall on one another in the view, the two rims of a through hole seen along its
+    /// axis, get one diameter: centres and radii within `OCCTPrecision.confusion` (1e-7) on the
+    /// page. Concentric circles of different radii each get their own.
     ///
     /// - Parameters:
     ///   - shape: Source 3D shape (the one this drawing was projected from).
@@ -112,7 +115,7 @@ extension Drawing {
 
         // --- 2. Diameter dimensions on visible circular edges ---
         var diameterIndex = 0
-        forEachWholeCircle(of: shape) { edge in
+        forEachWholeCircle(of: shape, in: frame) { edge in
             guard
                 let vis = testCircleVisibility(
                     edge: edge,

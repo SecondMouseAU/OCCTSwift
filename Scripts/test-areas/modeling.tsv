@@ -89,6 +89,8 @@ Tests/OCCTModelingTests/IntegrationDraftAnalysisTests.swift	Tests/OCCTModelingTe
 Tests/OCCTModelingTests/IntegrationThicknessAnalysisTests.swift	Tests/OCCTModelingTests/Offsets/IntegrationThicknessAnalysisTests.swift	Offsets	-	wall thickness of a shelled box
 Tests/OCCTModelingTests/Issue1020SplitEdgeRangeTests.swift	Tests/OCCTModelingTests/Splitting/SplitEdgeRangeTests.swift	Splitting	-	Edge.split bounded by the edge's own range
 Tests/OCCTModelingTests/Issue1054SelfIntersectFaultKindTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectFaultKindTests.swift	BOPAlgo	-	self-intersection check fault kinds
+Tests/OCCTModelingTests/Issue3675SelfIntersectClosedLoftTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectClosedLoftTests.swift	BOPAlgo	-	self-intersection answers for closed and folded lofts
+Tests/OCCTModelingTests/Issue3658SelfIntersectionFaultTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectionFaultTests.swift	BOPAlgo	-	faulty sub-shapes of the self-intersection check
 Tests/OCCTModelingTests/Issue1067BooleanOutcomeTests.swift	Tests/OCCTModelingTests/Booleans/BooleanOutcomeTests.swift	Booleans	-	boolean timeout versus failure outcome
 Tests/OCCTModelingTests/Issue1068SelfIntersectionDetailedTests.swift	Tests/OCCTModelingTests/BOPAlgo/SelfIntersectionDetailedTests.swift	BOPAlgo	-	detailed self-intersection API, timeouts and cost estimate
 Tests/OCCTModelingTests/Issue1089PocketFeatureIsOpenCompoundTests.swift	Tests/OCCTModelingTests/FeatureRecognition/PocketFeatureIsOpenCompoundTests.swift	FeatureRecognition	-	PocketFeature.isOpen on a compound
@@ -155,9 +157,11 @@ Tests/OCCTModelingTests/LocOpeLinearFormTests.swift	Tests/OCCTModelingTests/LocO
 Tests/OCCTModelingTests/LocOpeSpliterTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterTests.swift	LocOpe	#2696	LocOpe_Spliter
 Tests/OCCTModelingTests/LocOpeSpliterV71Tests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSpliterByWireTests.swift	LocOpe	#2696	LocOpe_Spliter splitByWireOnFace and auto split
 Tests/OCCTModelingTests/LocOpeSplitShapeTests.swift	Tests/OCCTModelingTests/LocOpe/LocOpeSplitShapeTests.swift	LocOpe	#2696	LocOpe_SplitShape
+Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Lofts	-	loft refuses a solid that encloses nothing
 Tests/OCCTModelingTests/LoftPolarMethodCrashTests.swift	Tests/OCCTModelingTests/Lofts/LoftPolarMethodCrashTests.swift	Lofts	#2705	loft polar-method crash regression
 Tests/OCCTModelingTests/LoftTooFewSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftTooFewSectionsTests.swift	Lofts	-	loft refuses too few sections
 Tests/OCCTModelingTests/LoftVertexEndpointTests.swift	Tests/OCCTModelingTests/Lofts/LoftVertexEndpointTests.swift	Lofts	#2705	loft with vertex endpoints
+Tests/OCCTModelingTests/Lofts/LoftMismatchedSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftMismatchedSectionsTests.swift	Lofts	-	an L and a circle do not loft or sweep; six arcs do
 Tests/OCCTModelingTests/MakeConnectedTests.swift	Tests/OCCTModelingTests/BOPAlgo/MakeConnectedTests.swift	BOPAlgo	#2705	BOPAlgo_MakeConnected on boxes
 Tests/OCCTModelingTests/MissingShapeOpsTests.swift	Tests/OCCTModelingTests/MissingShapeOpsTests.swift	(stays)	#2705	torus, chamfer, offset, scale, mirror, slice and section wires grab bag; spans several areas
 Tests/OCCTModelingTests/ModelingTestExtensions.swift	Tests/OCCTModelingTests/ModelingTestExtensions.swift	(stays)	-	shared helpers with no suite; stays at the root
@@ -215,3 +219,10 @@ Tests/OCCTModelingTests/Blends/ChamferNoContourTests.swift	Tests/OCCTModelingTes
 Tests/OCCTModelingTests/Blends/ChamferRepeatedAddTests.swift	Tests/OCCTModelingTests/Blends/ChamferRepeatedAddTests.swift	Blends	-	chamfer add for an edge already in a contour is refused unless it asks for what is there
 Tests/OCCTModelingTests/Blends/FilletBuilderPartialRadiusTests.swift	Tests/OCCTModelingTests/Blends/FilletBuilderPartialRadiusTests.swift	Blends	-	fillet builder builds a contour with a radius on part of it, and refuses a radius at an edge or vertex the contour does not hold (#3604)
 Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	Tests/OCCTModelingTests/FeatureReconstruction/FeatureReconstructorJSONArrayLengthTests.swift	FeatureReconstruction	-	buildJSON throws on a coordinate array shorter than it indexes (#3593)
+Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeSweepSolidTests.swift	Sweeps	-	sweep(profile:along:) returns a solid for a closed planar profile (#3679)
+Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellInvalidSolidTests.swift	Sweeps	-	pipeShell refuses a solid that fails BRepCheck (#3680)
+Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Tests/OCCTModelingTests/Lofts/ThruSectionsFlatSolidTests.swift	Lofts	-	ThruSectionsBuilder refuses a solid that encloses nothing
+Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellFlatSolidTests.swift	Sweeps	-	pipeShell refuses a solid that encloses nothing
+Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Sweeps	-	PipeShellBuilder.makeSolid refuses the solids pipeShell refuses
+Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Sweeps	-	which spine parameter a pipeShellWithLaw scale law follows (#3682)
+Tests/OCCTModelingTests/Booleans/HugeTimeoutTests.swift	Tests/OCCTModelingTests/Booleans/HugeTimeoutTests.swift	Booleans	-	a timeout past the clock range is no bound

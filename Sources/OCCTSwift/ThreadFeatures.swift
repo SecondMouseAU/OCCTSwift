@@ -705,6 +705,9 @@ extension Shape {
     /// major diameter `D`, with 30 degree flanks, so the hole's pitch diameter is
     /// `D2 = D - 0.649519 P`, the same as the shaft's (#3620).
     ///
+    /// A hole is cut by a boolean and checked by its volume, so it takes seconds, longer for a long
+    /// or fine-pitch thread (#3626).
+    ///
     /// - Parameters:
     ///   - axisOrigin: Point on the bore's axis (typically the centre of the hole's entry face).
     ///   - axisDirection: Unit vector along the bore, pointing INTO the solid material.
@@ -715,7 +718,10 @@ extension Shape {
     ///     about the axis, so the groove profile, and the volume removed per mm of depth, are those
     ///     of a single-start thread of the same pitch; only the helix is steeper.
     ///   - runout: How the thread terminates at its ends.
-    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure.
+    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, and for a custom
+    ///   profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
+    ///   tooth here is an excursion of the profile from the root line (depth 1), so a bump on the
+    ///   root floor counts as one.
     public func threadedHole(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
@@ -746,6 +752,10 @@ extension Shape {
     /// interleaved multi-helix. For non-cylinder targets, rounded/tapered forms, or if the direct
     /// build fails, it falls back to the boolean cut path (``applyThreadCut``).
     ///
+    /// The direct build's time grows roughly with the square of the number of turns. An M10x1.5
+    /// shaft took about 0.3 s at 10 mm and 20 s at 100 mm on an Apple silicon Mac, and meshing or
+    /// exporting a long thread costs more than building it (#3626).
+    ///
     /// - Parameters:
     ///   - axisOrigin: A point on the thread axis.
     ///   - axisDirection: The thread axis direction; normalized internally.
@@ -757,7 +767,10 @@ extension Shape {
     ///     smooth, boolean-free direct build for single- and multi-start coaxial cylinders,
     ///     falling back to the faceted cut path only for non-cylinder / rounded / tapered cases.
     ///     See ``ThreadBuild``.
-    /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails.
+    /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails. The cut path
+    ///   also returns nil for a custom profile with more than one groove per pitch (an excursion
+    ///   from the crest line, depth 0), which it cannot describe (#3669). The direct build, which
+    ///   follows the profile segment by segment, is not affected.
     public func threadedShaft(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
@@ -814,6 +827,9 @@ extension Shape {
     /// (a real crest flat, ≤ 2 flanks). For the standard named forms, prefer
     /// ``threadedShaft(axisOrigin:axisDirection:spec:length:starts:runout:build:)`` with a
     /// `ThreadForm` spec.
+    ///
+    /// The build time grows roughly with the square of the number of turns, as for
+    /// ``threadedShaft(axisOrigin:axisDirection:spec:length:starts:runout:build:)`` (#3626).
     ///
     /// - Parameters:
     ///   - customProfile: The tooth cross-section (must be ``ThreadProfile/supportsSmoothRodBuild``).
@@ -887,7 +903,9 @@ extension Shape {
         //
         // A shape with no bounding box (#943) has no axial extent to project, which is a
         // malformed input to this private helper like any other: nil, same as the guards above.
-        guard let b = self.bounds else { return nil }
+        // The box is taken from the geometry alone: `bounds` follows a triangulation the blank may
+        // carry, growing by the mesh deflection, and would build another thread (#3633).
+        guard let b = self.boundingBoxOptimal(useTriangulation: false) else { return nil }
         var lo = Double.greatestFiniteMagnitude
         var hi = -Double.greatestFiniteMagnitude
         for cx in [b.min.x, b.max.x] {
@@ -1130,7 +1148,14 @@ extension Shape {
         return solid
     }
 
-    private func applyThreadCut(
+    /// The boolean cut path behind `threadedShaft` and `threadedHole`.
+    ///
+    /// `candidateTimeout` bounds, in wall-clock seconds, only the booleans of a candidate that has
+    /// another to fall back to (the analytic and smooth cutters). The faceted cutter is the last
+    /// one, and its booleans are not bounded: a bound there can only turn a cut that would have
+    /// finished into `nil`, and whether it does depends on how busy the machine is, not on the
+    /// input (#3687). Internal, not private, so a test can pass a bound that has already passed.
+    func applyThreadCut(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
         spec: ThreadSpec,
@@ -1138,7 +1163,8 @@ extension Shape {
         starts: Int,
         runout: RunoutStyle,
         apexSign: Double,
-        helixRadius: Double
+        helixRadius: Double,
+        candidateTimeout: Double = Shape.defaultBooleanTimeout
     ) -> Shape? {
         guard starts >= 1, length > 0 else { return nil }
         guard let runoutTurns = runoutTaperTurns(runout) else { return nil }
@@ -1213,8 +1239,8 @@ extension Shape {
                 rampFraction: runoutTurns * lead / length)
         }
 
-        // Fuse the per-start cutters and subtract from the blank.
-        func threadResult(_ cutterFor: (Int) -> Shape?) -> Shape? {
+        // Fuse the per-start cutters and subtract from the blank. `timeout` 0 is unbounded.
+        func threadResult(timeout: Double, _ cutterFor: (Int) -> Shape?) -> Shape? {
             var cutters: [Shape] = []
             for s in 0..<starts {
                 guard let c = cutterFor(s) else { return nil }
@@ -1222,10 +1248,10 @@ extension Shape {
             }
             var combined = cutters[0]
             for c in cutters.dropFirst() {
-                guard let f = combined.union(c) else { return nil }
+                guard let f = combined.union(c, timeout: timeout) else { return nil }
                 combined = f
             }
-            guard let result = self.subtracting(combined) else { return nil }
+            guard let result = self.subtracting(combined, timeout: timeout) else { return nil }
             return (0..<starts).allSatisfy { startIsCut($0, in: result) } ? result : nil
         }
 
@@ -1271,16 +1297,22 @@ extension Shape {
         // Envelope is the *optimal* (tight) box, never the default Bnd_Box: the smooth analytic
         // helicoid's default box is its BSpline convex hull, which overshoots the real surface by
         // ~0.1–0.35 mm (control-pole artifact, AddOptimal returns the blank's exact extent).
+        //
+        // A thread's volume takes seconds to integrate (#3625), so each candidate is judged exactly
+        // once, and the blank's box and volume are read once however many candidates there are
+        // (#3626).
+        lazy var blankBox = self.boundingBoxOptimal(useTriangulation: false)
+        lazy var blankVolume = self.volume
         func isSoundCut(_ result: Shape?) -> Bool {
-            guard let r = result,
-                let blank = self.boundingBoxOptimal(), let cut = r.boundingBoxOptimal()
+            guard let r = result, let blank = blankBox,
+                let cut = r.boundingBoxOptimal(useTriangulation: false)
             else { return false }
             let tol = 1e-2
             guard cut.min.x >= blank.min.x - tol, cut.min.y >= blank.min.y - tol,
                 cut.min.z >= blank.min.z - tol, cut.max.x <= blank.max.x + tol,
                 cut.max.y <= blank.max.y + tol, cut.max.z <= blank.max.z + tol
             else { return false }
-            if let vb = self.volume, let vt = r.volume {
+            if let vb = blankVolume, let vt = r.volume {
                 // removed some, not garbage (deep forms remove more)
                 return vt < vb * 0.999 && vt > vb * 0.3
             }
@@ -1295,7 +1327,8 @@ extension Shape {
         let useAnalytic =
             (spec.form == .iso68 || spec.form == .unified) && spec.taperRatio == 0
             && runoutTurns == 0
-        let analytic = useAnalytic ? threadResult(analyticCutter) : nil
+        let analytic =
+            useAnalytic ? threadResult(timeout: candidateTimeout, analyticCutter) : nil
         // Internal threads (apexSign +1) cut into a thick wall, where a SMOOTH (ruled=false) helical
         // cutter subtracts cleanly → a smooth internal thread. The default ~14 sections/turn lands in
         // a degenerate band for fine pitch (the loft pinches → no-op boolean → faceted), so escalate
@@ -1304,7 +1337,9 @@ extension Shape {
         func smoothInternalCut() -> Shape? {
             guard apexSign > 0 else { return nil }
             for mult in [24, 36] {
-                let c = threadResult { screwLoftCutter($0, ruled: false, nSections: nSmooth(mult)) }
+                let c = threadResult(timeout: candidateTimeout) {
+                    screwLoftCutter($0, ruled: false, nSections: nSmooth(mult))
+                }
                 if isSoundCut(c) { return c }
             }
             return nil
@@ -1314,26 +1349,30 @@ extension Shape {
         // `threadGrooveMouthIsOpen` probes the mouth, and a denser cutter is tried once if it is not.
         func facetedCut() -> Shape? {
             for n in [nScrew, min(600, nScrew * 3 / 2)] {
-                guard let c = threadResult({ screwLoftCutter($0, ruled: true, nSections: n) })
+                // Unbounded: nothing comes after this cut (#3687).
+                guard
+                    let c = threadResult(
+                        timeout: 0, { screwLoftCutter($0, ruled: true, nSections: n) }),
+                    isSoundCut(c)
                 else {
                     return nil
                 }
-                if !isSoundCut(c)
-                    || Shape.threadGrooveMouthIsOpen(
-                        in: c, axisOrigin: axisOrigin, axisDirection: axis, spec: spec,
-                        length: length, starts: starts, apexSign: apexSign,
-                        helixRadius: helixRadius, nSections: n)
+                if Shape.threadGrooveMouthIsOpen(
+                    in: c, axisOrigin: axisOrigin, axisDirection: axis, spec: spec,
+                    length: length, starts: starts, apexSign: apexSign,
+                    helixRadius: helixRadius, nSections: n)
                 {
                     return c
                 }
             }
             return nil
         }
+        // Every one of these returns only a candidate that `isSoundCut` has accepted.
         let candidate =
             isSoundCut(analytic)
             ? analytic
             : smoothInternalCut() ?? facetedCut()
-        guard let threaded = candidate, isSoundCut(threaded) else { return nil }
+        guard let threaded = candidate else { return nil }
 
         switch runout {
         case .none, .tapered:
@@ -1410,6 +1449,10 @@ extension Shape {
     /// come through (#3624). The external faceted build chords the outline into straight sections
     /// of the loft, so its widths carry the sag of the chord (#3621).
     ///
+    /// Returns nil for a profile that is not the symmetric trapezoid and has no single outline,
+    /// which is one with more than one groove per pitch on the side being cut (#3669), and when the
+    /// loft fails.
+    ///
     /// `lead` is the axial advance per turn of the helix (`starts * pitch`); the groove's own width
     /// still comes from `spec.pitch`. The two differ for a multi-start thread, where the N cutters
     /// are this helix rotated by `phase = 2 pi s / N`, which is the same helix shifted by `s * pitch`
@@ -1449,11 +1492,15 @@ extension Shape {
         // the space between two teeth for an external thread, the tooth itself for an internal
         // one. Each corner is an axial offset from the middle of the mouth, in mm, and a depth
         // as a fraction of `cutDepth` (0 at the crest line, 1 at the root line).
+        //
+        // A profile with more than one groove per pitch has no single outline, and is refused: the
+        // two flats would describe one trapezoid of their summed widths where the profile has
+        // several grooves (#3669). This is the one place the cut path says so.
+        let needsOutline = !spec.profile.isSymmetricTrapezoid
+        let outline = needsOutline ? spec.profile.grooveOutline(internal: apexSign > 0) : nil
+        if needsOutline && outline == nil { return nil }
         let outlineCorners: [(axial: Double, depth: Double)]? = {
-            guard !spec.profile.isSymmetricTrapezoid, depth > 0,
-                let outline = spec.profile.grooveOutline(internal: apexSign > 0),
-                outline.count >= 3
-            else { return nil }
+            guard depth > 0, let outline, outline.count >= 3 else { return nil }
             let middle = (outline[0].axial + outline[outline.count - 1].axial) / 2
             var corners = outline.map { (axial: ($0.axial - middle) * pitch, depth: $0.depth) }
             // The outline's two ends lie on the line the groove opens at, the blank's surface.

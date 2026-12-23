@@ -98,29 +98,52 @@ struct Issue1173ArrowheadTriangleGeometryTests {
 
     // MARK: - datumFeature's triangle pointer, end to end
 
-    /// `position: (0,0)`, `target: (6,8)` -- a 3-4-5 triangle scaled to length 10, so the
-    /// perpendicular math is genuinely exercised rather than trivialized by an axis-aligned
-    /// direction (unlike the cutting-plane-line test above, this compares `Double` values with a
-    /// tolerance rather than exact DXF text, so a non-axis-aligned direction is safe here).
+    /// The frame's centre is (4, 4) and the target (16, 20), so the direction is the 3-4-5
+    /// triangle's (0.6, 0.8), and no axis alignment hides a perpendicular mistake.
     ///
-    /// Hand-derived (triangleSize 6, backset = full triangleSize, halfWidth = triangleSize/2 = 3):
-    /// apex (6, 8); baseMid = apex - u*6 = (2.4, 3.2); baseL (0, 5); baseR (4.8, 1.4)
-    @Test("datumFeature's triangle matches the shared-geometry hand-derived coordinates")
+    /// Base centred on the target, half width 3: (18.4, 18.2) and (13.6, 21.8). Apex 6 back towards
+    /// the frame: (12.4, 15.2). The leader leaves the frame's top edge at (7, 8).
+    @Test("datumFeature's triangle stands with its base on the target")
     func datumFeatureTriangleMatchesHandDerivedGeometry() {
         let annotations = DrawingAnnotation.datumFeature(
-            label: "A", at: SIMD2(0, 0), pointingTo: SIMD2(6, 8))
+            label: "A", at: SIMD2(0, 0), pointingTo: SIMD2(16, 20))
 
         let fills: [DrawingAnnotation.FilledPolygon] = annotations.compactMap {
             if case .filledPolygon(let fill) = $0 { return fill }
             return nil
         }
         #expect(fills.count == 1)
-        let expected = [SIMD2(6.0, 8.0), SIMD2(0.0, 5.0), SIMD2(4.8, 1.4)]
+        let expected = [SIMD2(12.4, 15.2), SIMD2(18.4, 18.2), SIMD2(13.6, 21.8)]
         let points = fills.first?.points ?? []
         #expect(points.count == expected.count)
         for (point, want) in zip(points, expected) {
             #expect(vectorLength(point - want) < 1e-9, "\(point) is not \(want)")
         }
+
+        // The leader is the one line after the four of the frame.
+        let lines: [DrawingAnnotation.Centreline] = annotations.compactMap {
+            if case .centreline(let line) = $0 { return line }
+            return nil
+        }
+        #expect(lines.count == 5)
+        if let leader = lines.last {
+            #expect(vectorLength(leader.from - SIMD2(7, 8)) < 1e-9, "\(leader.from)")
+            #expect(vectorLength(leader.to - SIMD2(12.4, 15.2)) < 1e-9, "\(leader.to)")
+        }
+    }
+
+    @Test("datumFeature draws no leader where the triangle reaches the frame")
+    func datumFeatureCloseToTarget() {
+        let annotations = DrawingAnnotation.datumFeature(
+            label: "A", at: SIMD2(0, 0), pointingTo: SIMD2(4, 12))
+        let lineCount = annotations.filter {
+            if case .centreline = $0 { return true } else { return false }
+        }.count
+        #expect(lineCount == 4)
+        let fillCount = annotations.filter {
+            if case .filledPolygon = $0 { return true } else { return false }
+        }.count
+        #expect(fillCount == 1)
     }
 }
 
