@@ -101,9 +101,12 @@ For the full operation-by-operation mapping to OCCT classes, see [docs/API_REFER
 ### Sweep a Profile Along a Path
 
 ```swift
-let profile = Wire.rectangle(width: 5, height: 3)
-let path = Wire.arc(center: .zero, radius: 50, startAngle: 0, endAngle: .pi / 2)
-let swept = Shape.sweep(profile: profile, along: path)
+// The arc starts at (50, 0, 0) heading +Y, so the 5 x 3 section lies in the XZ plane there.
+let profile = Wire.path([
+    SIMD3(47.5, 0, -1.5), SIMD3(52.5, 0, -1.5), SIMD3(52.5, 0, 1.5), SIMD3(47.5, 0, 1.5),
+], closed: true)!
+let path = Wire.arc(center: .zero, radius: 50, startAngle: 0, endAngle: .pi / 2)!
+let swept = Shape.sweep(profile: profile, along: path)  // a solid
 ```
 
 ### XDE Document with Assembly Structure
