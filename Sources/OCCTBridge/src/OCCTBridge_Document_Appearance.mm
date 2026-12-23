@@ -839,6 +839,8 @@ bool OCCTDocumentSetPhysicalMaterial(OCCTDocumentRef ref,
     if (label.IsNull())
       return false;
     Handle(XCAFDoc_MaterialTool) matTool = XCAFDoc_DocumentTool::MaterialTool(doc->doc->Main());
+    if (matTool.IsNull())
+      return false;
     matTool->SetMaterial(label,
                          new TCollection_HAsciiString(name),
                          new TCollection_HAsciiString(description),
