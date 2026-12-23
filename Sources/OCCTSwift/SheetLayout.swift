@@ -4,18 +4,66 @@ import OCCTPlatform
 //
 // `Sheet.standardLayout(of:scale:)` produces a 4-view layout (front / top /
 // side / optional isometric) arranged in a 2x2 grid inside the sheet's inner
-// frame. Arrangement respects ISO 5456-2 projection-angle convention:
+// frame, placed as ISO 5456-2:1996 clauses 5.1 and 5.2 require:
 //
-//   First-angle (ISO / Europe):              Third-angle (ANSI / USA):
-//     ┌────────┬────────┐                      ┌────────┬────────┐
-//     │ FRONT  │  SIDE  │                      │  TOP   │  ISO   │
-//     ├────────┼────────┤                      ├────────┼────────┤
-//     │  TOP   │  ISO   │                      │ FRONT  │  SIDE  │
-//     └────────┴────────┘                      └────────┴────────┘
+//   First angle                              Third angle
+//     the view from above goes below           the view from above goes above
+//     the view from the right goes left        the view from the right goes right
+//     the view from the left goes right        the view from the left goes left
 //
-// The primary ISO convention (top's placement relative to front) is preserved;
-// the ISO corner is placed in the opposite lower/upper to keep the four views
-// tidy in a 2x2 grid.
+// Which side `sideView` is (the view from the left or from the right) depends on
+// which way the front view looks, so it is measured from the projections rather
+// than assumed. The front view and the side view share a row, the front view and
+// the top view share a column, and the isometric view takes the fourth cell.
+
+/// The direction from the model towards the viewer in an orthographic view, measured by
+/// projecting a unit segment along each model axis.
+///
+/// The page coordinates of the three axes are the rows `u` and `v` of the view's frame, and
+/// `u × v` points at the viewer whatever the roll of the page.
+internal func standardViewEyeDirection(_ view: (Shape) -> Drawing?) -> SIMD3<Double>? {
+    var u = SIMD3<Double>.zero
+    var v = SIMD3<Double>.zero
+    for axis in 0..<3 {
+        var tip = SIMD3<Double>.zero
+        tip[axis] = 1
+        guard let wire = Wire.line(from: .zero, to: tip), let probe = Shape.fromWire(wire),
+            let drawing = view(probe)
+        else { return nil }
+        // A segment seen end on has no edges and so no bounds: its page image is zero. It
+        // starts at the origin, so the image of its tip is `min + max` of the bounds.
+        guard let bounds = drawing.bounds(includeAnnotations: false) else { continue }
+        let image = bounds.min + bounds.max
+        u[axis] = image.x
+        v[axis] = image.y
+    }
+    let eye = crossProduct(u, v)
+    let length = (eye * eye).sum().squareRoot()
+    return length > 0.5 ? eye / length : nil
+}
+
+/// Whether a view looking from `side` is the view from the right of a front view looking
+/// from `front`, with model Z up.
+internal func isViewFromRight(side: SIMD3<Double>, front: SIMD3<Double>) -> Bool {
+    let viewersRight = crossProduct(SIMD3(0, 0, 1), front)
+    return (side * viewersRight).sum() > 0
+}
+
+/// The (column, row) cell of each view in the 2x2 grid: column 0 is left, row 0 is upper.
+internal func standardViewSlots(
+    projection: ProjectionAngle, sideIsViewFromRight: Bool
+) -> (front: (Int, Int), top: (Int, Int), side: (Int, Int), iso: (Int, Int)) {
+    // First angle puts a view on the far side of the front view, third angle on the near side.
+    let sideOnRight = (projection == .third) == sideIsViewFromRight
+    let frontColumn = sideOnRight ? 0 : 1
+    let sideColumn = 1 - frontColumn
+    let frontRow = projection == .first ? 0 : 1
+    let topRow = 1 - frontRow
+    return (
+        front: (frontColumn, frontRow), top: (frontColumn, topRow),
+        side: (sideColumn, frontRow), iso: (sideColumn, topRow)
+    )
+}
 
 extension Sheet {
     /// Auto-compose front / top / side / iso views of `shape` onto this sheet
@@ -27,6 +75,20 @@ extension Sheet {
     /// If `scale` is smaller than the fit-to-cell scale computed from the
     /// widest view, the caller's value wins (some views may not fill their
     /// cell). Returns nil if any of the front / top / side projections fail.
+    ///
+    /// The top and side views are placed as ISO 5456-2:1996 requires for the sheet's
+    /// ``Sheet/projection``. The side view goes on whichever side of the front view matches
+    /// the direction it is seen from, so in one of the two methods the front view is in the
+    /// right-hand column.
+    ///
+    /// ```swift
+    /// let sheet = Sheet(size: .a3, projection: .third)
+    /// let box = Shape.box(width: 40, height: 30, depth: 20)!
+    /// if let layout = sheet.standardLayout(of: box) {
+    ///     let writer = DXFWriter()
+    ///     layout.render(into: writer)
+    /// }
+    /// ```
     public func standardLayout(
         of shape: Shape,
         scale: DrawingScale = .one,
@@ -35,7 +97,9 @@ extension Sheet {
     ) -> StandardLayout? {
         guard let front = Drawing.frontView(of: shape),
             let top = Drawing.topView(of: shape),
-            let side = Drawing.sideView(of: shape)
+            let side = Drawing.sideView(of: shape),
+            let frontEye = standardViewEyeDirection({ Drawing.frontView(of: $0) }),
+            let sideEye = standardViewEyeDirection({ Drawing.sideView(of: $0) })
         else {
             return nil
         }
@@ -81,24 +145,10 @@ extension Sheet {
             return SIMD2(x, row == 0 ? topY : bottomY)
         }
 
-        // --- Slot assignment per ISO projection-angle convention ---
-        // Each slot: (col, row) in the 2x2 grid.
-        let frontSlot: (Int, Int)
-        let topSlot: (Int, Int)
-        let sideSlot: (Int, Int)
-        let isoSlot: (Int, Int)
-        switch projection {
-        case .first:
-            frontSlot = (0, 0)
-            sideSlot = (1, 0)
-            topSlot = (0, 1)
-            isoSlot = (1, 1)
-        case .third:
-            topSlot = (0, 0)
-            isoSlot = (1, 0)
-            frontSlot = (0, 1)
-            sideSlot = (1, 1)
-        }
+        // --- Slot assignment per ISO 5456-2 ---
+        let slots = standardViewSlots(
+            projection: projection,
+            sideIsViewFromRight: isViewFromRight(side: sideEye, front: frontEye))
 
         func place(_ drawing: Drawing, at slot: (Int, Int)) -> StandardLayout.PlacedView {
             let centre = cellCentre(col: slot.0, row: slot.1)
@@ -119,10 +169,10 @@ extension Sheet {
         }
 
         return StandardLayout(
-            front: place(front, at: frontSlot),
-            top: place(top, at: topSlot),
-            side: place(side, at: sideSlot),
-            iso: iso.map { place($0, at: isoSlot) })
+            front: place(front, at: slots.front),
+            top: place(top, at: slots.top),
+            side: place(side, at: slots.side),
+            iso: iso.map { place($0, at: slots.iso) })
     }
 }
 

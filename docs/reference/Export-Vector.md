@@ -344,12 +344,16 @@ public func collectFromDrawing(_ drawing: Drawing,
                                 scale: Double = 1.0)
 ```
 
-Walks `drawing.visibleEdges`, `hiddenEdges`, and `outlineEdges` through `Shape.allEdgePolylines`
-and stages the resulting polylines on the matching layers. Then dispatches all
+Walks `drawing.visibleEdges` and `hiddenEdges` through `Shape.allEdgePolylines` and stages the
+resulting polylines on the `VISIBLE` and `HIDDEN` layers. Those two sets already include the
+silhouettes, so `outlineEdges` is not collected as well, and nothing is staged on `OUTLINE`.
+Then dispatches all
 `DrawingAnnotation` and `DrawingDimension` values.
 
 - **Parameters:** `drawing`, source drawing; `translate`, 2D offset applied to all coordinates;
-  `scale`: uniform scale applied before the translation.
+  `scale`: uniform scale applied before the translation. It scales geometry only: a dimension's
+  measured text (length, radius, diameter, ordinate offset) states the size of the part at every
+  scale, so a 10 mm span collected at 2:1 reads `10.00`.
 - **OCCT:** Pure-Swift (edge tessellation uses the bridge indirectly via `Shape.allEdgePolylines`).
 
 ---
