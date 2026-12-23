@@ -4561,6 +4561,10 @@ inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, 
     result = pipeShell.Shape();
     if (!BRepCheck_Analyzer(result).IsValid())
       return nullptr;
+    // #3700: a profile whose plane holds the spine's tangent gives a flat solid that the analyzer
+    // passes.
+    if (occtSolidEnclosesNothing(result))
+      return nullptr;
   }
   return new OCCTShape(result);
 }
