@@ -39,7 +39,7 @@ struct Issue881DrawingPerpendicularBasisTests {
         guard
             let (p1, p2) = projectAxisToPlane(
                 origin: .zero, direction: PerpendicularBasisGroundTruth.expectedRight,
-                viewDirection: PerpendicularBasisGroundTruth.nearDegenerate,
+                frame: ViewFrame(direction: PerpendicularBasisGroundTruth.nearDegenerate),
                 bounds: bounds, overshoot: 0)
         else {
             Issue.record("axis unexpectedly collapsed to a point")
