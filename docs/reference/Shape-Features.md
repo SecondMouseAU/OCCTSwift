@@ -576,6 +576,40 @@ Backed by `BOPAlgo_ArgumentAnalyzer`'s self-interference test. Expensive (second
 ---
 
 
+### `selfIntersectionFaults(timeout:)`
+
+The sub-shapes behind a `true` from `isSelfIntersecting(timeout:)` (#3658).
+
+```swift
+public func selfIntersectionFaults(timeout: Double = 30) -> [SelfIntersectionFault]?
+
+public struct SelfIntersectionFault: Sendable, Hashable {
+    public struct SubShape: Sendable, Hashable {
+        public let type: ShapeType
+        public let index: Int
+    }
+    public let subShapes: [SubShape]
+}
+```
+
+Runs the same `BOPAlgo_ArgumentAnalyzer` analysis with `StopOnFirstFaulty` off and returns one `SelfIntersectionFault` per `BOPAlgo_SelfIntersect` result. A fault names two sub-shapes that interfere, or one that interferes with itself. `index` is the 0-based index `subShape(type:index:)` takes, on the analysed shape only.
+
+- **Returns:** the faults, `[]` for a clean shape, or `nil` when the answer is indeterminate, in the cases where `isSelfIntersecting(timeout:)` is `nil`. Every fault returned is a self-interference, so no status is carried: any other status makes the whole answer `nil`.
+- **Parameters:** `timeout`, as on `isSelfIntersecting(timeout:)`: cooperative, not a hard deadline; `0` or negative = unbounded.
+- **Important:** the faults are the analyzer's own, including the two wrong answers of #3675 described above.
+- **OCCT:** `BOPAlgo_ArgumentAnalyzer`, `BOPAlgo_CheckResult::GetFaultyShapes1` (via `OCCTShapeSelfIntersectionFaults`).
+- **Example:**
+  ```swift
+  let a = Shape.box(width: 10, height: 10, depth: 10)!
+  let both = Shape.compound([a, a.translated(by: SIMD3(5, 5, 5))!])!
+  for fault in both.selfIntersectionFaults() ?? [] {
+      print(fault.subShapes.map { "\($0.type) \($0.index)" }.joined(separator: " with "))
+  }
+  ```
+
+---
+
+
 ### `isSelfIntersecting(hardTimeout:)`
 
 Checks whether the shape has overlapping or interfering sub-faces, with a true hard wall-clock deadline (#319): unlike `isSelfIntersecting(timeout:)`, this returns at `hardTimeout` even if OCCT never reaches a checkpoint to poll.
