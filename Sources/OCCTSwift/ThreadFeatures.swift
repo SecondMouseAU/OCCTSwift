@@ -1148,7 +1148,14 @@ extension Shape {
         return solid
     }
 
-    private func applyThreadCut(
+    /// The boolean cut path behind `threadedShaft` and `threadedHole`.
+    ///
+    /// `candidateTimeout` bounds, in wall-clock seconds, only the booleans of a candidate that has
+    /// another to fall back to (the analytic and smooth cutters). The faceted cutter is the last
+    /// one, and its booleans are not bounded: a bound there can only turn a cut that would have
+    /// finished into `nil`, and whether it does depends on how busy the machine is, not on the
+    /// input (#3687). Internal, not private, so a test can pass a bound that has already passed.
+    func applyThreadCut(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
         spec: ThreadSpec,
@@ -1156,7 +1163,8 @@ extension Shape {
         starts: Int,
         runout: RunoutStyle,
         apexSign: Double,
-        helixRadius: Double
+        helixRadius: Double,
+        candidateTimeout: Double = Shape.defaultBooleanTimeout
     ) -> Shape? {
         guard starts >= 1, length > 0 else { return nil }
         guard let runoutTurns = runoutTaperTurns(runout) else { return nil }
@@ -1231,8 +1239,8 @@ extension Shape {
                 rampFraction: runoutTurns * lead / length)
         }
 
-        // Fuse the per-start cutters and subtract from the blank.
-        func threadResult(_ cutterFor: (Int) -> Shape?) -> Shape? {
+        // Fuse the per-start cutters and subtract from the blank. `timeout` 0 is unbounded.
+        func threadResult(timeout: Double, _ cutterFor: (Int) -> Shape?) -> Shape? {
             var cutters: [Shape] = []
             for s in 0..<starts {
                 guard let c = cutterFor(s) else { return nil }
@@ -1240,10 +1248,10 @@ extension Shape {
             }
             var combined = cutters[0]
             for c in cutters.dropFirst() {
-                guard let f = combined.union(c) else { return nil }
+                guard let f = combined.union(c, timeout: timeout) else { return nil }
                 combined = f
             }
-            guard let result = self.subtracting(combined) else { return nil }
+            guard let result = self.subtracting(combined, timeout: timeout) else { return nil }
             return (0..<starts).allSatisfy { startIsCut($0, in: result) } ? result : nil
         }
 
@@ -1319,7 +1327,8 @@ extension Shape {
         let useAnalytic =
             (spec.form == .iso68 || spec.form == .unified) && spec.taperRatio == 0
             && runoutTurns == 0
-        let analytic = useAnalytic ? threadResult(analyticCutter) : nil
+        let analytic =
+            useAnalytic ? threadResult(timeout: candidateTimeout, analyticCutter) : nil
         // Internal threads (apexSign +1) cut into a thick wall, where a SMOOTH (ruled=false) helical
         // cutter subtracts cleanly → a smooth internal thread. The default ~14 sections/turn lands in
         // a degenerate band for fine pitch (the loft pinches → no-op boolean → faceted), so escalate
@@ -1328,7 +1337,9 @@ extension Shape {
         func smoothInternalCut() -> Shape? {
             guard apexSign > 0 else { return nil }
             for mult in [24, 36] {
-                let c = threadResult { screwLoftCutter($0, ruled: false, nSections: nSmooth(mult)) }
+                let c = threadResult(timeout: candidateTimeout) {
+                    screwLoftCutter($0, ruled: false, nSections: nSmooth(mult))
+                }
                 if isSoundCut(c) { return c }
             }
             return nil
@@ -1338,7 +1349,10 @@ extension Shape {
         // `threadGrooveMouthIsOpen` probes the mouth, and a denser cutter is tried once if it is not.
         func facetedCut() -> Shape? {
             for n in [nScrew, min(600, nScrew * 3 / 2)] {
-                guard let c = threadResult({ screwLoftCutter($0, ruled: true, nSections: n) }),
+                // Unbounded: nothing comes after this cut (#3687).
+                guard
+                    let c = threadResult(
+                        timeout: 0, { screwLoftCutter($0, ruled: true, nSections: n) }),
                     isSoundCut(c)
                 else {
                     return nil

@@ -59,8 +59,11 @@ extension Shape {
     ///
     /// A BSpline face of hundreds of knot spans, such as the helical surface a `threadedHole`
     /// leaves, is integrated span by span. OCCT's default quadrature would give such a face 61
-    /// points over its whole range and read a thread up to 2.2% off (#3625). The same rule feeds
-    /// ``properties(density:)``, ``volumeInertia`` and ``centerOfMass``.
+    /// points over its whole range and read a thread up to 2.2% off (#3625). A face that spans as
+    /// many knots along its boundary, or along the curve an extrusion or a surface of revolution is
+    /// swept from, is integrated with OCCT's Gauss-Kronrod rule; a prism over a many-lobed outline
+    /// read up to 183% off before (#3628). The same rule feeds ``properties(density:)``,
+    /// ``volumeInertia`` and ``centerOfMass``.
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 20, depth: 30)!

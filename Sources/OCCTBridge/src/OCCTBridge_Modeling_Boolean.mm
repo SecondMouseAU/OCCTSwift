@@ -739,9 +739,7 @@ class OCCTBoolTimeoutBreaker : public Message_ProgressIndicator
 {
 public:
   explicit OCCTBoolTimeoutBreaker(double seconds)
-      : myDeadline(std::chrono::steady_clock::now()
-                   + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                     std::chrono::duration<double>(seconds)))
+      : myDeadline(occtDeadlineAfter(seconds))
   {
   }
 

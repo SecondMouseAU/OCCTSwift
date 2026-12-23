@@ -516,17 +516,19 @@ public static func torus(
 
 ### `Shape.sweep(profile:along:)`
 
-Sweep a 2D profile wire along a path wire to create a solid.
+Sweep a profile wire along a path wire, giving a solid when the profile bounds a plane face.
 
 ```swift
 public static func sweep(profile: Wire, along path: Wire) -> Shape?
 ```
 
+A closed planar profile is made into a face before `BRepOffsetAPI_MakePipe` sweeps it, so the result is a solid (with end caps on an open path). An open or non-planar profile bounds no face and sweeps to a shell, which is what OCCT does with a wire: check `shapeType` if the profile may be either.
+
 The result is orientation-normalised so its faces always point outward (positive volume), regardless of how the profile's normal relates to the path tangent. You do not need to manually orient the section against the tangent.
 
-- **Parameters:** `profile`, closed cross-section wire placed at the path's start; `path`, spine wire.
-- **Returns:** Swept solid, or `nil` on failure.
-- **OCCT:** `BRepOffsetAPI_MakePipe`.
+- **Parameters:** `profile`, cross-section wire placed at the path's start; `path`, spine wire, G1 continuous (for corners use `pipeShell` with `.rightCorner` or `.roundCorner`).
+- **Returns:** The solid or shell, or `nil` when OCCT fails, when the profile crosses itself, or when the solid it would give is invalid (a sharp corner can do that) or flat (the profile's plane holds the path's tangent, so it sweeps no volume).
+- **OCCT:** `BRepBuilderAPI_MakeFace` (plane only), then `BRepOffsetAPI_MakePipe`.
 - **Example:**
   ```swift
   guard let section = Wire.circle(origin: SIMD3(16, 0, 0),
@@ -534,7 +536,7 @@ The result is orientation-normalised so its faces always point outward (positive
         let path = Wire.arc(center: .zero, radius: 16,
                             startAngle: 0, endAngle: .pi / 2),
         let elbow = Shape.sweep(profile: section, along: path) else { return }
-  // elbow.isValid == true
+  // elbow.shapeType == .solid, elbow.isValid == true
   ```
 
 ---
@@ -699,7 +701,7 @@ public static func loft(profiles: [Wire], solid: Bool = true) -> Shape?
 ```
 
 - **Parameters:** `profiles`, ordered array of profile wires; `solid`, `true` (default) creates a closed solid, `false` creates an open shell.
-- **Returns:** Lofted shape, or `nil` on failure.
+- **Returns:** Lofted shape, or `nil` on failure. With `solid: true` it is also `nil` when the result would enclose nothing: every profile in one plane, or profiles that go out and come back over themselves (#3627). `solid: false` still builds a shell through them.
 - **OCCT:** `BRepOffsetAPI_ThruSections`.
 - **Note:** Mismatched closed/open profiles can trigger a SIGSEGV in `BRepFill_CompatibleWires` when using smooth (non-ruled) lofts, see the CLAUDE.md note on this known upstream bug and the patch in `Scripts/patches/`.
 - **Example:**
@@ -728,7 +730,9 @@ public static func loft(profiles: [Wire], solid: Bool = true, ruled: Bool,
   - `firstVertex`: optional starting tip point for cone/taper shapes.
   - `lastVertex`: optional ending tip point for cone/taper shapes.
 - **Returns:** Lofted shape, or `nil` on failure.
+- **Refuses:** with `solid: true`, a result that would enclose nothing returns `nil` (#3627): every section in one plane, a vertex in the plane of the only profile, or sections that go out and come back over themselves. OCCT reports success for these and hands back a solid of zero volume. The measure is volume over area against `Precision::Confusion()` (1e-7), so a thin solid is still built.
 - **Refuses:** fewer than two sections return `nil`, where `firstVertex` and `lastVertex` each count as a section. One profile with no vertex used to end the process with SIGSEGV when `ruled` was `false` and to return an invalid shape when it was `true` (#3099); one profile plus a vertex is a cone and still works.
+- **Unequal edge counts:** both overloads can return `nil` for two profiles with different numbers of edges, when two corners of one lie in the same direction from its centroid. An L-shaped polygon with equal arms and a circle is such a pair (#3681), a kernel limitation in `BRepFill_CompatibleWires`. Splitting the circle into as many arcs as the L has sides (six) builds it.
 - **OCCT:** `BRepOffsetAPI_ThruSections` (via `OCCTShapeCreateLoftAdvanced`).
 - **Example:**
   ```swift
@@ -782,7 +786,7 @@ Default wall-clock timeout for boolean operations, in seconds.
 public static let defaultBooleanTimeout: Double = 120
 ```
 
-A self-intersecting or inside-out operand (e.g. from `loft(ruled: false)`) can make `BRepAlgoAPI_Cut` spin indefinitely; boolean operations abort and return `nil` once this elapses. Pass `0` or negative to disable. Override per call via the `timeout:` parameter.
+A self-intersecting or inside-out operand (e.g. from `loft(ruled: false)`) can make `BRepAlgoAPI_Cut` spin indefinitely; boolean operations abort and return `nil` once this elapses. Pass `0` or negative to disable. A bound of a century or more, `.greatestFiniteMagnitude` included, is also no bound (#3648); before that a value past about 9.2e9 s wrapped into the past and the operation gave up at once. Override per call via the `timeout:` parameter.
 
 That `nil` is the same `nil` a failed boolean returns, so `union` / `subtracting` / `intersection` cannot tell "this geometry is bad" from "this machine was busy". The `*Outcome` siblings below separate the two ([#1067](https://github.com/SecondMouseAU/OCCTSwift/issues/1067)).
 
