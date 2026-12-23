@@ -701,7 +701,7 @@ public static func loft(profiles: [Wire], solid: Bool = true) -> Shape?
 ```
 
 - **Parameters:** `profiles`, ordered array of profile wires; `solid`, `true` (default) creates a closed solid, `false` creates an open shell.
-- **Returns:** Lofted shape, or `nil` on failure.
+- **Returns:** Lofted shape, or `nil` on failure. With `solid: true` it is also `nil` when the result would enclose nothing: every profile in one plane, or profiles that go out and come back over themselves (#3627). `solid: false` still builds a shell through them.
 - **OCCT:** `BRepOffsetAPI_ThruSections`.
 - **Note:** Mismatched closed/open profiles can trigger a SIGSEGV in `BRepFill_CompatibleWires` when using smooth (non-ruled) lofts, see the CLAUDE.md note on this known upstream bug and the patch in `Scripts/patches/`.
 - **Example:**
@@ -730,6 +730,7 @@ public static func loft(profiles: [Wire], solid: Bool = true, ruled: Bool,
   - `firstVertex`: optional starting tip point for cone/taper shapes.
   - `lastVertex`: optional ending tip point for cone/taper shapes.
 - **Returns:** Lofted shape, or `nil` on failure.
+- **Refuses:** with `solid: true`, a result that would enclose nothing returns `nil` (#3627): every section in one plane, a vertex in the plane of the only profile, or sections that go out and come back over themselves. OCCT reports success for these and hands back a solid of zero volume. The measure is volume over area against `Precision::Confusion()` (1e-7), so a thin solid is still built.
 - **Refuses:** fewer than two sections return `nil`, where `firstVertex` and `lastVertex` each count as a section. One profile with no vertex used to end the process with SIGSEGV when `ruled` was `false` and to return an invalid shape when it was `true` (#3099); one profile plus a vertex is a cone and still works.
 - **OCCT:** `BRepOffsetAPI_ThruSections` (via `OCCTShapeCreateLoftAdvanced`).
 - **Example:**
