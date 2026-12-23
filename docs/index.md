@@ -67,4 +67,4 @@ figure (interactive 3D where it helps). The **[Cookbook index](guides/cookbook/)
 ## Project
 
 - Source & issues: [github.com/gsdali/OCCTSwift](https://github.com/gsdali/OCCTSwift)
-- Install via Swift Package Manager, pin `from: "4.0.2"` (SemVer-stable since v1.0.0; `from: "1.0.0"` resolves to the 1.x line and never reaches 4.x).
+- Install via Swift Package Manager, pin `.upToNextMinor(from: "4.1.0")`. A version reads `UPSTREAM.BREAKING.COMPATIBLE`: a breaking change moves the second number, so `from:` would resolve across breaks ([versioning](SEMVER.md)).
