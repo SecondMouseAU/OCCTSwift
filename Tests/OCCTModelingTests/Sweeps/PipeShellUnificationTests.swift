@@ -195,12 +195,17 @@ struct Issue503PipeShellTests {
             return
         }
         let profiles = [start, end]
+        // withContact: without it the round-corner solid for these two sections fails
+        // BRepCheck_Analyzer and is refused (#3680).
         let transformed = Self.fingerprint(
-            Shape.pipeShellMultiSection(spine: spine, profiles: profiles, transition: .transformed))
+            Shape.pipeShellMultiSection(
+                spine: spine, profiles: profiles, transition: .transformed, withContact: true))
         let rightCorner = Self.fingerprint(
-            Shape.pipeShellMultiSection(spine: spine, profiles: profiles, transition: .rightCorner))
+            Shape.pipeShellMultiSection(
+                spine: spine, profiles: profiles, transition: .rightCorner, withContact: true))
         let roundCorner = Self.fingerprint(
-            Shape.pipeShellMultiSection(spine: spine, profiles: profiles, transition: .roundCorner))
+            Shape.pipeShellMultiSection(
+                spine: spine, profiles: profiles, transition: .roundCorner, withContact: true))
 
         #expect(transformed != nil)
         #expect(rightCorner != nil)

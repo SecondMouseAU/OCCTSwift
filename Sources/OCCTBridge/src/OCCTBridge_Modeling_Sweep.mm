@@ -304,6 +304,8 @@
 #include <BRepPrimAPI_MakeCone.hxx>
 #include <BRepPrimAPI_MakeTorus.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
+#include <BRepGProp.hxx>
+#include <GProp_GProps.hxx>
 #include <Message_ProgressIndicator.hxx>
 #include <Message_ProgressRange.hxx>
 #include <Message_ProgressScope.hxx>
@@ -2712,14 +2714,46 @@ OCCTShapeRef OCCTThruSectionsGeneratedFace(OCCTThruSectionsRef ref, OCCTShapeRef
 
 OCCTShapeRef OCCTShapeCreatePipeSweep(OCCTWireRef profile, OCCTWireRef path)
 {
-  if (!profile || !path)
+  if (!profile || !path || profile->wire.IsNull() || path->wire.IsNull())
     return nullptr;
   try
   {
-    BRepOffsetAPI_MakePipe maker(path->wire, profile->wire);
+    // #3679: BRepOffsetAPI_MakePipe sweeps a wire into a shell and a face into a solid
+    // (BRepFill_Pipe::MakeShape, the TopAbs_WIRE and TopAbs_FACE cases), so a solid needs the
+    // face. It is built the way DRAW's `mkplane` builds one with OnlyPlane set
+    // (BRepTest_SurfaceCommands.cxx). An open or non-planar wire bounds no face and stays a shell.
+    TopoDS_Shape section    = profile->wire;
+    bool         solidAsked = false;
+    if (BRep_Tool::IsClosed(profile->wire))
+    {
+      BRepBuilderAPI_MakeFace face(profile->wire, Standard_True);
+      if (face.IsDone())
+      {
+        // #263: the refusal OCCTShapeCreateExtrusion makes for the same face.
+        if (occtHasSelfIntersectingWire(face.Face()))
+          return nullptr;
+        section    = face.Face();
+        solidAsked = true;
+      }
+    }
+    BRepOffsetAPI_MakePipe maker(path->wire, section);
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    if (solidAsked)
+    {
+      // MakePipe documents a G1 spine and reports IsDone() on a cornered one all the same. A
+      // profile whose plane holds the path's tangent gives a flat solid that BRepCheck_Analyzer
+      // passes. Neither is the solid asked for, so both are refused.
+      if (!BRepCheck_Analyzer(maker.Shape()).IsValid())
+        return nullptr;
+      GProp_GProps volume, area;
+      BRepGProp::VolumeProperties(maker.Shape(), volume);
+      BRepGProp::SurfaceProperties(maker.Shape(), area);
+      // Mean thickness below OCCT's own confusion tolerance.
+      if (std::abs(volume.Mass()) <= Precision::Confusion() * area.Mass())
+        return nullptr;
+    }
     return new OCCTShape(maker.Shape());
   }
   catch (...)
