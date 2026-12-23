@@ -1120,12 +1120,20 @@ public func biTgteBlend(edgeIndices: [Int], radius: Double, tolerance: Double = 
 - **Parameters:**
   - `edgeIndices`: zero-based indices into `edges()`, the same enumeration `edge(at:)` and
     `Edge.index` use, so a geometrically selected edge feeds straight in.
-  - `radius`: blend radius. Its sign is OCCT's choice of the side the ball rolls on; 0, NaN and
-    the infinities answer `nil` (#3613).
+  - `radius`: blend radius. Its sign is OCCT's choice of the side the ball rolls on: positive rounds
+    a concave edge and leaves a convex one as it is, negative does the reverse. 0, NaN and the
+    infinities answer `nil` (#3613).
   - `tolerance`: geometric tolerance.
   - `nubs`: if `true`, outputs NUBS (Non-Uniform B-Spline) surfaces; if `false`, outputs NURBS.
 - **Returns:** Blended shape, or `nil` if blending fails, including when any index names no edge,
   which refuses the whole request rather than blending the rest (#568).
+- **The named edges are where the ball starts, not the set of edges rounded (#3674).**
+  `BiTgte_Blend` carries the ball on across the faces it meets. Measured: one edge of a box with a
+  negative radius rounds all twelve edges and eight corners (26 faces), and one floor or wall edge of
+  a square pocket with a positive radius rounds the whole pocket. OCCT limits the roll with stopping
+  faces (`SetStoppingFace`), which this method does not take; on a box, stopping at every face away
+  from the edge leaves a shell with free edges. Use `filleted(edges:radius:)` to round only the named
+  edges. The result is a shell, and it may have free edges.
 - **OCCT:** `BiTgte_Blend::Perform` via `OCCTBiTgteBlend`.
 - **Changed in #613:** the indices addressed a `TopExp_Explorer` walk, one entry per topology
   *occurrence* (24 on a 12-edge box), not `edges()`. Measured on an L-bracket, no index reached the
