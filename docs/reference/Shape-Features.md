@@ -1602,6 +1602,19 @@ public static func pipeShellWithLaw(
 
 The law value defines how the profile scales along the spine: 1.0 = no scaling, 2.0 = double size.
 
+The law's own parameter range is stretched over the whole spine. OCCT places each edge junction by arc length and runs the law linearly in the curve parameter inside an edge (`BRepFill_Sweep`, which `BRepOffsetAPI_MakePipeShell::SetLaw` and DRAW's `addsweep` both go through). On a line, arc or helix edge the two agree; on a B-spline edge they need not. For a law in arc length, reparameterise the edge first:
+
+```swift
+let spine = Wire.interpolate(through: [
+    SIMD3(0, 0, 0), SIMD3(2, 0, 6), SIMD3(6, 3, 11), SIMD3(6, 8, 16),
+])!
+let edge = Shape.fromWire(spine)!.subShapes(ofType: .edge).first!
+let byLength = Wire.wireFromEdges([Edge(edge.curvilinearParameter()!)!])!
+let horn = Shape.pipeShellWithLaw(
+    spine: byLength, profile: Wire.circle(radius: 1)!, law: LawFunction.linear(from: 1, to: 2)!)
+print(horn != nil)  // true
+```
+
 - **Parameters:** `spine`, path wire; `profile`, profile wire; `law`, a `LawFunction` defining the scale along the spine; `solid`, produce a solid.
 - **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer` or encloses nothing.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` with law function (via `OCCTShapeCreatePipeShellWithLaw`).

@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `pipeShellWithLaw` documents which spine parameter its law follows (#3682)
+
+The law's range is stretched over the whole spine: edge junctions sit at their arc length, and inside an edge the law runs linearly in the curve parameter. On a line, arc or helix that is arc length; on a B-spline edge it need not be. For a law in arc length, reparameterise the edge with `Shape.curvilinearParameter` first. Behaviour is unchanged.
+
 ### `PipeShellBuilder.makeSolid()` refuses the solids `pipeShell` refuses (#3721)
 
 `PipeShellBuilder.makeSolid()` returned `true`, and `shape` a `Solid`, for a result that fails `BRepCheck_Analyzer` or encloses nothing (a profile edge-on to the spine). It now returns `false` for both and `shape` is then `nil`, as `Shape.pipeShell(solid: true)` returns `nil`. A sound solid, and the shell before `makeSolid()`, are unchanged.
