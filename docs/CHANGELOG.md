@@ -20,6 +20,37 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `collectFromDrawing` writes each silhouette edge once (#3638)
+
+On `DXFWriter`, `PDFWriter` and `SVGWriter`, every silhouette edge of a view with curved surfaces
+was written twice: a visible one on `VISIBLE` and `OUTLINE`, a hidden one dashed on `HIDDEN` and
+again continuous on `OUTLINE`. The collection now stages only `visibleEdges` and `hiddenEdges`,
+which already hold the silhouettes. Nothing collected from a `Drawing` lands on the `OUTLINE`
+layer any more; the layer is still declared and accepts entities staged by hand.
+`Drawing.outlineEdges` is unchanged.
+
+### A dimension collected at a scale states the size of the part (#3637)
+
+`collectFromDrawing(_:translate:scale:)` on `DXFWriter`, `PDFWriter` and `SVGWriter` wrote linear,
+radial, diameter and ordinate dimension text from the scaled geometry, so a 10 mm span on a view
+placed at 2:1 read `20.00` and at 1:2 read `5.00`. The text now comes from the dimension as
+authored, and only the geometry is scaled. Explicit `label` strings and angular dimensions are
+unchanged.
+
+### `RunoutStyle` is honoured: `.tapered(turns:)` fades the groove and `.filleted(radius:)` refuses what it cannot build (#3623)
+
+`.tapered(turns:)` ignored `turns` and filleted by half a pitch; `.filleted(radius:)` returned the plain thread when the kernel could not fillet it. A tapered runout now shallows the groove linearly to 2 per cent of its depth over the last `turns * lead` of the thread, ending at its far end, in `threadedShaft` and `threadedHole` alike. `.filleted` returns the kernel's answer, so a radius that cannot be built is `nil` and no longer the plain thread. A `.tapered` turn count that is not a positive finite number is `nil`.
+
+```swift
+let bolt = blank.threadedShaft(
+    axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, length: 20,
+    runout: .tapered(turns: 2))   // the last two turns fade out
+```
+
+### `threadedHole(starts: n)` cuts n interleaved starts of lead `n * pitch` (#3622)
+
+An n-start `threadedHole` advanced every start by one pitch per turn, so its n helices overlapped into one wide groove, removed far more material than a single start, and took minutes. The lead is now `starts * pitch` and the starts sit `360 / starts` degrees apart, as `threadedShaft` already built them; the volume removed per mm of depth is that of a single-start thread of the same pitch. The boolean sometimes dropped one start of a multi-start cut and still reported success, so each start is now checked in the result: a thread with a start missing is rebuilt from the next cutter variant, and the call answers `nil` when none has every start.
+
 ### Shape.volume reads a BSpline face of many knot spans correctly, which fixes threaded holes up to 2.2% off (#3625)
 
 `Shape.volume`, `properties(density:)`, `centerOfMass` and `volumeInertia` integrated every face with one Gauss rule capped at 61 points, which cannot resolve a BSpline surface of hundreds of knot spans. The thread surface of an analytic-helicoid `threadedHole` is three such faces, and the volume read -1.6% (M30) and +2.2% (M10 left-handed) against the volume of the same shape's triangulation. A shape holding a face whose requested order exceeds that cap (a cubic surface of 8 knot spans or more) is now integrated face by face with that face split at its knot spans and the error verified to 1e-4; every other shape takes OCCT's call unchanged. The M30 hole now reads 131745.6 (triangulated 131722.6) and the M10 left-handed hole 4931.6 (4922.5). A pipe-shell sweep moves by about 0.15% (a Frenet sweep that read 177.348 reads 177.119). A thread solid costs about 1 to 2 seconds per volume call, where the default rule took 0.05 s; a sweep costs less than before.
