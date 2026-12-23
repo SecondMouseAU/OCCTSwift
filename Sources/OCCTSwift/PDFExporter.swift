@@ -214,7 +214,10 @@ public final class PDFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         // CTM: map mm → pts so all geometry/line widths/text heights stay in mm.
         let mmToPt = 72.0 / 25.4
         s += "q\n"
-        s += "\(formatMM(mmToPt)) 0 0 \(formatMM(mmToPt)) 0 0 cm\n"
+        // Not `formatMM`: four decimals turns 72 / 25.4 into 2.8346, which draws the page
+        // 0.0016% small against the MediaBox (#3646). Coordinates stay at four decimals.
+        let factor = String(cFormat: "%.10f", mmToPt)
+        s += "\(factor) 0 0 \(factor) 0 0 cm\n"
         s += "0 0 0 RG\n"
 
         // Group entities by layer so we can set linewidth + dash once per group.

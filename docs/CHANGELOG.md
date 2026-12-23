@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `PDFWriter` page content is at exact millimetre scale (#3646)
+
+The matrix that turns millimetres into points was written as `2.8346`, so everything on the page was 0.0016% small (0.019 mm across an A0 sheet). It is now written to ten decimals.
+
 ### The faceted thread cutter shares its chord sag, and an external cut with a covered groove is refused (#3621)
 
 The faceted fallback of the cut path lofts the groove through sections joined by straight chords, which dip below the helix they approximate by 2.5% of the radius at the 14 sections a turn it used (8% on a long thread, at the 220-section cap). Internal faceted threads came out with the groove root short of the nominal diameter, and an external tapered or rounded thread (NPT, BSPT, knuckle) was left with a skin of blank material across the mouth of the groove, which the bounding-box and volume checks cannot see because it removes the same volume. The cutter now has about 20 sections a turn (at most 300) with its corners scaled so the chord error is shared above and below the helix (0.6% of the radius at 20 a turn), an external mouth is scaled so it clears the blank half way between sections, and an external faceted cut is probed for a covered groove, redone once at a higher density, and returned as nil if the mouth is still covered.
