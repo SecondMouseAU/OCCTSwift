@@ -20,6 +20,26 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `pipeShell` refuses a solid that encloses nothing (#3700)
+
+With `solid: true`, `Shape.pipeShell`, `pipeShellMultiSection` and `pipeShellWithLaw` returned a flat `Solid` with no volume for a profile edge-on to the spine. They now return `nil`. A thin solid is still built, and `solid: false` is unchanged.
+
+### `ThruSectionsBuilder` refuses a solid that encloses nothing (#3705)
+
+With `isSolid: true`, `build()` returned `true` and `shape` was a `Solid` of no volume for sections in one plane, the same wire twice, or sections that go out and come back. `build()` now returns `false` and `shape` is `nil`, as `Shape.loft` answers for the same sections. A thin solid is still built, and `isSolid: false` is unchanged.
+
+### `Shape.loft` refuses a solid that encloses nothing (#3627)
+
+With `solid: true`, `Shape.loft` returned a `Solid` of no volume, often one `isValid` accepted, for profiles in one plane, for the same profile twice, and for profiles that go out and come back over themselves. Both overloads now return `nil`. The line is volume over area at `Precision::Confusion()` (1e-7), so a thin solid is still built, and `solid: false` is unchanged. `ThruSectionsBuilder` is not covered.
+
+### Version numbers are `UPSTREAM.BREAKING.COMPATIBLE` from v4.1.0
+
+The first number of an OCCTSwift version now moves only when OCCTSwift moves to a new upstream OCCT release line. A release that holds a breaking change moves the second number, and every other release moves the third. Pin `.upToNextMinor(from: "4.1.0")`: `from: "4.1.0"` resolves across second numbers and so across breaks. Each second-number release lists its break set in `docs/SEMVER.md`. The rule is `okf/policies/version-numbering.md`.
+
+### An external knuckle thread, and any other faceted thread cut, no longer returns nil on a loaded machine (#3687)
+
+`threadedShaft` and `threadedHole` ran every boolean of their cut path under `Shape.defaultBooleanTimeout`, 120 s of wall-clock time. On a busy machine a cut that needs a few seconds of CPU can take longer than that, so the same input gave a solid in one run and `nil` in another. The faceted cutter, which is the last candidate, now runs with no time bound. The analytic and smooth candidates keep the bound and fall through to the next when it passes.
+
 ### `pipeShell(solid: true)` returns nil instead of an invalid solid (#3680)
 
 `pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` now check a solid with `BRepCheck_Analyzer` and return `nil` when it fails. OCCT reports success for these: a spine with a corner under `.transformed` (use `.rightCorner` or `.roundCorner`), a profile wider than the bend it turns, and a spine that leaves the shell with free edges. A round corner between sections of different size can also need `withContact: true`. `solid: false` returns the shell as before.
