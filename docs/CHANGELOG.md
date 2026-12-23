@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Dimensions have filled arrowheads and the datum triangle is filled (#3662)
+
+`addDimension` and `collectFromDrawing` on `DXFWriter`, `PDFWriter` and `SVGWriter` drew no terminators. Linear, diameter and angular dimensions now have two filled arrowheads and radial dimensions one (ordinate dimensions none), with OCCT's `Prs3d_DimensionAspect` sizes: 6 long, 12 degrees either side, in paper units. A span shorter than the label and two heads gets them outside with 6 long tails, and a diameter label then moves out past the tail; otherwise the dimension line or arc stops at the arrow bases. **Behaviour change:** every dimensioned export changes, line endpoints and counts included, and `DrawingAnnotation.datumFeature` returns its triangle as one new `.filledPolygon` annotation in place of three `.centreline` segments, on the `DIMENSION` layer. `DrawingAnnotation` gains the `filledPolygon(FilledPolygon)` case, so an exhaustive `switch` over it needs a new arm.
+
 ### `addAutoDimensions` no longer puts diameters on fillets and rounds (#3654)
 
 Every circular edge got a diameter dimension, so a plate with rounded edges and no hole got diameters on its fillet arcs. A circle is now dimensioned only when its edges cover more than half a turn, the rule `addAutoCentermarks` uses, and a circle split into several arcs gets one diameter instead of one per arc. Fillet arcs and the semicircular ends of a slot get no dimension and are not listed in `skipped`; use `addRadialDimension` for a radius.
