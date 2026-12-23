@@ -345,7 +345,8 @@ struct AsymmetricThreadGrooveTests {
         let spec = ThreadSpec(customProfile: profile, nominalDiameter: 20, pitch: 4, cutDepth: 1.2)
 
         #expect(tappedHole(spec, depth: 8, blockHeight: 12) == nil)
-        // Four flanks, so the direct rod build declines it and the shaft takes the cut path.
+        // Four flank segments, and the direct rod build takes at most two, so the shaft takes the
+        // cut path.
         let rod = try #require(Shape.cylinder(radius: 10, height: 12))
         let shaft = rod.threadedShaft(
             axisOrigin: .zero, axisDirection: Self.up, spec: spec, length: 12)

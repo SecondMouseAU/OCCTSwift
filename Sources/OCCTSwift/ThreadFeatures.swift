@@ -1416,9 +1416,9 @@ extension Shape {
     /// come through (#3624). The external faceted build chords the outline into straight sections
     /// of the loft, so its widths carry the sag of the chord (#3621).
     ///
-    /// Returns nil for a profile that is not the symmetric trapezoid and has no single outline, one
-    /// with more than one groove per pitch on the side being cut (#3669), as well as when the loft
-    /// fails.
+    /// Returns nil for a profile that is not the symmetric trapezoid and has no single outline,
+    /// which is one with more than one groove per pitch on the side being cut (#3669), and when the
+    /// loft fails.
     ///
     /// `lead` is the axial advance per turn of the helix (`starts * pitch`); the groove's own width
     /// still comes from `spec.pitch`. The two differ for a multi-start thread, where the N cutters
