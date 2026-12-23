@@ -3961,6 +3961,66 @@ OCCTShapeRef OCCTShapeIntersectEx(OCCTShapeRef shape1,
                                           outTimedOut);
 }
 
+// Runs the self-interference analysis behind OCCTShapeSelfIntersectsBounded and
+// OCCTShapeSelfIntersectionFaults into `aa`. Returns true when it completed and every result it
+// holds is a BOPAlgo_SelfIntersect (none meaning clean), false when it does not answer the
+// question: aborted by the watchdog, or some other fault recorded.
+static bool occtAnalyzeSelfInterference(BOPAlgo_ArgumentAnalyzer& aa,
+                                        const TopoDS_Shape&       shape,
+                                        double                    timeoutSeconds,
+                                        bool                      stopOnFirst)
+{
+  aa.SetShape1(shape);
+  aa.ArgumentTypeMode()  = Standard_True; // basic argument sanity
+  aa.SelfInterMode()     = Standard_True; // the self-interference test we care about
+  aa.StopOnFirstFaulty() = stopOnFirst;
+  aa.SetRunParallel(Standard_False);
+  Handle(OCCTBoolTimeoutBreaker) breaker;
+  if (timeoutSeconds > 0.0)
+  {
+    breaker                     = new OCCTBoolTimeoutBreaker(timeoutSeconds);
+    Message_ProgressRange range = breaker->Start();
+    aa.Perform(range);
+  }
+  else
+  {
+    aa.Perform();
+  }
+  // An aborted analysis answers nothing, whatever it recorded on the way out.
+  // BOPAlgo_CheckerSI::CheckFaceSelfIntersection clears BOPDS_DS::Interferences() on
+  // entry, and the PostTreat that follows re-adds only pairs passing its own per-type
+  // gates, which for a valid solid's face adjacency is none. Interrupt the analysis
+  // before that Clear() and TestSelfInterferences reads the pave filler's own raw map
+  // instead, so a clean box reports up to three BOPAlgo_SelfIntersect results of its
+  // own. Measured in Scripts/repro/1054-selfintersect-fault-kinds/, which localises the
+  // transition to one poll with every other observable identical either side.
+  if (!breaker.IsNull() && breaker->tripped())
+    return false;
+  // HasFaulty() is "did any enabled mode record something", and ArgumentTypeMode is
+  // enabled too, so read the statuses instead. BOPAlgo_BadType (an argument BOP cannot
+  // use, e.g. an emptied solid) and BOPAlgo_OperationAborted (the self-interference pass
+  // gave up) are recorded the same way a real interference is, and neither is an answer
+  // to "does this shape self-intersect".
+  //
+  // Any of them outranks a BOPAlgo_SelfIntersect in the same list, deliberately.
+  // BOPAlgo_OperationAborted is appended after whatever the aborted pass had already recorded,
+  // and it is appended for any BOPAlgo_CheckerSI error, not only a watchdog break, so the
+  // tripped() test above does not cover it: the unbounded entry point never has a breaker at
+  // all. BOPAlgo_CheckUnknown is the other status that can share the list with a genuine
+  // interference, since Perform's own catch appends it after TestSelfInterferences has run.
+  // Both mean the analysis did not finish. BOPAlgo_BadType cannot share the list either, on
+  // both of the branches that record it: a shape with no geometry
+  // (BOPTools_AlgoTools3D::IsEmptyShape) and a null shape, which TestTypes catches first.
+  // TestSelfInterferences skips both.
+  for (NCollection_List<BOPAlgo_CheckResult>::Iterator it(aa.GetCheckResult()); it.More();
+       it.Next())
+  {
+    if (it.Value().GetCheckStatus() != BOPAlgo_SelfIntersect)
+      return false;
+  }
+  return true;
+}
+
 // Reports whether a shape self-intersects (overlapping/interfering sub-faces), the
 // defect that BRepCheck_Analyzer misses but that poisons downstream booleans (#206).
 // BOPAlgo_ArgumentAnalyzer's self-interference test is authoritative but can be slow
@@ -3999,68 +4059,81 @@ int32_t OCCTShapeSelfIntersectsBounded(OCCTShapeRef shape, double timeoutSeconds
   {
     OCC_CATCH_SIGNALS
     BOPAlgo_ArgumentAnalyzer aa;
-    aa.SetShape1(shape->shape);
-    aa.ArgumentTypeMode()  = Standard_True; // basic argument sanity
-    aa.SelfInterMode()     = Standard_True; // the self-interference test we care about
-    aa.StopOnFirstFaulty() = Standard_True; // bail as soon as one fault is found
-    aa.SetRunParallel(Standard_False);
-    Handle(OCCTBoolTimeoutBreaker) breaker;
-    if (timeoutSeconds > 0.0)
-    {
-      breaker                     = new OCCTBoolTimeoutBreaker(timeoutSeconds);
-      Message_ProgressRange range = breaker->Start();
-      aa.Perform(range);
-    }
-    else
-    {
-      aa.Perform();
-    }
-    // An aborted analysis answers nothing, whatever it recorded on the way out.
-    // BOPAlgo_CheckerSI::CheckFaceSelfIntersection clears BOPDS_DS::Interferences() on
-    // entry, and the PostTreat that follows re-adds only pairs passing its own per-type
-    // gates, which for a valid solid's face adjacency is none. Interrupt the analysis
-    // before that Clear() and TestSelfInterferences reads the pave filler's own raw map
-    // instead, so a clean box reports up to three BOPAlgo_SelfIntersect results of its
-    // own. Measured in Scripts/repro/1054-selfintersect-fault-kinds/, which localises the
-    // transition to one poll with every other observable identical either side.
-    if (!breaker.IsNull() && breaker->tripped())
+    // StopOnFirstFaulty: one fault answers the question.
+    if (!occtAnalyzeSelfInterference(aa, shape->shape, timeoutSeconds, true))
       return -1;
-    // HasFaulty() is "did any enabled mode record something", and ArgumentTypeMode is
-    // enabled too, so read the statuses instead. BOPAlgo_BadType (an argument BOP cannot
-    // use, e.g. an emptied solid) and BOPAlgo_OperationAborted (the self-interference pass
-    // gave up) are recorded the same way a real interference is, and neither is an answer
-    // to "does this shape self-intersect".
-    bool selfIntersects = false;
-    bool otherFault     = false;
-    for (NCollection_List<BOPAlgo_CheckResult>::Iterator it(aa.GetCheckResult()); it.More();
-         it.Next())
-    {
-      if (it.Value().GetCheckStatus() == BOPAlgo_SelfIntersect)
-        selfIntersects = true;
-      else
-        otherFault = true;
-    }
-    // otherFault wins over selfIntersects, deliberately. BOPAlgo_OperationAborted is
-    // appended after whatever the aborted pass had already recorded, and it is appended
-    // for any BOPAlgo_CheckerSI error, not only a watchdog break, so the tripped() test
-    // above does not cover it: the unbounded entry point never has a breaker at all.
-    // BOPAlgo_CheckUnknown is the other status that can share the list with a genuine
-    // interference, since Perform's own catch appends it after TestSelfInterferences has
-    // run. Both mean the analysis did not finish, so both outrank what it managed to
-    // record. BOPAlgo_BadType cannot share the list either, on both of the branches that
-    // record it: a shape with no geometry (BOPTools_AlgoTools3D::IsEmptyShape) and a null
-    // shape, which TestTypes catches first. TestSelfInterferences skips both.
-    if (otherFault)
-      return -1; // analysed something, but not the question asked
-    if (selfIntersects)
-      return 1; // conclusive
-    return 0;   // completed clean
+    return aa.GetCheckResult().IsEmpty() ? 0 : 1;
   }
   catch (...)
   {
     occtRecordCaughtException(__func__);
     return -1; // interrupted by the watchdog, or analyzer error, either way indeterminate
   }
+}
+
+bool OCCTShapeSelfIntersectionFaults(OCCTShapeRef shape,
+                                     double       timeoutSeconds,
+                                     OCCTSelfIntersectionFault* _Nullable* _Nonnull outFaults,
+                                     int32_t* _Nonnull outCount)
+{
+  *outFaults = nullptr;
+  *outCount  = 0;
+  if (!shape)
+    return false;
+  occtEnsureSignals();
+  try
+  {
+    OCC_CATCH_SIGNALS
+    BOPAlgo_ArgumentAnalyzer aa;
+    // StopOnFirstFaulty off, as `bopargcheck` runs it without its #B option. It only gates the
+    // modes that run after self-interference, so the list is the same one either way for the
+    // two modes set here.
+    if (!occtAnalyzeSelfInterference(aa, shape->shape, timeoutSeconds, false))
+      return false;
+    const NCollection_List<BOPAlgo_CheckResult>& results = aa.GetCheckResult();
+    if (results.IsEmpty())
+      return true; // completed clean
+
+    TopTools_IndexedMapOfShape             maps[TopAbs_SHAPE];
+    std::vector<OCCTSelfIntersectionFault> faults;
+    faults.reserve(results.Extent());
+    for (NCollection_List<BOPAlgo_CheckResult>::Iterator it(results); it.More(); it.Next())
+    {
+      // TestSelfInterferences names one sub-shape for an interference of a shape with itself
+      // and two otherwise, all on the Shape1 side.
+      OCCTSelfIntersectionFault fault = {-1, -1, -1, -1};
+      int32_t                   named = 0;
+      for (NCollection_List<TopoDS_Shape>::Iterator sub(it.Value().GetFaultyShapes1());
+           sub.More() && named < 2;
+           sub.Next(), ++named)
+      {
+        const TopAbs_ShapeEnum type = sub.Value().ShapeType();
+        if (maps[type].IsEmpty())
+          occtMapSubShapes(shape->shape, type, maps[type]);
+        const int32_t index = maps[type].FindIndex(sub.Value()) - 1;
+        // Not one of the input's own sub-shapes: no index to give, so no answer.
+        if (index < 0)
+          return false;
+        (named == 0 ? fault.type1 : fault.type2)   = type;
+        (named == 0 ? fault.index1 : fault.index2) = index;
+      }
+      faults.push_back(fault);
+    }
+    *outFaults = new OCCTSelfIntersectionFault[faults.size()];
+    std::copy(faults.begin(), faults.end(), *outFaults);
+    *outCount = static_cast<int32_t>(faults.size());
+    return true;
+  }
+  catch (...)
+  {
+    occtRecordCaughtException(__func__);
+    return false;
+  }
+}
+
+void OCCTSelfIntersectionFaultsRelease(OCCTSelfIntersectionFault* _Nullable faults)
+{
+  delete[] faults;
 }
 
 // --- Detailed self-intersection check with progress info (#1068) ---
