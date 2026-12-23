@@ -18,7 +18,9 @@ struct AngularDimensionReflexSweepTests {
         let angular = DrawingDimension.Angular(
             vertex: .zero,
             ray1: SIMD2(10 * cos(minus100), 10 * sin(minus100)),
-            ray2: SIMD2(10 * cos(plus100), 10 * sin(plus100))
+            ray2: SIMD2(10 * cos(plus100), 10 * sin(plus100)),
+            // Small enough that the arrowheads go outside, which leaves the arc untrimmed (#3662).
+            arcRadius: 10
         )
         #expect(abs(angular.value * 180 / .pi - 160.0) < 1e-6, "sanity: Angular.value itself")
 

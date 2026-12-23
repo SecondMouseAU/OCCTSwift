@@ -1252,12 +1252,20 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromChamferEdges(OCCTShapeRef   shape,
     // edge of this shape rejects the call rather than chamfering the rest. It cannot use that
     // helper itself, which is BRepFilletAPI_MakeFillet-typed, but both now resolve their
     // indices through the same occtUseSubShapesByIndex. See OCCTBridge_Internal.h.
-    if (!occtUseSubShapesByIndex(
-          shape->shape,
-          TopAbs_EDGE,
-          edgeIndices,
-          count,
-          [&](const TopoDS_Shape& edge, int32_t) { op->Add(distance, TopoDS::Edge(edge)); }))
+    // #3617: OCCT makes no contour of an edge between tangent faces, or on a free boundary, and
+    // says nothing, so the other edges would build and that one stay sharp. The call is refused,
+    // as OCCTShapeChamferTwoDistances refuses it (#3614). An edge already in a contour keeps one.
+    bool allChamfered = true;
+    if (!occtUseSubShapesByIndex(shape->shape,
+                                 TopAbs_EDGE,
+                                 edgeIndices,
+                                 count,
+                                 [&](const TopoDS_Shape& edge, int32_t) {
+                                   const TopoDS_Edge anEdge = TopoDS::Edge(edge);
+                                   op->Add(distance, anEdge);
+                                   allChamfered = allChamfered && op->Contour(anEdge) != 0;
+                                 })
+        || !allChamfered)
       return nullptr;
     op->Build();
     if (!op->IsDone())

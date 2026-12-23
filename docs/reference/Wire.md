@@ -819,7 +819,7 @@ public func filletedAll2D(radius: Double) -> Wire?
 Attempts to fillet every vertex with the given radius. If some vertices cannot be filleted (radius too large for adjacent edge lengths), `ChFi2d_Builder` may return the partially-filleted or original wire rather than `nil`.
 
 - **Parameters:** `radius`, fillet radius for all corners.
-- **Returns:** Wire with rounded corners, or `nil` on failure.
+- **Returns:** Wire with rounded corners, or `nil` on failure, including a radius that is not finite and above 0 (#3613).
 - **OCCT:** `ChFi2d_Builder::AddFillet` applied to each vertex in the `TopTools_IndexedMapOfShape`.
 - **Example:**
   ```swift
@@ -866,7 +866,7 @@ public func chamferedAll2D(distance: Double) -> Wire?
 Applies equal `distance1 == distance2 == distance` chamfers to each adjacent-edge pair. If some corners cannot be chamfered, the builder may return a partially-chamfered result.
 
 - **Parameters:** `distance`, chamfer setback on both edges at each corner.
-- **Returns:** Wire with chamfered corners, or `nil` on failure.
+- **Returns:** Wire with chamfered corners, or `nil` on failure, including a distance that is not finite and above 0 (#3613).
 - **OCCT:** `ChFi2d_Builder::AddChamfer` applied to each adjacent edge pair.
 - **Example:**
   ```swift
