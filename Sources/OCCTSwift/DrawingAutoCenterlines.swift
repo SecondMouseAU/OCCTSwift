@@ -18,6 +18,11 @@ extension Drawing {
     /// Project the shape's axes of revolution into this drawing's view plane and
     /// add them as `.chain` centrelines.
     ///
+    /// An axis is drawn only when the faces around it cover more than half a turn: a hole, a boss
+    /// or a turned surface, including one that a flat or a keyway interrupts. The axis of a fillet
+    /// or a round, which covers half a turn or less, is not drawn and is not listed in `skipped`.
+    /// `Shape.revolutionAxes` still reports it.
+    ///
     /// - Parameters:
     ///   - shape: The source 3D shape (typically the one this drawing was projected from).
     ///   - viewDirection: The projection direction used to create this drawing. Pass the same
@@ -43,7 +48,10 @@ extension Drawing {
         guard vectorLength(viewDirection) > 0, vectorLength(viewDirection).isFinite else {
             return AutoCentrelineResult(added: [], skipped: [])
         }
-        let axes = shape.revolutionAxes(tolerance: tolerance)
+        let faces = shape.faces()
+        let axes = shape.revolutionAxes(tolerance: tolerance).filter {
+            coversMoreThanHalfATurn(faces: faces, about: $0, tolerance: tolerance)
+        }
         let bb = bounds ?? (min: SIMD2(-1000, -1000), max: SIMD2(1000, 1000))
         var added: [DrawingAnnotation] = []
         var skipped: [ShapeAxis] = []
@@ -79,6 +87,10 @@ extension Drawing {
     /// Walk the circular edges of `shape` and add a `.centermark` at each visible circle's
     /// projected centre.
     ///
+    /// Only a circle whose edges cover more than half a turn is marked. A circle split into
+    /// several arcs counts as one and gets one mark; the arc at the end of a fillet or a round
+    /// is neither marked nor listed in `skipped`, and nor is the semicircle at the end of a slot.
+    ///
     /// A circle is visible when its plane normal is roughly parallel to the view direction
     /// (the circle faces the viewer). A circle whose normal is roughly perpendicular to the
     /// view direction projects edge-on, to a line segment rather than a circle, and is skipped.
@@ -97,7 +109,11 @@ extension Drawing {
         let viewZ = normalizedVector(viewDirection)
         var added: [DrawingAnnotation] = []
         var skipped: [Edge] = []
-        for edge in shape.edges() where edge.curveType == .circle {
+        let circles = shape.edges().filter { $0.curveType == .circle }
+        var marked: Set<Int> = []
+        for (edge, circle) in zip(circles, wholeCircleIndices(of: circles)) {
+            // nil: these arcs do not add up to a hole or a boss (#3640).
+            guard let circle, !marked.contains(circle) else { continue }
             if let vis = testCircleVisibility(
                 edge: edge,
                 viewZ: viewZ,
@@ -114,10 +130,121 @@ extension Drawing {
                     centre: vis.centre2D, extent: extent,
                     id: "auto-mark-\(added.count)")
                 added.append(ann)
+                marked.insert(circle)
             }
         }
         return AutoCentermarkResult(added: added, skipped: skipped)
     }
+}
+
+// MARK: - How much of a turn (#3640)
+
+/// An angular interval about an axis, in radians.
+private struct AngularInterval {
+    let start: Double
+    let span: Double
+}
+
+/// A hole, boss or turned surface covers more than this; a fillet or a round does not.
+private let halfTurnLimit = Double.pi + 1e-6
+
+/// The angle covered by the union of the intervals, so that arcs lying over each other (two
+/// solids in a compound, say) are not counted twice.
+private func coveredAngle(_ intervals: [AngularInterval]) -> Double {
+    let turn = 2 * Double.pi
+    var pieces: [(Double, Double)] = []
+    for interval in intervals {
+        if interval.span >= turn { return turn }
+        var start = interval.start.truncatingRemainder(dividingBy: turn)
+        if start < 0 { start += turn }
+        let end = start + interval.span
+        pieces.append((start, min(end, turn)))
+        if end > turn { pieces.append((0, end - turn)) }
+    }
+    var total = 0.0
+    var reached = 0.0
+    for (start, end) in pieces.sorted(by: { $0.0 < $1.0 }) where end > reached {
+        total += end - max(start, reached)
+        reached = end
+    }
+    return total
+}
+
+/// The interval of width `span` centred on the direction from the axis to `point`.
+///
+/// Every interval about one axis has to be measured from the same zero, so callers pass the same
+/// `axis` (sign included) for all of them.
+private func angularInterval(
+    around point: SIMD3<Double>, span: Double,
+    centre: SIMD3<Double>, axis: SIMD3<Double>
+) -> AngularInterval {
+    let (x, y) = perpendicularBasis(to: axis)
+    let radial = point - centre
+    let middle = atan2(dotProduct(radial, y), dotProduct(radial, x))
+    return AngularInterval(start: middle - span / 2, span: span)
+}
+
+/// For each circular edge, the index of the circle it lies on, or nil where the edges on that
+/// circle cover half a turn or less.
+private func wholeCircleIndices(of edges: [Edge]) -> [Int?] {
+    struct Circle {
+        let centre: SIMD3<Double>
+        let normal: SIMD3<Double>
+        let radius: Double
+        var arcs: [AngularInterval]
+    }
+    var circles: [Circle] = []
+    let indices: [Int?] = edges.map { edge in
+        guard let curve = edge.curve3D, let bounds = edge.parameterBounds,
+            let middle = edge.point(at: (bounds.first + bounds.last) / 2)
+        else { return nil }
+        let props = curve.circleProperties
+        let normal = normalizedVector(
+            crossProduct(props.xAxis.direction, props.yAxis.direction))
+        let found = circles.firstIndex {
+            vectorLength($0.centre - props.center) < 1e-6 && abs($0.radius - props.radius) < 1e-6
+                && abs(dotProduct($0.normal, normal)) > 1 - 1e-9
+        }
+        let index = found ?? circles.count
+        if found == nil {
+            circles.append(
+                Circle(centre: props.center, normal: normal, radius: props.radius, arcs: []))
+        }
+        // A circle's parameter is its angle.
+        circles[index].arcs.append(
+            angularInterval(
+                around: middle, span: abs(bounds.last - bounds.first),
+                centre: circles[index].centre, axis: circles[index].normal))
+        return index
+    }
+    let whole = circles.map { coveredAngle($0.arcs) > halfTurnLimit }
+    return indices.map { index in index.flatMap { whole[$0] ? $0 : nil } }
+}
+
+/// Whether the faces of revolution lying on `axis` cover more than half a turn about it.
+private func coversMoreThanHalfATurn(
+    faces: [Face], about axis: ShapeAxis, tolerance: Double
+) -> Bool {
+    let direction = normalizedVector(axis.direction)
+    var intervals: [AngularInterval] = []
+    for face in faces {
+        // For each of these surfaces u is the angle about the axis. An extrusion's "axis" is its
+        // sweep direction, and `revolutionAxes` does not report one.
+        guard let own = face.primaryAxis, own.kind != .extrusion,
+            abs(dotProduct(normalizedVector(own.direction), direction)) > 1 - 1e-9,
+            vectorLength(crossProduct(own.origin - axis.origin, direction))
+                <= max(tolerance, 1e-7),
+            let uv = face.uvBounds
+        else { continue }
+        let span = uv.uMax - uv.uMin
+        if span > halfTurnLimit { return true }
+        guard
+            let middle = face.point(atU: (uv.uMin + uv.uMax) / 2, v: (uv.vMin + uv.vMax) / 2)
+        else { continue }
+        intervals.append(
+            angularInterval(around: middle, span: span, centre: axis.origin, axis: direction))
+    }
+    return coveredAngle(intervals) > halfTurnLimit
 }
 
 // perpendicularBasis(to:) moved to PerpendicularBasis.swift (#914 review, second round),

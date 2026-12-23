@@ -225,7 +225,7 @@ struct ThreadedFeatureTests {
         // LH 155.89 mm^3 (the analytic cutter cuts), 20% apart. Recorded as a #1990 finding.
     }
 
-    @Test("Multi-start thread (starts: 2) removes more material than single-start")
+    @Test("Multi-start thread (starts: 2) removes the same material as single-start")
     func multiStart() throws {
         let spec = ThreadSpec(form: .iso68, nominalDiameter: 10, pitch: 2.0)
         let bored = try Self.boredBlock(spec)
@@ -240,13 +240,16 @@ struct ThreadedFeatureTests {
         let vBored = try #require(meshVolume(bored))
         let singleCut = vBored - (try #require(meshVolume(single)))
         let doubleCut = vBored - (try #require(meshVolume(double)))
-        // Probed on the mesh, once the groove was the internal basic profile's (#3620): 1-start
-        // 127.15 removed (Pappus over the 10 mm: 128.85, less the groove's start straddling the
-        // entry face), 2-start 229.67. These were 160.027 and 269.471, read off `Shape.volume`
-        // with the external profile's wider groove.
-        #expect(doubleCut > singleCut)
+        // Two grooves of lead 2P each remove half of what one groove of lead P does, so the two
+        // starts remove what one start does (the extra groove end aside). This used to assert that
+        // two starts removed MORE: that was the defect, two single-start helices offset by P / 2
+        // overlapping into one wide groove (#3622). The 1-start figure is probed on the mesh, once
+        // the groove was the internal basic profile's (#3620): 127.15 removed (Pappus over the
+        // 10 mm: 128.85, less the groove's start straddling the entry face).
         #expect(Self.near(singleCut, 127.15), "1-start removed \(singleCut), expected 127.15")
-        #expect(Self.near(doubleCut, 229.67), "2-start removed \(doubleCut), expected 229.67")
+        #expect(
+            abs(doubleCut - singleCut) < 0.25 * singleCut,
+            "2-start removed \(doubleCut), the 1-start hole removed \(singleCut)")
     }
 }
 
