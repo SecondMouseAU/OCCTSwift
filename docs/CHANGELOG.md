@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `loft` documents the L-to-circle refusal and its workaround (#3681)
+
+`Shape.loft` and `pipeShellMultiSection` answer `nil` for some profiles with different numbers of edges, such as an L-shaped polygon with equal arms and a circle: a kernel limitation in `BRepFill_CompatibleWires`. Giving both profiles the same number of edges, here the circle as six arcs, builds it. Documentation only; behaviour is unchanged.
+
 ### `pipeShellWithLaw` documents which spine parameter its law follows (#3682)
 
 The law's range is stretched over the whole spine: edge junctions sit at their arc length, and inside an edge the law runs linearly in the curve parameter. On a line, arc or helix that is arc length; on a B-spline edge it need not be. For a law in arc length, reparameterise the edge with `Shape.curvilinearParameter` first. Behaviour is unchanged.
