@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `Drawing.isometricView` and `fastIsometricView` are Z up, as OCCT's right-hand axonometric view (#3655)
+
+Both looked from (1, 1, 1) with model +Y up the page and +Z down and to the left, showing the back of the model. **Behaviour change:** both now look from (1, -1, 1), OCCT's `V3d_TypeOfOrientation_Zup_AxoRight`, showing the right, front and top: +Z is straight up, +X runs right and downwards at 30 degrees and +Y right and upwards. The isometric cell of `Sheet.standardLayout` changes with them. 2D coordinates a caller placed by hand on an isometric view (dimensions, labels) refer to the old axes and need converting, and annotation helpers that take a `viewDirection` need `SIMD3(1, -1, 1)` where `(1, 1, 1)` was passed before. `OCCTDrawingCreatePoly` takes a view x axis as a new last argument.
+
 ### A fillet or history chamfer OCCT makes no contour of is refused (#3617)
 
 `FilletBuilder.addEdge` answered `true` for an edge between tangent faces, on a free boundary, or not in the shape, and OCCT ignored it. It now answers `false` and records nothing. `Shape.chamferedWithFullHistory(distance:edges:)` returns nil for a list naming such an edge; it used to chamfer the others and leave that one sharp. `FeatureReconstructor`'s `.all` and `.onFeature` chamfers leave those edges out, and keep their history.
