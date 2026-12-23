@@ -159,6 +159,9 @@ final class ProgressRecorder: ImportProgress, @unchecked Sendable {
 // emitDimension cover. All edges come from a plain box's straight sides, so the fixture's
 // geometry is immune to any HLR-deflection nondeterminism a curved edge would introduce.
 
+// `golden795DXF` was taken again from the writer for #3663: four dimension texts went from UTF-8
+// to R12's `%%p`, `%%c` and `%%d`, and nothing else in it changed.
+
 func makeGolden795Drawing() throws -> Drawing {
     let box = try #require(Shape.box(width: 40, height: 25, depth: 15))
     // The projection the goldens were captured in. It was `frontView` then; #3641 gave that
@@ -2268,7 +2271,7 @@ let golden795DXF = #"""
     40
     3.500000
     1
-    40.00 ±0.050
+    40.00 %%p0.050
     50
     0.000000
     0
@@ -2492,7 +2495,7 @@ let golden795DXF = #"""
     40
     3.500000
     1
-    R8.00 ±0.020
+    R8.00 %%p0.020
     50
     0.000000
     0
@@ -2508,7 +2511,7 @@ let golden795DXF = #"""
     40
     3.500000
     1
-    ⌀10.00
+    %%c10.00
     50
     0.000000
     0
@@ -2524,7 +2527,7 @@ let golden795DXF = #"""
     40
     3.500000
     1
-    90.0°
+    90.0%%d
     50
     0.000000
     0

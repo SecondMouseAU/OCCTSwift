@@ -125,6 +125,10 @@ extension Shape {
     /// reach for (#885). This is the canonical explanation of that divergence; the other
     /// area-measure properties below point back here instead of restating it.
     ///
+    /// A face whose surface, boundary or swept basis curve has more knot spans than OCCT's
+    /// 61-point Gauss rule can cover is split at its knots before it is integrated; a prism over
+    /// a many-lobed BSpline outline read up to 88% off before (#3671).
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 20, depth: 30)!
     /// box.surfaceArea                        // 2200, one whole-shape integral
@@ -719,6 +723,65 @@ extension Shape {
         public let overlapCount: Int
         /// Whether the check completed successfully.
         public let isDone: Bool
+    }
+
+    /// One self-interference `BOPAlgo_ArgumentAnalyzer` recorded, as the sub-shapes it names.
+    public struct SelfIntersectionFault: Sendable, Hashable {
+        /// A sub-shape of the analysed shape.
+        public struct SubShape: Sendable, Hashable {
+            /// The topological type: usually a face, an edge or a vertex.
+            public let type: ShapeType
+            /// The 0-based index of the sub-shape among those of its type.
+            ///
+            /// ``Shape/subShape(type:index:)`` takes it, and for a face ``Shape/face(at:)`` does
+            /// too. It is valid only on the analysed shape.
+            public let index: Int
+        }
+
+        /// The two sub-shapes that interfere, or one sub-shape interfering with itself.
+        public let subShapes: [SubShape]
+    }
+
+    /// The sub-shapes behind a ``isSelfIntersecting(timeout:)`` answer of `true`.
+    ///
+    /// Runs the same `BOPAlgo_ArgumentAnalyzer` analysis with `StopOnFirstFaulty` off and returns
+    /// every `BOPAlgo_SelfIntersect` result it records. It costs what that check costs, and
+    /// `timeout` is cooperative in the same way.
+    ///
+    /// The faults are the analyzer's own, including the ones #3675 describes: a B-spline face
+    /// closed on itself is named although it is sound, and a face folded onto itself is not named.
+    ///
+    /// ```swift
+    /// let a = Shape.box(width: 10, height: 10, depth: 10)!
+    /// let b = a.translated(by: SIMD3(5, 5, 5))!
+    /// let both = Shape.compound([a, b])!
+    /// if let faults = both.selfIntersectionFaults() {
+    ///     for fault in faults {
+    ///         for sub in fault.subShapes {
+    ///             let shape = both.subShape(type: sub.type, index: sub.index)!
+    ///             print(sub.type, sub.index, shape.bounds)
+    ///         }
+    ///     }
+    /// }
+    /// ```
+    ///
+    /// - Parameter timeout: Seconds before the check asks OCCT to give up (default 30).
+    ///   `0` or negative = unbounded.
+    /// - Returns: The faults, empty when the shape is clean, or `nil` when the answer is
+    ///   indeterminate, in the cases where ``isSelfIntersecting(timeout:)`` is `nil`.
+    public func selfIntersectionFaults(timeout: Double = 30) -> [SelfIntersectionFault]? {
+        var buffer: UnsafeMutablePointer<OCCTSelfIntersectionFault>?
+        var count: Int32 = 0
+        guard OCCTShapeSelfIntersectionFaults(handle, timeout, &buffer, &count) else { return nil }
+        defer { OCCTSelfIntersectionFaultsRelease(buffer) }
+        return UnsafeBufferPointer(start: buffer, count: Int(count)).map { raw in
+            let named = [(raw.type1, raw.index1), (raw.type2, raw.index2)].filter { $0.1 >= 0 }
+            return SelfIntersectionFault(
+                subShapes: named.map {
+                    SelfIntersectionFault.SubShape(
+                        type: ShapeType(rawValue: Int($0.0)) ?? .unknown, index: Int($0.1))
+                })
+        }
     }
 
     /// Result of a detailed self-intersection check (BOPAlgo-based, using ArgumentAnalyzer).

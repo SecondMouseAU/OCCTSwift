@@ -73,6 +73,21 @@ public final class ThruSectionsBuilder: @unchecked Sendable {
     }
 
     /// Build the lofted shape.
+    ///
+    /// - Returns: `true` on success. A solid builder also answers `false` when the result would
+    ///   enclose nothing (every section in one plane, or sections that go out and come back over
+    ///   themselves), and ``shape`` is then `nil`, as for `Shape.loft` (#3705). A shell builder
+    ///   (`isSolid: false`) still builds through them.
+    ///
+    /// ```swift
+    /// let outer = Shape.fromWire(Wire.circle(radius: 4)!)!
+    /// let inner = Shape.fromWire(Wire.circle(radius: 2)!)!
+    /// let builder = ThruSectionsBuilder(isSolid: true)
+    /// builder.addWire(outer)
+    /// builder.addWire(inner)
+    /// print(builder.build())      // false, one plane
+    /// print(builder.shape == nil) // true
+    /// ```
     @discardableResult
     public func build() -> Bool {
         OCCTThruSectionsBuild(ref)
