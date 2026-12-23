@@ -3148,10 +3148,19 @@ public final class Shape: @unchecked Sendable {
     ///
     /// - Important: This is OCCT's **default** `Bnd_Box`, which for B-spline / faceted surfaces is
     ///   the *control-point hull*, it can **over-report** the true extent (e.g. by ~one thread lead
-    ///   for a threaded shaft, OCCTSwift #232 / #213). For a tight extent use ``boundingBoxOptimal()``
+    ///   for a threaded shaft, OCCTSwift #232 / #213). For a tight extent use
+    ///   ``boundingBoxOptimal(useShapeTolerance:useTriangulation:)``
     ///   (`Bnd_Box::AddOptimal`), or, the unambiguous ground truth, the min/max of ``mesh(linearDeflection:angularDeflection:)``
     ///   vertices. A `threadedShaft` / `threadedHole` solid is bounded *exactly* to its `length` / `depth`;
     ///   `bounds` reporting past that is the hull artifact, not real geometry.
+    ///
+    /// - Important: The box follows the shape's triangulation. It is `BRepBndLib::Add` with OCCT's
+    ///   default `useTriangulation` (what DRAW's `bounding` prints), so once a shape has been meshed,
+    ///   by ``mesh(linearDeflection:angularDeflection:)`` or by anything else that meshes it, the box
+    ///   grows by about the mesh deflection, and ``size`` and ``center`` come from it. For a box that
+    ///   meshing does not change use
+    ///   ``boundingBoxOptimal(useShapeTolerance:useTriangulation:)`` with `useTriangulation: false`
+    ///   (#3633).
     ///
     /// - Returns: The box as `(min, max)` corners, or `nil` when the shape contributes no
     ///   geometry to it. `nil` comes from OCCT's own `Bnd_Box::IsVoid()`, reported across the

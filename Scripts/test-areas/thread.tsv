@@ -36,4 +36,5 @@ Tests/OCCTThreadTests/Issue196PolyHLRTests.swift	Tests/OCCTThreadTests/HiddenLin
 Tests/OCCTThreadTests/SIMDTestHelpers.swift	Tests/OCCTThreadTests/SIMDTestHelpers.swift	(stays)	-	shared helper with no tests; stays at the target root so every area sees it
 Tests/OCCTThreadTests/Construction/ThreadedHoleVolumeTests.swift	Tests/OCCTThreadTests/Construction/ThreadedHoleVolumeTests.swift	Construction	-	Shape.volume of a threadedHole whose thread is a long BSpline helicoid reads the volume its triangulation encloses
 Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Construction	-	buttress and knuckle threadedHole grooves follow the profile outline
+Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Construction	-	faceted thread cutter chord sag and the groove-mouth gate
 Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Construction	-	threadedShaft ignores a triangulation on the blank
