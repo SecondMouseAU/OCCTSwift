@@ -108,17 +108,22 @@ struct ZeroMassResultsTests {
     }
 
     /// The concrete #170 shape, which is what made the distinction above necessary: a pipe sweep
-    /// along a helix is an open shell with three faces and no solid, so every orientation check on
-    /// it runs through the flux integral.
-    @Test("a pipe sweep is an open shell and still comes out forward-oriented")
+    /// that is an open shell, so every orientation check on it runs through the flux integral.
+    ///
+    /// A closed planar profile sweeps to a solid (#3679), so the shell here comes from a closed
+    /// non-planar one, which bounds no face.
+    @Test("a pipe sweep that is an open shell still comes out forward-oriented")
     func pipeSweepStaysNormalised() throws {
-        let section = try #require(Wire.circle(radius: 1.5))
-        let helix = try #require(Wire.helix(radius: 8, pitch: 6, turns: 3))
-        let spring = try #require(Shape.sweep(profile: section, along: helix))
+        let section = try #require(
+            Wire.path(
+                [SIMD3(2, 2, 0), SIMD3(-2, 2, 1), SIMD3(-2, -2, 0), SIMD3(2, -2, 1)],
+                closed: true))
+        let path = try #require(Wire.line(from: .zero, to: SIMD3(0, 0, 20)))
+        let swept = try #require(Shape.sweep(profile: section, along: path))
 
-        #expect(spring.solidCount == 0, "a pipe sweep is a shell, not a solid")
-        #expect(spring.volume == nil, "an open shell has no volume to measure")
-        #expect(spring.signedVolume > 0, "but it is still normalised to face outward")
+        #expect(swept.solidCount == 0, "a non-planar profile sweeps to a shell")
+        #expect(swept.volume == nil, "an open shell has no volume to measure")
+        #expect(swept.signedVolume > 0, "but it is still normalised to face outward")
     }
 
     /// Measured at 6857.14 against a true 6000: a loose face in a compound was adding 857 to the

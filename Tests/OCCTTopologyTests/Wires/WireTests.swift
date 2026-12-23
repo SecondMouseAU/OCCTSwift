@@ -221,13 +221,14 @@ struct WireTests {
         let swept = try #require(Shape.sweep(profile: profile, along: path))
         #expect(swept.isValid)
 
-        // The pipe wall: one face, area 2 pi r L over the path length 83.4215 (the open tube
-        // has no end caps, so it is a shell and has no volume).
+        // Wall plus two end caps: area 2 pi r L + 2 pi r^2, volume pi r^2 L over the path
+        // length 83.4215.
         let length = try #require(path.length)
         #expect(abs(length - 83.42149560750335) < 1e-6)
-        #expect(swept.shapeType == .shell)
-        #expect(swept.faceCount == 1)
-        #expect(abs(try #require(swept.surfaceArea) - 2 * .pi * 1 * length) < 1e-3)
+        #expect(swept.shapeType == .solid)
+        #expect(swept.faceCount == 3)
+        #expect(abs(try #require(swept.surfaceArea) - 2 * .pi * (length + 1)) < 1e-3)
+        #expect(abs(try #require(swept.volume) - .pi * length) < 1e-3)
     }
 
     @Test("Polygon with too few points returns nil")

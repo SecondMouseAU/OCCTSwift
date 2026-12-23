@@ -1310,7 +1310,7 @@ public enum PipeTransitionMode: Int32, Sendable {
 
 Case meanings, from `BRepBuilderAPI_TransitionMode` (via `BRepOffsetAPI_MakePipeShell::SetTransitionMode`):
 
-- `.transformed`: the pipe is "transformed" at each spine fracture; may self-intersect.
+- `.transformed`: the pipe is "transformed" at each spine fracture; OCCT says this mode assumes building a self-intersected shell, so with `solid: true` a cornered spine usually gives `nil`.
 
 #### `PipeTransitionMode.rightCorner`
 
@@ -1318,7 +1318,7 @@ The two pipe segments meeting at a spine fracture are extended and intersected, 
 
 #### `PipeTransitionMode.roundCorner`
 
-The corner is filled by rotating the profile around an axis through the fracture point, derived from the cross product of the two adjacent segments' tangent directions. Reliable only when the profile is strictly orthogonal to the spine (`withCorrection: true`).
+The corner is filled by rotating the profile around an axis through the fracture point, derived from the cross product of the two adjacent segments' tangent directions. Reliable only when the profile is strictly orthogonal to the spine (`withCorrection: true`). A round corner between sections of different size can also need `withContact: true`; a solid that fails `BRepCheck_Analyzer` comes back `nil`.
 
 ---
 
@@ -1565,7 +1565,7 @@ used to be split across three other spellings.
   - `withContact`: if `true`, the profile is moved to touch the spine before sweeping.
   - `withCorrection`: if `true`, the profile is rotated to stay orthogonal to the spine.
   - `solid`: `true` = solid result; `false` = shell.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. With `solid: false` the shell comes back unchecked.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 - **Example:**
   ```swift
@@ -1616,7 +1616,7 @@ print(horn != nil)  // true
 ```
 
 - **Parameters:** `spine`, path wire; `profile`, profile wire; `law`, a `LawFunction` defining the scale along the spine; `solid`, produce a solid.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer`.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` with law function (via `OCCTShapeCreatePipeShellWithLaw`).
 
 ---
@@ -1650,7 +1650,7 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
   - `withContact`: if `true`, each profile is moved to touch the spine.
   - `withCorrection`: if `true`, each profile is rotated to stay orthogonal to the spine.
   - `solid`: produce a solid when `true`.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer`.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
 ---
