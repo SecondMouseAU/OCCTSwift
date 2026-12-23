@@ -37,3 +37,4 @@ Tests/OCCTThreadTests/SIMDTestHelpers.swift	Tests/OCCTThreadTests/SIMDTestHelper
 Tests/OCCTThreadTests/Construction/ThreadedHoleVolumeTests.swift	Tests/OCCTThreadTests/Construction/ThreadedHoleVolumeTests.swift	Construction	-	Shape.volume of a threadedHole whose thread is a long BSpline helicoid reads the volume its triangulation encloses
 Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Construction	-	buttress and knuckle threadedHole grooves follow the profile outline
 Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Construction	-	faceted thread cutter chord sag and the groove-mouth gate
+Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Construction	-	the faceted thread cut is not time bounded
