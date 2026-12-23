@@ -234,7 +234,7 @@ internal func collectDrawing(
 /// in a drawing, #800 review).
 ///
 /// Shared by every `collectDrawing` call for the
-/// visible/hidden edge passes — previously three (PDF/SVG/DXF) independently
+/// visible/hidden edge passes: previously three (PDF/SVG/DXF) independently
 /// hand-written copies of the identical loop. #795.
 private func collectProjectedEdges(
     _ compound: Shape?, layer: String,
