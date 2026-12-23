@@ -1565,7 +1565,7 @@ used to be split across three other spellings.
   - `withContact`: if `true`, the profile is moved to touch the spine before sweeping.
   - `withCorrection`: if `true`, the profile is rotated to stay orthogonal to the spine.
   - `solid`: `true` = solid result; `false` = shell.
-- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. With `solid: false` the shell comes back unchecked.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. It is also `nil` when the solid encloses nothing (volume over area within `Precision::Confusion()`, 1e-7), as for a profile whose plane holds the spine's tangent, which the analyzer passes (#3700). With `solid: false` the shell comes back unchecked.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 - **Example:**
   ```swift
@@ -1603,7 +1603,7 @@ public static func pipeShellWithLaw(
 The law value defines how the profile scales along the spine: 1.0 = no scaling, 2.0 = double size.
 
 - **Parameters:** `spine`, path wire; `profile`, profile wire; `law`, a `LawFunction` defining the scale along the spine; `solid`, produce a solid.
-- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer`.
+- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer` or encloses nothing.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` with law function (via `OCCTShapeCreatePipeShellWithLaw`).
 
 ---
@@ -1637,7 +1637,7 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
   - `withContact`: if `true`, each profile is moved to touch the spine.
   - `withCorrection`: if `true`, each profile is rotated to stay orthogonal to the spine.
   - `solid`: produce a solid when `true`.
-- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer`.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer` or encloses nothing (#3700).
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
 ---
