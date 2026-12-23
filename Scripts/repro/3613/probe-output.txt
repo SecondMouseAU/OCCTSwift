@@ -1,0 +1,389 @@
+# Negative, 0, NaN, infinity, before the fix
+PROBE add v=-1.0 ret=true n=1 r=-1.0 build=nil
+PROBE add v=0.0 ret=true n=1 r=0.0 build=nil
+PROBE add v=nan ret=true n=1 r=nan build=nil
+PROBE add v=inf ret=true n=1 r=inf build=nil
+== add exit=0
+PROBE addEvo v=-1.0 (-1.0,-1.0) ret=true build=nil
+PROBE addEvo v=-1.0 (-1.0,2.0) ret=true build=nil
+PROBE addEvo v=-1.0 (2.0,-1.0) ret=true build=nil
+PROBE addEvo v=0.0 (0.0,0.0) ret=true build=nil
+PROBE addEvo v=0.0 (0.0,2.0) ret=true build=SHAPE vol=996.961788601275 valid=true faces=7
+PROBE addEvo v=0.0 (2.0,0.0) ret=true build=SHAPE vol=996.9617886012749 valid=true faces=7
+PROBE addEvo v=nan (nan,nan) ret=true build=nil
+PROBE addEvo v=nan (nan,2.0) ret=true build=nil
+PROBE addEvo v=nan (2.0,nan) ret=true build=SHAPE vol=991.4159265358978 valid=true faces=7
+PROBE addEvo v=inf (inf,inf) ret=true build=nil
+PROBE addEvo v=inf (inf,2.0) ret=true build=nil
+PROBE addEvo v=inf (2.0,inf) ret=true build=nil
+== addEvo exit=0
+PROBE mixed v=-1.0 ret=true,true n=2 build=nil
+PROBE mixed v=0.0 ret=true,true n=2 build=nil
+PROBE mixed v=nan ret=true,true n=2 build=nil
+PROBE mixed v=inf ret=true,true n=2 build=nil
+== mixed exit=0
+PROBE setEdge v=-1.0 ret=true r=-1.0 build=nil
+PROBE setEdge v=0.0 ret=true r=0.0 build=nil
+PROBE setEdge v=nan ret=true r=nan build=nil
+PROBE setEdge v=inf ret=true r=inf build=nil
+== setEdge exit=0
+PROBE setVertex v=-1.0 ret=true build=nil
+PROBE setVertex v=0.0 ret=true build=SHAPE vol=996.961788601275 valid=true faces=7
+PROBE setVertex v=nan ret=true build=nil
+PROBE setVertex v=inf ret=true build=nil
+== setVertex exit=0
+PROBE setTwo v=-1.0 (-1.0,-1.0) ret=true build=nil
+PROBE setTwo v=-1.0 (-1.0,2.0) ret=true build=nil
+PROBE setTwo v=-1.0 (2.0,-1.0) ret=true build=nil
+PROBE setTwo v=0.0 (0.0,0.0) ret=true build=nil
+PROBE setTwo v=0.0 (0.0,2.0) ret=true build=SHAPE vol=996.961788601275 valid=true faces=7
+PROBE setTwo v=0.0 (2.0,0.0) ret=true build=SHAPE vol=996.9617886012749 valid=true faces=7
+PROBE setTwo v=nan (nan,nan) ret=true build=nil
+PROBE setTwo v=nan (nan,2.0) ret=true build=nil
+PROBE setTwo v=nan (2.0,nan) ret=true build=SHAPE vol=991.4159265358978 valid=true faces=7
+PROBE setTwo v=inf (inf,inf) ret=true build=nil
+PROBE setTwo v=inf (inf,2.0) ret=true build=nil
+PROBE setTwo v=inf (2.0,inf) ret=true build=nil
+== setTwo exit=0
+PROBE setLaw v=-1.0 (-1.0,-1.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=-1.0 (-1.0,2.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=-1.0 (2.0,-1.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=0.0 (0.0,0.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=0.0 (0.0,2.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=0.0 (2.0,0.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=nan (nan,nan) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=nan (nan,2.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=nan (2.0,nan) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=inf (inf,inf) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=inf (inf,2.0) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+PROBE setLaw v=inf (2.0,inf) ret=true build=SHAPE vol=994.9484104409172 valid=true faces=7
+== setLaw exit=0
+PROBE filletAll v=-1.0 nil
+PROBE filletAll v=0.0 nil
+PROBE filletAll v=nan nil
+PROBE filletAll v=inf nil
+== filletAll exit=0
+PROBE filletEdges v=-1.0 nil
+PROBE filletEdges v=0.0 nil
+PROBE filletEdges v=nan nil
+PROBE filletEdges v=inf nil
+== filletEdges exit=0
+PROBE filletLinear v=-1.0 nil
+PROBE filletLinear v=-1.0 (v,2) nil
+PROBE filletLinear v=0.0 nil
+PROBE filletLinear v=0.0 (v,2) nil
+PROBE filletLinear v=nan nil
+PROBE filletLinear v=nan (v,2) nil
+PROBE filletLinear v=inf nil
+PROBE filletLinear v=inf (v,2) nil
+== filletLinear exit=0
+PROBE variable v=-1.0 nil
+PROBE variable v=-1.0 (v,2) nil
+PROBE variable v=0.0 nil
+PROBE variable v=0.0 (v,2) nil
+PROBE variable v=nan nil
+PROBE variable v=nan (v,2) nil
+PROBE variable v=inf nil
+PROBE variable v=inf (v,2) nil
+== variable exit=0
+PROBE blended v=-1.0 nil
+PROBE blended v=0.0 nil
+PROBE blended v=nan nil
+PROBE blended v=inf nil
+== blended exit=0
+PROBE history v=-1.0 nil
+PROBE history v=0.0 nil
+PROBE history v=nan nil
+PROBE history v=inf nil
+== history exit=0
+PROBE historyVar v=-1.0 nil
+PROBE historyVar v=-1.0 (v,2) nil
+PROBE historyVar v=0.0 nil
+PROBE historyVar v=0.0 (v,2) nil
+PROBE historyVar v=nan nil
+PROBE historyVar v=nan (v,2) nil
+PROBE historyVar v=inf nil
+PROBE historyVar v=inf (v,2) nil
+== historyVar exit=0
+PROBE fuseBlend v=-1.0 nil
+PROBE fuseBlend v=0.0 nil
+PROBE fuseBlend v=nan nil
+PROBE fuseBlend v=inf nil
+== fuseBlend exit=0
+PROBE cutBlend v=-1.0 nil
+PROBE cutBlend v=0.0 nil
+PROBE cutBlend v=nan nil
+PROBE cutBlend v=inf nil
+== cutBlend exit=0
+PROBE evolving v=-1.0 nil
+PROBE evolving v=-1.0 (v,2) nil
+PROBE evolving v=0.0 nil
+PROBE evolving v=0.0 (v,2) nil
+PROBE evolving v=nan nil
+PROBE evolving v=nan (v,2) nil
+PROBE evolving v=inf nil
+PROBE evolving v=inf (v,2) nil
+== evolving exit=0
+PROBE surf v=-1.0 nil
+PROBE surf v=0.0 nil
+PROBE surf v=nan nil
+PROBE surf v=inf nil
+== surf exit=0
+PROBE bitgte v=-1.0 SHAPE vol=975.5870138376371 valid=true faces=26
+PROBE bitgte v=0.0 nil
+PROBE bitgte v=nan nil
+PROBE bitgte v=inf nil
+== bitgte exit=0
+PROBE wire1 v=-1.0 nil
+PROBE wire1 v=0.0 nil
+PROBE wire1 v=nan nil
+PROBE wire1 v=inf nil
+== wire1 exit=0
+PROBE wireAll v=-1.0 nil
+PROBE wireAll v=0.0 nil
+PROBE wireAll v=nan WIRE edges=4 len=40.0
+PROBE wireAll v=inf WIRE edges=4 len=40.0
+== wireAll exit=0
+PROBE face2d v=-1.0 nil
+PROBE face2d v=0.0 nil
+PROBE face2d v=nan nil
+PROBE face2d v=inf nil
+== face2d exit=0
+PROBE ana v=-1.0 nil
+PROBE ana v=0.0 nil
+PROBE ana v=nan nil
+PROBE ana v=inf nil
+== ana exit=0
+PROBE algo v=-1.0 nil
+PROBE algo v=0.0 nil
+PROBE algo v=nan nil
+PROBE algo v=inf nil
+== algo exit=0
+PROBE add2d v=-1.0 nil
+PROBE add2d v=0.0 nil
+PROBE add2d v=nan nil
+PROBE add2d v=inf nil
+== add2d exit=0
+PROBE modify2d v=-1.0 done
+PROBE modify2d v=0.0 done
+PROBE modify2d v=nan done
+PROBE modify2d v=inf done
+== modify2d exit=0
+PROBE api2d v=-1.0 nil
+PROBE api2d v=0.0 nil
+PROBE api2d v=nan nil
+PROBE api2d v=inf nil
+== api2d exit=0
+PROBE chAdd v=-1.0 ret=true n=1 build=nil
+PROBE chAdd v=0.0 ret=true n=1 build=nil
+PROBE chAdd v=nan ret=true n=1 build=nil
+PROBE chAdd v=inf ret=true n=1 build=nil
+== chAdd exit=0
+PROBE chTwo v=-1.0 (-1.0,-1.0) ret=true n=1 build=nil
+PROBE chTwo v=-1.0 (-1.0,2.0) ret=true n=1 build=nil
+PROBE chTwo v=-1.0 (2.0,-1.0) ret=true n=1 build=nil
+PROBE chTwo v=0.0 (0.0,0.0) ret=true n=1 build=nil
+PROBE chTwo v=0.0 (0.0,2.0) ret=true n=1 build=nil
+PROBE chTwo v=0.0 (2.0,0.0) ret=true n=1 build=nil
+PROBE chTwo v=nan (nan,nan) ret=true n=1 build=nil
+PROBE chTwo v=nan (nan,2.0) ret=true n=1 build=nil
+PROBE chTwo v=nan (2.0,nan) ret=true n=1 build=nil
+PROBE chTwo v=inf (inf,inf) ret=true n=1 build=nil
+PROBE chTwo v=inf (inf,2.0) ret=true n=1 build=nil
+PROBE chTwo v=inf (2.0,inf) ret=true n=1 build=nil
+== chTwo exit=0
+PROBE chDA v=-1.0 (-1.0,0.5) ret=true n=1 build=nil
+PROBE chDA v=-1.0 (2.0,-1.0) ret=true n=1 build=nil
+PROBE chDA v=0.0 (0.0,0.5) ret=true n=1 build=nil
+PROBE chDA v=0.0 (2.0,0.0) ret=true n=1 build=nil
+PROBE chDA v=nan (nan,0.5) ret=true n=1 build=nil
+PROBE chDA v=nan (2.0,nan) ret=true n=1 build=nil
+PROBE chDA v=inf (inf,0.5) ret=true n=1 build=nil
+PROBE chDA v=inf (2.0,inf) ret=true n=1 build=nil
+== chDA exit=0
+PROBE chSet v=-1.0 ret=true d=-1.0 build=nil
+PROBE chSet v=0.0 ret=true d=0.0 build=nil
+PROBE chSet v=nan ret=true d=nan build=nil
+PROBE chSet v=inf ret=true d=inf build=nil
+== chSet exit=0
+PROBE chSets v=-1.0 (-1.0,-1.0) ret=true build=nil
+PROBE chSets v=-1.0 (-1.0,2.0) ret=true build=nil
+PROBE chSets v=-1.0 (2.0,-1.0) ret=true build=nil
+PROBE chSets v=0.0 (0.0,0.0) ret=true build=nil
+PROBE chSets v=0.0 (0.0,2.0) ret=true build=nil
+PROBE chSets v=0.0 (2.0,0.0) ret=true build=nil
+PROBE chSets v=nan (nan,nan) ret=true build=nil
+PROBE chSets v=nan (nan,2.0) ret=true build=nil
+PROBE chSets v=nan (2.0,nan) ret=true build=nil
+PROBE chSets v=inf (inf,inf) ret=true build=nil
+PROBE chSets v=inf (inf,2.0) ret=true build=nil
+PROBE chSets v=inf (2.0,inf) ret=true build=nil
+== chSets exit=0
+PROBE chSetDA v=-1.0 (-1.0,0.5) ret=true build=nil
+PROBE chSetDA v=-1.0 (2.0,-1.0) ret=true build=nil
+PROBE chSetDA v=0.0 (0.0,0.5) ret=true build=nil
+PROBE chSetDA v=0.0 (2.0,0.0) ret=true build=nil
+PROBE chSetDA v=nan (nan,0.5) ret=true build=nil
+PROBE chSetDA v=nan (2.0,nan) ret=true build=nil
+PROBE chSetDA v=inf (inf,0.5) ret=true build=nil
+PROBE chSetDA v=inf (2.0,inf) ret=true build=nil
+== chSetDA exit=0
+PROBE chAll v=-1.0 nil
+PROBE chAll v=0.0 nil
+PROBE chAll v=nan nil
+PROBE chAll v=inf nil
+== chAll exit=0
+PROBE chTD v=-1.0 nil
+PROBE chTD v=-1.0 (v,2) nil
+PROBE chTD v=0.0 nil
+PROBE chTD v=0.0 (v,2) nil
+PROBE chTD v=nan nil
+PROBE chTD v=nan (v,2) nil
+PROBE chTD v=inf nil
+PROBE chTD v=inf (v,2) nil
+== chTD exit=0
+PROBE chDistA v=-1.0 nil
+PROBE chDistA v=-1.0 (2,v) nil
+PROBE chDistA v=0.0 nil
+PROBE chDistA v=0.0 (2,v) nil
+PROBE chDistA v=nan nil
+PROBE chDistA v=nan (2,v) nil
+PROBE chDistA v=inf nil
+PROBE chDistA v=inf (2,v) nil
+== chDistA exit=0
+PROBE chHist v=-1.0 nil
+PROBE chHist v=0.0 nil
+PROBE chHist v=nan nil
+PROBE chHist v=inf nil
+== chHist exit=0
+PROBE wireCh v=-1.0 nil
+PROBE wireCh v=-1.0 nil
+PROBE wireCh v=0.0 nil
+PROBE wireCh v=0.0 nil
+PROBE wireCh v=nan nil
+PROBE wireCh v=nan nil
+PROBE wireCh v=inf nil
+PROBE wireCh v=inf nil
+== wireCh exit=0
+PROBE faceCh v=-1.0 nil
+PROBE faceCh v=0.0 nil
+PROBE faceCh v=nan nil
+PROBE faceCh v=inf nil
+== faceCh exit=0
+PROBE add2dCh v=-1.0 nil
+PROBE add2dCh v=-1.0 angle nil
+PROBE add2dCh v=0.0 nil
+PROBE add2dCh v=0.0 angle nil
+PROBE add2dCh v=nan nil
+PROBE add2dCh v=nan angle nil
+PROBE add2dCh v=inf nil
+PROBE add2dCh v=inf angle nil
+== add2dCh exit=0
+PROBE api2dCh v=-1.0 SHAPE vol=-999.0 valid=true faces=0
+PROBE api2dCh v=0.0 nil
+PROBE api2dCh v=nan nil
+PROBE api2dCh v=inf nil
+== api2dCh exit=0
+# Control (value 1) and mixed arrays (one good value beside the bad one)
+== filletAll control exit=0
+PROBE filletAll v=1.0 SHAPE vol=975.5870138909414 valid=true faces=26
+== filletEdges control exit=0
+PROBE filletEdges v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+== filletLinear control exit=0
+PROBE filletLinear v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+PROBE filletLinear v=1.0 (v,2) SHAPE vol=994.9484104409172 valid=true faces=7
+== variable control exit=0
+PROBE variable v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+PROBE variable v=1.0 (v,2) SHAPE vol=994.9484104409172 valid=true faces=7
+== blended control exit=0
+PROBE blended v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+== history control exit=0
+PROBE history v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+== historyVar control exit=0
+PROBE historyVar v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+PROBE historyVar v=1.0 (v,2) SHAPE vol=994.9484104409172 valid=true faces=7
+== fuseBlend control exit=0
+PROBE fuseBlend v=1.0 SHAPE vol=1167.634221508066 valid=true faces=24
+== cutBlend control exit=0
+PROBE cutBlend v=1.0 SHAPE vol=832.3657785191108 valid=true faces=18
+== evolving control exit=0
+PROBE evolving v=1.0 SHAPE vol=997.8539816339743 valid=true faces=7
+PROBE evolving v=1.0 (v,2) SHAPE vol=994.9484104409172 valid=true faces=7
+== surf control exit=0
+PROBE surf v=1.0 status=0 n=1
+== bitgte control exit=0
+PROBE bitgte v=1.0 SHAPE vol=999.9999999999998 valid=true faces=6
+== wire1 control exit=0
+PROBE wire1 v=1.0 WIRE edges=5 len=39.5707963267949
+== wireAll control exit=0
+PROBE wireAll v=1.0 WIRE edges=8 len=38.28318530717959
+== face2d control exit=0
+PROBE face2d v=1.0 SHAPE vol=-999.0 valid=true faces=1
+== ana control exit=0
+PROBE ana v=1.0 SHAPE vol=-999.0 valid=true faces=0
+== algo control exit=0
+PROBE algo v=1.0 SHAPE vol=-999.0 valid=true faces=0
+== add2d control exit=0
+PROBE add2d v=1.0 SHAPE vol=-999.0 valid=true faces=1
+== modify2d control exit=0
+PROBE modify2d v=1.0 edge 1 SHAPE vol=-999.0 valid=true faces=1
+PROBE modify2d v=1.0 done
+== api2d control exit=0
+PROBE api2d v=1.0 SHAPE vol=-999.0 valid=true faces=0
+== chAll control exit=0
+PROBE chAll v=1.0 SHAPE vol=945.333333333333 valid=true faces=26
+== chTD control exit=0
+PROBE chTD v=1.0 SHAPE vol=994.9999999999998 valid=true faces=7
+PROBE chTD v=1.0 (v,2) SHAPE vol=989.9999999999999 valid=true faces=7
+== chDistA control exit=0
+PROBE chDistA v=1.0 SHAPE vol=994.9999999999998 valid=true faces=7
+PROBE chDistA v=1.0 (2,v) SHAPE vol=999.6508987014356 valid=true faces=7
+== chHist control exit=0
+PROBE chHist v=1.0 SHAPE vol=994.9999999999998 valid=true faces=7
+== wireCh control exit=0
+PROBE wireCh v=1.0 WIRE edges=5 len=39.41421356237309
+PROBE wireCh v=1.0 WIREall edges=8 len=37.656854249492376
+== faceCh control exit=0
+PROBE faceCh v=1.0 SHAPE vol=-999.0 valid=true faces=1
+== add2dCh control exit=0
+PROBE add2dCh v=1.0 SHAPE vol=-999.0 valid=true faces=1
+PROBE add2dCh v=1.0 angle SHAPE vol=-999.0 valid=true faces=1
+== api2dCh control exit=0
+PROBE api2dCh v=1.0 SHAPE vol=-999.0 valid=true faces=0
+== mixFace2d exit=0
+PROBE mixFace2d v=-1.0 nil
+PROBE mixFace2d v=0.0 nil
+PROBE mixFace2d v=nan nil
+PROBE mixFace2d v=inf nil
+== mixFaceCh exit=0
+PROBE mixFaceCh v=-1.0 nil
+PROBE mixFaceCh v=0.0 nil
+PROBE mixFaceCh v=nan nil
+PROBE mixFaceCh v=inf nil
+== mixChTD exit=0
+PROBE mixChTD v=-1.0 nil
+PROBE mixChTD v=-1.0 face1 nil
+PROBE mixChTD v=-1.0 face4 nil
+PROBE mixChTD v=0.0 nil
+PROBE mixChTD v=0.0 face1 nil
+PROBE mixChTD v=0.0 face4 nil
+PROBE mixChTD v=nan nil
+PROBE mixChTD v=nan face1 nil
+PROBE mixChTD v=nan face4 nil
+PROBE mixChTD v=inf nil
+PROBE mixChTD v=inf face1 nil
+PROBE mixChTD v=inf face4 nil
+== mixDistA exit=0
+PROBE mixDistA v=-1.0 nil
+PROBE mixDistA v=-1.0 face4 nil
+PROBE mixDistA v=0.0 nil
+PROBE mixDistA v=0.0 face4 nil
+PROBE mixDistA v=nan nil
+PROBE mixDistA v=nan face4 nil
+PROBE mixDistA v=inf nil
+PROBE mixDistA v=inf face4 nil
+== mixEvolve exit=0
+PROBE mixEvolve v=-1.0 nil
+PROBE mixEvolve v=0.0 nil
+PROBE mixEvolve v=nan nil
+PROBE mixEvolve v=inf nil

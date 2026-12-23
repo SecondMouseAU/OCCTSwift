@@ -105,6 +105,8 @@ public final class FilletBuilder: @unchecked Sendable {
 
     /// Add an edge with constant fillet radius.
     ///
+    /// Answers `false`, and adds nothing, for a radius that is not finite and above 0 (#3613).
+    ///
     /// Answers `false`, and changes nothing, for an edge that already belongs to a contour holding a
     /// ``build()`` or ``simulate(contour:)`` result: call ``reset()`` first (#3524).
     @discardableResult
@@ -113,6 +115,9 @@ public final class FilletBuilder: @unchecked Sendable {
     }
 
     /// Add an edge with evolving fillet radius (r1 at start, r2 at end).
+    ///
+    /// Answers `false`, and adds nothing, for a radius that is negative, NaN or infinite, and for
+    /// two radii of 0. A 0 at one end alone is allowed: the blend closes to a point there (#3613).
     ///
     /// Answers `false`, and changes nothing, for an edge that already belongs to a contour holding a
     /// ``build()`` or ``simulate(contour:)`` result: call ``reset()`` first (#3524).
@@ -268,7 +273,8 @@ extension FilletBuilder {
     /// - Returns: `false`, and changes nothing, for a contour that does not exist and for an edge
     ///   the contour does not hold. `0` and the negatives used to re-radius contour 1, an index past
     ///   the end answered `true` for a write that never happened (#3518), and the radius of an edge
-    ///   the contour does not hold was written at the start of the contour (#3604).
+    ///   the contour does not hold was written at the start of the contour (#3604). Also `false`
+    ///   for a radius that is not finite and above 0 (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -298,7 +304,8 @@ extension FilletBuilder {
     ///   - vertex: A vertex of the contour.
     /// - Returns: `false`, and changes nothing, for a contour that does not exist (#3518), for a
     ///   vertex that is not on the contour (#3604) and for a contour that holds a build or a
-    ///   simulation (#3524).
+    ///   simulation (#3524). Also `false` for a radius that is negative, NaN or infinite. 0 is
+    ///   allowed at a vertex, where the blend closes to a point (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -325,7 +332,8 @@ extension FilletBuilder {
     ///     `1...edgeCount(contour:)`. `0` is not an edge: OCCT reads it as an absolute abscissa.
     /// - Returns: `false`, and changes nothing, when either index is outside its range (#3518), and
     ///   for a contour that holds a ``build()`` or ``simulate(contour:)`` result, until ``reset()``
-    ///   (#3524): see ``setRadius(_:contour:vertex:)``.
+    ///   (#3524): see ``setRadius(_:contour:vertex:)``. Also `false` for a radius that is negative,
+    ///   NaN or infinite, and for two radii of 0 (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!

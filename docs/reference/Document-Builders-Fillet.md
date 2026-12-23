@@ -985,6 +985,7 @@ public func addEdge(_ edge: Edge, radius: Double) -> Bool
 - **Parameters:** `edge`, the edge to fillet; `radius`, constant fillet radius (> 0).
 - **Returns:** `false`, and nothing changes, for an edge that already belongs to a contour holding a
   `build()` or `simulate(contour:)` result: `reset()` first (#3524).
+- **Refused values (#3613):** a radius that is not finite and above 0 answers `false` and adds nothing.
 - **OCCT:** `BRepFilletAPI_MakeFillet::Add` (via `OCCTFilletBuilderAddEdge`).
 
 ---
@@ -999,6 +1000,8 @@ public func addEdge(_ edge: Edge, radius1: Double, radius2: Double) -> Bool
 ```
 
 - **Returns:** `false` in the same case as `addEdge(_:radius:)` (#3524).
+- **Refused values (#3613):** a negative, NaN or infinite radius, and two radii of 0, answer `false`.
+  A 0 at one end alone is allowed: the blend closes to a point there.
 - **OCCT:** `BRepFilletAPI_MakeFillet::Add` with two radii (via `OCCTFilletBuilderAddEdgeEvolving`).
 
 ---
@@ -1258,6 +1261,7 @@ public func addEdge(_ edge: Edge, distance: Double) -> Bool
   leaves the edge sharp. An edge already in a contour, as one of its chain, is not added again: the
   answer is `true` only when the contour already measures `distance` on both sides (#3615), where
   OCCT dropped the second request and the bridge answered `true`.
+- **Refused values (#3613):** a distance that is not finite and above 0.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` (via `OCCTChamferBuilderAddEdge`).
 
 ```swift
@@ -1292,6 +1296,7 @@ public func addEdge(_ edge: Edge, face: Face, distance1: Double, distance2: Doub
   side. Also `false` when OCCT makes no contour of the edge: it joins tangent faces, or the shape
   does not hold it (#3614). An edge already in a contour is not added again: the answer is `true`
   only when the contour already has these distances on these sides.
+- **Refused values (#3613):** a distance that is not finite and above 0.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::Add` with two distances (via `OCCTChamferBuilderAddEdgeTwoDists`).
 
 ```swift
@@ -1321,6 +1326,7 @@ public func addEdge(_ edge: Edge, face: Face, distance: Double, angle: Double) -
   (#3608), and when OCCT makes no contour of the edge (#3614). An edge already in a contour is not
   added again: the answer is `true` only when the contour already has this distance and angle,
   measured on `face`'s side.
+- **Refused values (#3613):** a distance or an angle that is not finite and above 0.
 - **OCCT:** `BRepFilletAPI_MakeChamfer::AddDA` (via `OCCTChamferBuilderAddEdgeDistAngle`).
 
 ---
@@ -1458,6 +1464,9 @@ to rewrite contour 1, and an index past the end answered `true` for a write that
 the same way.
 
 Also `false` when `face` is on no edge of the contour.
+
+All three setters also answer `false` for a distance or an angle that is not finite and above 0
+(#3613).
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -1711,6 +1720,8 @@ does not hold. `0` and the negatives used to re-radius contour 1, an index past 
 `true` for a write that never happened (#3518), and the radius of an edge the contour does not hold
 was written at the start of the contour (#3604).
 
+Also `false` for a radius that is not finite and above 0 (#3613).
+
 - **OCCT:** `BRepFilletAPI_MakeFillet::SetRadius` on edge (via `OCCTFilletBuilderSetRadiusOnEdge`).
 
 ---
@@ -1727,6 +1738,9 @@ public func setRadius(_ radius: Double, contour: Int, vertex: Shape) -> Bool
 Returns `false`, and changes nothing, for a contour that does not exist (#3518), for a vertex that
 is not on the contour (#3604), and for a contour that holds a `build()` or a `simulate(contour:)`
 result, until `reset()` (#3524).
+
+Also `false` for a radius that is negative, NaN or infinite. 0 is allowed at a vertex, where the
+blend closes to a point (#3613).
 
 ```swift
 let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -1756,6 +1770,8 @@ Returns `false`, and changes nothing, when either index is outside its range. `0
 OCCT reads it as an absolute abscissa, and an index past the contour's edges reads the spine's
 abscissa table out of bounds (#3518). Also `false` for a contour that holds a `build()` or a
 `simulate(contour:)` result, until `reset()` (#3524).
+
+Also `false` for a negative, NaN or infinite radius, and for two radii of 0 (#3613).
 
 - **OCCT:** `BRepFilletAPI_MakeFillet::SetRadius` two-radius variant (via `OCCTFilletBuilderSetTwoRadii`).
 
