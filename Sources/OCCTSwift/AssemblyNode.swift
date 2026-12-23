@@ -1228,6 +1228,50 @@ extension AssemblyNode {
 }
 
 extension AssemblyNode {
+    /// Assign a physical material to this label, the form STEP export writes.
+    ///
+    /// The material is added to the document's material table (``Document/materials``) and this
+    /// label is linked to it, as `XCAFDoc_MaterialTool::SetMaterial` does. A STEP file written from
+    /// the document carries it for a top level shape or an assembly part, so set it on the part's
+    /// label and not on a component occurrence. It is not the visualisation material of
+    /// ``setMaterial(_:)``, and ``setMaterialAttribute(name:description:density:densityName:densityValueType:)``
+    /// does not link a material and writes nothing.
+    ///
+    /// Each call adds a new entry to the table and relinks the label to it. STEP export writes one
+    /// description and density per material name, so give different materials different names,
+    /// and an empty name is not written.
+    ///
+    /// ```swift
+    /// let document = Document.create()!
+    /// let box = Shape.box(width: 1, height: 2, depth: 3)!
+    /// let label = document.addShape(box, makeAssembly: false)
+    /// let part = document.node(at: label)!
+    /// part.setPhysicalMaterial(name: "Steel", density: 7.85)
+    ///
+    /// let url = FileManager.default.temporaryDirectory.appendingPathComponent("steel.step")
+    /// document.writeSTEP(to: url)
+    /// let back = try Document.loadSTEP(from: url)
+    /// let density = back.materials.first?.density  // 7.85
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - name: Material name.
+    ///   - description: Free text.
+    ///   - density: Density in g/cm3, the unit OCCT's STEP reader and writer use. A value that is
+    ///     not above 0 leaves the density out of the file.
+    ///   - densityName: Name of the density measure.
+    ///   - densityValueType: STEP measure type of the density.
+    /// - Returns: `true` if the material was recorded.
+    @discardableResult
+    public func setPhysicalMaterial(
+        name: String, description: String = "", density: Double,
+        densityName: String = "density measure",
+        densityValueType: String = "POSITIVE_RATIO_MEASURE"
+    ) -> Bool {
+        OCCTDocumentSetPhysicalMaterial(
+            document.handle, labelId, name, description, density, densityName, densityValueType)
+    }
+
     /// Set an XCAFDoc_Material attribute on this label.
     @discardableResult
     public func setMaterialAttribute(

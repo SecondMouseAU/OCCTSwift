@@ -48,7 +48,9 @@ Decided by the owner on 2026-12-23, with the first number reserved for upstream 
 
 ## Why three numbers and not four
 
-The scheme is `UPSTREAM.MAJOR.MINOR.PATCH` with the last two sharing a slot. SwiftPM resolves only
+Written out in full the scheme has four parts: the upstream line, then SemVer's own MAJOR, MINOR
+and PATCH. It is published as three, `UPSTREAM.BREAKING.COMPATIBLE`, with MINOR and PATCH sharing
+the last slot, because SwiftPM resolves only
 tags that are full three-part semantic versions, and the Swift Package Index lists only those
 ("Package releases must use git tags that are fully qualified semantic versions", its FAQ). A tag
 such as `4.1.0.0` is not a version to either, so a consumer could not depend on it. The difference

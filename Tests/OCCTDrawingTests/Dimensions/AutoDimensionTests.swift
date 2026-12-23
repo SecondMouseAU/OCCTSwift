@@ -182,4 +182,39 @@ struct AutoDimensionTests {
         #expect(annotations.marks.count == 2)
         #expect(annotations.radii.count == 2)
     }
+
+    @Test("Overall extents of a meshed part are its geometry, not its triangulation")
+    func meshedPartExtents() throws {
+        let cylinder = try #require(Shape.cylinder(radius: 5, height: 6))
+        let top = try #require(Drawing.topView(of: cylinder))
+        _ = cylinder.mesh(linearDeflection: 0.5)
+        let added = top.addAutoDimensions(from: cylinder, viewDirection: SIMD3(0, 0, 1)).added
+        var extents: [String: Double] = [:]
+        for case .linear(let dimension) in added {
+            extents[dimension.id ?? ""] = dimension.value
+        }
+        let width = try #require(extents["auto-width"])
+        let height = try #require(extents["auto-height"])
+        #expect(abs(width - 10) < 1e-6, "width \(width)")
+        #expect(abs(height - 10) < 1e-6, "height \(height)")
+    }
+
+    @Test("A part that is only a triangulation is dimensioned from it")
+    func meshOnlyPartExtents() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("auto-dimension-mesh-only-\(UUID()).obj")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let box = try #require(Shape.box(width: 10, height: 6, depth: 4))
+        try box.writeOBJ(to: url)
+        let loaded = try #require(Document.loadOBJ(fromPath: url.path)?.allShapes().first)
+        let top = try #require(Drawing.topView(of: box))
+        let added = top.addAutoDimensions(from: loaded, viewDirection: SIMD3(0, 0, 1)).added
+        let values = added.compactMap { dimension -> Double? in
+            if case .linear(let linear) = dimension { return linear.value }
+            return nil
+        }.sorted()
+        try #require(values.count == 2)
+        #expect(abs(values[0] - 6) < 1e-2, "\(values)")
+        #expect(abs(values[1] - 10) < 1e-2, "\(values)")
+    }
 }
