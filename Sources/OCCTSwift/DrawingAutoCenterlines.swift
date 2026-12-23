@@ -111,35 +111,47 @@ extension Drawing {
         let viewZ = normalizedVector(viewDirection)
         var added: [DrawingAnnotation] = []
         var skipped: [Edge] = []
-        let circles = shape.edges().filter { $0.curveType == .circle }
-        var marked: Set<Int> = []
-        for (edge, circle) in zip(circles, wholeCircleIndices(of: circles)) {
-            // nil: these arcs do not add up to a hole or a boss (#3640).
-            guard let circle, !marked.contains(circle) else { continue }
-            if let vis = testCircleVisibility(
-                edge: edge,
-                frame: frame(for: viewZ),
-                minRadius: minRadius,
-                bounds: bounds,
-                onSkip: { reason in
-                    // Only record edge-on skips to match existing behavior
-                    if reason == "circle edge-on in view" {
-                        skipped.append(edge)
+        forEachWholeCircle(of: shape) { edge in
+            guard
+                let vis = testCircleVisibility(
+                    edge: edge,
+                    frame: frame(for: viewZ),
+                    minRadius: minRadius,
+                    bounds: bounds,
+                    onSkip: { reason in
+                        // Only record edge-on skips to match existing behavior
+                        if reason == "circle edge-on in view" {
+                            skipped.append(edge)
+                        }
                     }
-                }
-            ) {
-                let ann = addCentermark(
-                    centre: vis.centre2D, extent: extent,
-                    id: "auto-mark-\(added.count)")
-                added.append(ann)
-                marked.insert(circle)
-            }
+                )
+            else { return false }
+            let ann = addCentermark(
+                centre: vis.centre2D, extent: extent,
+                id: "auto-mark-\(added.count)")
+            added.append(ann)
+            return true
         }
         return AutoCentermarkResult(added: added, skipped: skipped)
     }
 }
 
 // MARK: - How much of a turn (#3640)
+
+/// Offers `body` the circular edges of `shape` that lie on a circle covering more than half a
+/// turn, until it returns true for one of them: that circle's other arcs are then passed over.
+///
+/// The automatic centre marks and diameter dimensions both walk circles through this, so that
+/// they agree on which arcs are holes and bosses and which are fillets (#3640, #3654).
+internal func forEachWholeCircle(of shape: Shape, _ body: (Edge) -> Bool) {
+    let circles = shape.edges().filter { $0.curveType == .circle }
+    var taken: Set<Int> = []
+    for (edge, circle) in zip(circles, wholeCircleIndices(of: circles)) {
+        // nil: these arcs do not add up to a hole or a boss.
+        guard let circle, !taken.contains(circle) else { continue }
+        if body(edge) { taken.insert(circle) }
+    }
+}
 
 /// An angular interval about an axis, in radians.
 private struct AngularInterval {
