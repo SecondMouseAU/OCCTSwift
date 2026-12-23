@@ -273,6 +273,22 @@ public enum DrawingAnnotation: Sendable, Hashable {
     case cuttingPlaneLine(CuttingPlaneLine)
     case balloon(Balloon)
     case arc(Arc)
+    case filledPolygon(FilledPolygon)
+
+    /// A solid filled simple polygon, such as a datum feature triangle.
+    ///
+    /// The outline closes itself, so the first point is not repeated.
+    public struct FilledPolygon: Sendable, Hashable {
+        public var points: [SIMD2<Double>]
+        public var layer: String
+        public var id: String?
+
+        public init(points: [SIMD2<Double>], layer: String = "DIMENSION", id: String? = nil) {
+            self.points = points
+            self.layer = layer
+            self.id = id
+        }
+    }
 
     public struct Centreline: Sendable, Hashable {
         public var from: SIMD2<Double>

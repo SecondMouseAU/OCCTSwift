@@ -205,6 +205,9 @@ extension DrawingAnnotation {
             a.centre = t(a.centre)
             a.radius *= scale
             return .arc(a)
+        case .filledPolygon(var fill):
+            fill.points = fill.points.map(t)
+            return .filledPolygon(fill)
         }
     }
 
@@ -214,6 +217,7 @@ extension DrawingAnnotation {
         case .centermark(let m): return [m.centre]
         case .textLabel(let t): return [t.position]
         case .hatch(let h): return h.boundary
+        case .filledPolygon(let fill): return fill.points
         case .cuttingPlaneLine(let c): return [c.traceStart, c.traceEnd]
         case .balloon(let b):
             var pts = [b.centre]

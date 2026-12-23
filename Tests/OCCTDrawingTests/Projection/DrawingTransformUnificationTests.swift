@@ -35,6 +35,7 @@ private final class RecordingSink: DrawingPrimitiveSink {
     ) {
         texts.append(text)
     }
+    func addFilledPolygon(_ points: [SIMD2<Double>], layer: String) {}
 }
 
 /// #1183: the four `scale * p + translate` sites now share one implementation.
