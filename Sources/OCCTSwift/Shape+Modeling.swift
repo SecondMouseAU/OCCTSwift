@@ -551,8 +551,10 @@ extension Shape {
     ///   - withContact: If true, each profile is moved to touch the spine before sweeping.
     ///   - withCorrection: If true, each profile is rotated to stay orthogonal to the spine.
     ///   - solid: If true, create a solid; if false, a shell.
-    /// - Returns: Swept shape, or nil on failure. With `solid: true` it is also nil when the
-    ///   solid fails `BRepCheck_Analyzer` or encloses nothing.
+    /// - Returns: Swept shape, or nil on failure. That includes some profiles with different
+    ///   numbers of edges, such as an L-shaped polygon and a circle (#3681); see
+    ///   ``loft(profiles:solid:ruled:firstVertex:lastVertex:)``. With `solid: true` it is also
+    ///   nil when the solid fails `BRepCheck_Analyzer` or encloses nothing.
     public static func pipeShellMultiSection(
         spine: Wire,
         profiles: [Wire],

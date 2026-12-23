@@ -159,6 +159,7 @@ Tests/OCCTModelingTests/Lofts/LoftFlatSolidTests.swift	Tests/OCCTModelingTests/L
 Tests/OCCTModelingTests/LoftPolarMethodCrashTests.swift	Tests/OCCTModelingTests/Lofts/LoftPolarMethodCrashTests.swift	Lofts	#2705	loft polar-method crash regression
 Tests/OCCTModelingTests/LoftTooFewSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftTooFewSectionsTests.swift	Lofts	-	loft refuses too few sections
 Tests/OCCTModelingTests/LoftVertexEndpointTests.swift	Tests/OCCTModelingTests/Lofts/LoftVertexEndpointTests.swift	Lofts	#2705	loft with vertex endpoints
+Tests/OCCTModelingTests/Lofts/LoftMismatchedSectionsTests.swift	Tests/OCCTModelingTests/Lofts/LoftMismatchedSectionsTests.swift	Lofts	-	an L and a circle do not loft or sweep; six arcs do
 Tests/OCCTModelingTests/MakeConnectedTests.swift	Tests/OCCTModelingTests/BOPAlgo/MakeConnectedTests.swift	BOPAlgo	#2705	BOPAlgo_MakeConnected on boxes
 Tests/OCCTModelingTests/MissingShapeOpsTests.swift	Tests/OCCTModelingTests/MissingShapeOpsTests.swift	(stays)	#2705	torus, chamfer, offset, scale, mirror, slice and section wires grab bag; spans several areas
 Tests/OCCTModelingTests/ModelingTestExtensions.swift	Tests/OCCTModelingTests/ModelingTestExtensions.swift	(stays)	-	shared helpers with no suite; stays at the root
