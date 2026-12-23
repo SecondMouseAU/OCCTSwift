@@ -20,6 +20,28 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `pipeShell(solid: true)` returns nil instead of an invalid solid (#3680)
+
+`pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` now check a solid with `BRepCheck_Analyzer` and return `nil` when it fails. OCCT reports success for these: a spine with a corner under `.transformed` (use `.rightCorner` or `.roundCorner`), a profile wider than the bend it turns, and a spine that leaves the shell with free edges. A round corner between sections of different size can also need `withContact: true`. `solid: false` returns the shell as before.
+
+### `Shape.sweep(profile:along:)` returns the solid it documents (#3679)
+
+A closed planar profile now sweeps to a solid, with end caps on an open path. It used to sweep to an open shell, so `volume` was `nil`. An open or non-planar profile still sweeps to a shell.
+
+`sweep` now returns `nil` when the profile crosses itself, when the solid would be invalid (a sharp corner in the path can do that), and when it would be flat because the profile's plane holds the path's tangent. For a path with corners use `pipeShell` with `.rightCorner` or `.roundCorner`.
+
+### Shape.volume reads a solid bounded by a many-span BSpline curve correctly (#3628)
+
+A prism over a many-lobed BSpline outline read 5% to 183% off, and in one case negative (so `volume` was `nil`), because OCCT's default quadrature gives its extruded side 18 Gauss points and its caps at most 61 whatever the number of knot spans. A face whose boundary or swept curve asks for more is now also integrated with OCCT's Gauss-Kronrod rule, which is taken where the two disagree by more than 1e-5. It covers `volume`, `properties`, `centerOfMass` and `volumeInertia`, for extrusions, revolutions and wavy boundaries. Surface area still has the defect (#3671).
+
+### STEP export: `STEPWriterModes.metadata` controls the named values written for a label (#3652)
+
+Strings, integers and reals set on a label with `setNamedString`, `setNamedInteger` and `setNamedReal` are written to STEP as user defined attributes of the label's product, and `Document.loadSTEP` reads them back. This was already so, since OCCT has the mode on by default; it is now documented and tested, and `STEPWriterModes(metadata: false)` leaves them out.
+
+### `Exporter.writeSTEP(name:)` writes the name as given (#3650)
+
+The `PRODUCT` entity was written as `name 1`, so the name read back with a number appended. Its id and name are now exactly `name`, and `Document.loadSTEP` reads it back unchanged. For a compound, written as an assembly, the root takes the name exactly and the components are numbered after it (`name 1.1`). A name no longer carries over into a later export that gives none.
+
 ### `datumFeature` stands its triangle on the feature (#3685)
 
 The datum triangle pointed its apex at the feature. **Behaviour change:** its base is now centred on `target`, its apex faces the letter frame, and the leader runs from the frame's edge to the apex, as ISO 5459 and ASME Y14.5 draw a datum feature. The direction is measured from the frame's centre, not its bottom-left corner, so the leader no longer crosses the letter, and it is left out where the triangle reaches the frame.
