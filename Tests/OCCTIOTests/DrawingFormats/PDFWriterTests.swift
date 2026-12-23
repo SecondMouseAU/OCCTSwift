@@ -60,11 +60,9 @@ struct PDFWriterTests {
         // PDF files mix ASCII and binary; decode with a single-byte encoding
         // that can round-trip every byte.
         let content = String(data: data, encoding: .isoLatin1) ?? ""
-        // Our escape function passes ± through as UTF-8 bytes (0xC2 0xB1).
-        // In isoLatin1 decoding those map to "Â±", check for that instead.
+        // The plus-minus sign is one WinAnsi byte (0xB1), written as an octal escape.
         #expect(content.contains("0.050"))
-        // ± is a UTF-8 2-byte sequence; its isoLatin1 decoding is "Â±".
-        #expect(content.contains("\u{00C2}\u{00B1}"))
+        #expect(content.contains("\\261"))
     }
 
     @Test("Sheet + standardLayout round-trips through writePDF")

@@ -3,6 +3,10 @@ import Testing
 
 @testable import OCCTSwift
 
+#if canImport(PDFKit)
+    import PDFKit
+#endif
+
 /// A token of a PDF object or content stream, as far as the output of `PDFWriter` needs.
 private enum PDFToken: Equatable {
     case number(Double)
@@ -231,4 +235,110 @@ struct VectorWriterLayerTests {
         #expect(svg.contains("<polyline points=\"9.0000,10.0000 "))
         #expect(svg.contains(">on my layer</text>"))
     }
+}
+
+@Suite("PDFWriter text encoding")
+struct PDFWriterTextEncodingTests {
+    /// The `(font, bytes)` of every string shown.
+    private func shown(_ text: String) throws -> [(font: String, bytes: [UInt8])] {
+        let writer = PDFWriter()
+        writer.addText(text, at: SIMD2(20, 40))
+        var font = ""
+        var result: [(font: String, bytes: [UInt8])] = []
+        for op in try PDFFile(writer).operations() {
+            if op.name == "Tf", case .name(let n) = op.operands[0] { font = n }
+            if op.name == "Tj", case .string(let s) = op.operands[0] { result.append((font, s)) }
+        }
+        return result
+    }
+
+    @Test("WinAnsi characters are written as their one byte")
+    func winAnsiBytes() throws {
+        // Degree, multiplication, plus-minus, euro, em dash, a decomposed e acute, and the
+        // three characters a literal string escapes.
+        let runs = try shown("\u{00B0}\u{00D7}\u{00B1}\u{20AC}\u{2014}e\u{0301}(\\)")
+        #expect(runs.map(\.font) == ["F1"])
+        #expect(runs.first?.bytes == [0xB0, 0xD7, 0xB1, 0x80, 0x97, 0xE9, 0x28, 0x5C, 0x29])
+
+        let writer = PDFWriter()
+        writer.addText("\u{00B0}", at: SIMD2(0, 0))
+        let file = try PDFFile(writer)
+        #expect(try file.dictionary(of: 5).contains("/Encoding /WinAnsiEncoding"))
+        #expect(try file.dictionary(of: 3).contains("/Font << /F1 5 0 R >>"))
+    }
+
+    @Test("The diameter sign is shown by the symbol font, the digits after it by Helvetica")
+    func diameterSign() throws {
+        let runs = try shown("\u{2300}10 \u{00D7} 45\u{00B0}")
+        #expect(runs.map(\.font) == ["F2", "F1"])
+        #expect(runs.first?.bytes == [0x41])
+        #expect(runs.last?.bytes == [0x31, 0x30, 0x20, 0xD7, 0x20, 0x34, 0x35, 0xB0])
+
+        let writer = PDFWriter()
+        writer.addText("\u{2300}10", at: SIMD2(0, 0))
+        let file = try PDFFile(writer)
+        #expect(try file.dictionary(of: 3).contains("/F2 6 0 R"))
+        let font = try file.dictionary(of: 6)
+        #expect(font.contains("/Subtype /Type3"))
+        #expect(font.contains("/Differences [65 /g0 "))
+        #expect(font.contains("/ToUnicode 7 0 R"))
+        #expect(font.contains("/g0 8 0 R"))
+        let unicode = String(decoding: try file.stream(of: 7), as: UTF8.self)
+        #expect(unicode.contains("<41> <2300>"))
+        let glyph = String(decoding: try file.stream(of: 8), as: UTF8.self)
+        #expect(glyph.hasPrefix("780 0 0 -200 1000 800 d1\n"))
+    }
+
+    @Test("Every symbol GDTSymbol returns can be written")
+    func gdtSymbols() throws {
+        let writer = PDFWriter()
+        let all: [GDTSymbol] = [
+            .straightness, .flatness, .circularity, .cylindricity, .profileOfLine,
+            .profileOfSurface, .perpendicularity, .parallelism, .angularity, .position,
+            .concentricity, .symmetry, .coaxiality, .circularRunout, .totalRunout,
+        ]
+        for symbol in all { writer.addText(symbol.glyph + " \u{24C2}\u{24C1}", at: .zero) }
+        var font = ""
+        var symbolCodes: Set<UInt8> = []
+        for op in try PDFFile(writer).operations() {
+            if op.name == "Tf", case .name(let n) = op.operands[0] { font = n }
+            if op.name == "Tj", font == "F2", case .string(let s) = op.operands[0] {
+                symbolCodes.formUnion(s)
+            }
+        }
+        // Every glyph of the symbol font but the diameter sign, its first.
+        #expect(symbolCodes == Set(0x42...0x4C))
+    }
+
+    @Test("A character neither font holds is refused and no file is written")
+    func unencodable() throws {
+        let writer = PDFWriter()
+        writer.addText("\u{4E2D}", at: .zero)
+        let url = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("refused_\(UUID()).pdf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        do {
+            try writer.write(to: url)
+            Issue.record("a character the fonts lack was written")
+        } catch {
+            #expect("\(error)".contains("U+4E2D"))
+        }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    #if canImport(PDFKit)
+        @Test("PDFKit reads the text back as it was passed")
+        func extraction() throws {
+            let text = "\u{2300}10 \u{00D7} 45\u{00B0}"
+            let writer = PDFWriter()
+            writer.addText(text, at: SIMD2(20, 40))
+            let url = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("extract_\(UUID()).pdf")
+            defer { try? FileManager.default.removeItem(at: url) }
+            try writer.write(to: url)
+            let document = try #require(PDFDocument(url: url))
+            let page = try #require(document.page(at: 0)?.string)
+            #expect(page.trimmingCharacters(in: .whitespacesAndNewlines) == text)
+        }
+    #endif
 }
