@@ -20,6 +20,12 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### The faceted thread cutter shares its chord sag, and an external cut with a covered groove is refused (#3621)
+
+The faceted fallback of the cut path lofts the groove through sections joined by straight chords, which dip below the helix they approximate by 2.5% of the radius at the 14 sections a turn it used (8% on a long thread, at the 220-section cap). Internal faceted threads came out with the groove root short of the nominal diameter, and an external tapered or rounded thread (NPT, BSPT, knuckle) was left with a skin of blank material across the mouth of the groove, which the bounding-box and volume checks cannot see because it removes the same volume. The cutter now has about 20 sections a turn (at most 300) with its corners scaled so the chord error is shared above and below the helix (0.6% of the radius at 20 a turn), an external mouth is scaled so it clears the blank half way between sections, and an external faceted cut is probed for a covered groove, redone once at a higher density, and returned as nil if the mouth is still covered.
+
+A tapered or knuckle external thread now has its groove open all the way round; before, a 1/2-14 NPT shaft had material across the mouth at 10 of 16 azimuths. A faceted cut takes up to 1.4 times the sections on a thread of fewer than 15 turns and so a longer boolean, and a thread longer than that keeps the 300-section cap and an error of up to `(1 - c) / (1 + c)` (2% at 27 turns).
+
 ### `addAutoCentermarks` and `addAutoCentrelines` no longer mark fillets and rounds (#3640)
 
 Every circular edge got a centre mark and every cylindrical, conical, spherical or toroidal face got a centre line, so a plate with rounded edges and no hole got 8 of each. A circle is now marked, and an axis drawn, only when its edges or faces cover more than half a turn: holes, bosses and turned surfaces, including ones a flat or a keyway interrupts. Arcs on one circle are counted together, so a rim split into several arcs gets one mark instead of one per arc. The semicircular ends of a slot and full rounds are half a turn and are not marked. Partial circles are not listed in `skipped`. `Shape.revolutionAxes` is unchanged.
