@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `PDFWriter` text outside ASCII is no longer garbled (#3645)
+
+Text was written as UTF-8 into a WinAnsi font, so `°`, `±`, `×` and `⌀` came out as two or three wrong characters, on the page and on extraction. Characters in WinAnsiEncoding are now written as their one byte; `⌀`, the `GDTSymbol.glyph` symbols and `Ⓜ Ⓛ` are drawn by a small font defined in the file. A character neither can show now makes `write(to:)` throw `PDFError.writeFailed`, where it used to write a wrong glyph.
+
 ### `PDFWriter` and `SVGWriter` no longer drop geometry on `TEXT` or on layers they do not know (#3644)
 
 `PDFWriter` wrote no lines, polylines, circles or arcs for the `TEXT` layer, where the projection symbol and the cutting-plane arrows are drawn, so no PDF had them. Both `PDFWriter` and `SVGWriter` also dropped everything on any other layer name, `SECTION` included. All of it is now drawn, unknown layers at 0.25 mm solid.
