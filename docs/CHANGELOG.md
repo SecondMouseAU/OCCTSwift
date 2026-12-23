@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A fillet or history chamfer OCCT makes no contour of is refused (#3617)
+
+`FilletBuilder.addEdge` answered `true` for an edge between tangent faces, on a free boundary, or not in the shape, and OCCT ignored it. It now answers `false` and records nothing. `Shape.chamferedWithFullHistory(distance:edges:)` returns nil for a list naming such an edge; it used to chamfer the others and leave that one sharp. `FeatureReconstructor`'s `.all` and `.onFeature` chamfers leave those edges out, and keep their history.
+
 ### A negative, NaN, infinite or constant zero blend radius is refused (#3613)
 
 `FilletBuilder` and `ChamferBuilder` adds and setters now answer `false`, and change nothing, for a radius, distance or angle that is not finite and above 0. They used to answer `true`, `build()` then answered nil, and a NaN beside a good radius was ignored. A 0 is still accepted at one point of a variable radius (a vertex, or one end of an evolving radius), where OCCT builds a solid. `Shape.chamfer2dEdges` returns nil for such a distance (it returned an edge for a negative one), `Wire.filletedAll2D` returns nil for NaN or infinity (it returned the wire unchanged), and `Shape.biTgteBlend` returns nil for 0, NaN or infinity; its sign still selects the side.
