@@ -965,8 +965,10 @@ class GProp_GProps;
 // #3625: OCCT's default rule gives a face one Gauss rule capped at 61 points, which cannot resolve
 // a BSpline surface of hundreds of knot spans (the thread surface of a threadedHole read up to 2.2%
 // off). A shape holding such a face is integrated face by face with that face split at its knot
-// spans; every other shape takes OCCT's own call unchanged. The reasoning and the measurements are
-// at the definition.
+// spans. #3628: the same holds for a face whose boundary pcurve, or whose swept basis curve, has
+// that many spans (a prism over a many-lobed outline read -183%), and those are also run through
+// OCCT's Gauss-Kronrod integral, which is taken where the two disagree. Every other shape takes
+// OCCT's own call unchanged. The reasoning and the measurements are at the definition.
 bool occtVolumeMassProperties(const TopoDS_Shape& shape, GProp_GProps& props);
 
 // Surface (area) properties. No `OnlyClosed` analogue exists or is needed: the area integral is
@@ -4536,6 +4538,14 @@ inline bool occtPipeShellSetMode(BRepOffsetAPI_MakePipeShell& pipeShell,
 // the caller asked for: every other failure in this function already signals nullptr, and
 // this project has already made the equivalent call for BRepOffsetAPI_ThruSections::MakeSolid
 // (#905): fail visibly rather than silently demote the result.
+//
+// #3680: IsDone() and MakeSolid() are both true for solids BRepCheck_Analyzer rejects: a cornered
+// spine under BRepBuilderAPI_Transformed, which BRepOffsetAPI_MakePipeShell.hxx says "assumes
+// building a self-intersected shell", a section wider than the bend it turns, and a spline spine
+// that leaves the shell with free edges. OCCT's own caller (DRAW `buildsweep`,
+// BRepTest_SweepCommands.cxx) reports only those two flags and leaves validity to `checkshape`, so
+// this goes further than OCCT does, because the result is handed to the caller as a solid. A shell
+// makes no such claim and is returned unchecked.
 inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, bool solid)
 {
   pipeShell.SetIsBuildHistory(false); // avoid SEGV on closed spine+profile (OCCT bug)
@@ -4549,6 +4559,8 @@ inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, 
     if (!pipeShell.MakeSolid())
       return nullptr;
     result = pipeShell.Shape();
+    if (!BRepCheck_Analyzer(result).IsValid())
+      return nullptr;
   }
   return new OCCTShape(result);
 }

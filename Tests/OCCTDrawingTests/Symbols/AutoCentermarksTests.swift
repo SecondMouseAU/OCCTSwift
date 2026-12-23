@@ -7,7 +7,7 @@ import Testing
 
 @Suite("v0.147 Drawing.addAutoCentermarks")
 struct AutoCentermarksTests {
-    @Test("Cylinder top view produces one centermark")
+    @Test("Cylinder top view produces one centermark for its two rims")
     func cylinderTopViewMark() {
         guard let cyl = Shape.cylinder(radius: 5, height: 20),
             let top = Drawing.topView(of: cyl)
@@ -16,9 +16,8 @@ struct AutoCentermarksTests {
             return
         }
         let result = top.addAutoCentermarks(from: cyl, viewDirection: SIMD3(0, 0, 1))
-        // Top view has two circular edges (top + bottom); both face the view,
-        // so both should produce centermarks.
-        #expect(result.added.count == 2)
+        // The two circular edges (top and bottom) fall on one another in this view.
+        #expect(result.added.count == 1)
     }
 
     @Test("Cylinder side view skips edge-on circles")
@@ -51,10 +50,10 @@ struct AutoCentermarksTests {
         #expect(result.added.isEmpty)
 
         // The control, so a call that always answered nothing cannot pass: the same view with a
-        // minimum below the 5 unit radius keeps both circles, as `cylinderTopViewMark` does.
+        // minimum below the 5 unit radius keeps the circle, as `cylinderTopViewMark` does.
         let kept = top.addAutoCentermarks(
             from: cyl, viewDirection: SIMD3(0, 0, 1),
             minRadius: 1)
-        #expect(kept.added.count == 2)
+        #expect(kept.added.count == 1)
     }
 }

@@ -327,6 +327,7 @@ bool OCCTDocumentWriteSTEPWithModes(OCCTDocumentRef doc,
                                     bool            layerMode,
                                     bool            dimTolMode,
                                     bool            materialMode,
+                                    bool            metadataMode,
                                     OCCTReturnStatus* _Nullable outStatus);
 
 // MARK: - IGES Full Coverage — Reader (v0.59.0)

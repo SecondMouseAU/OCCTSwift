@@ -3,26 +3,43 @@ title: Versioning (SemVer)
 nav_order: 11
 ---
 
-# SemVer Policy. OCCTSwift Ecosystem
+# Versioning. OCCTSwift
 
-This document defines how every package in the [OCCTSwift ecosystem](ecosystem.md) versions its releases. It applies to OCCTSwift itself, OCCTSwiftIO, OCCTSwiftMesh, OCCTSwiftViewport, OCCTSwiftTools, OCCTSwiftAIS, OCCTSwiftScripts, and OCCTMCP, and to any future sibling that joins the cohort.
+This document says what an OCCTSwift version number means and lists what every release changed for
+a consumer. The rule itself is
+[`okf/policies/version-numbering.md`](../okf/policies/version-numbering.md); this page is its
+record.
 
-The policy is calibrated to the [SemVer 2.0.0](https://semver.org/) spec with one extension: because OCCTSwift is a wrapper, the bundled OCCT version is part of the consumer-visible contract. An OCCT major version bump is treated as a major event for the wrapper, even if the public Swift API technically didn't break.
+**From v4.1.0 a version reads `UPSTREAM.BREAKING.COMPATIBLE`.** It is not plain
+[SemVer 2.0.0](https://semver.org/): the first number follows upstream OCCT and nothing else, so a
+breaking change moves the second number. Releases up to v4.0.2 were numbered by plain SemVer, and
+their sections below are kept as they were written.
 
 ## Quick reference
 
-| Bump | Trigger | Examples |
-|------|---------|----------|
-| **MAJOR** (`x.0.0`) | Upstream OCCT major version bump (e.g. 8.x → 9.x) | OCCTSwift v1.0.0 (pinned to OCCT 8.0 GA, after the v0.x line tracked OCCT 7.8 → 8.0 RCs) |
-| **MINOR** (`x.y.0`) | xcframework rebuild against a new OCCT release **OR** additive new public Swift API | A new wrapped operation, a new type, a new bridge function exposed to Swift |
-| **PATCH** (`x.y.z`) | Bug fix, internal refactor, doc-only, **no public API surface change** | A `nil`-returning regression repaired, a wrong sort-order fixed, a dependency floor bump |
+| Number | Moves when | Examples |
+|--------|------------|----------|
+| **First** (`X.0.0`) | OCCTSwift moves to a new upstream OCCT release line (a new OCCT minor or major, such as 8.1 or 9.0) | The release that follows OCCT 8.1 |
+| **Second** (`x.Y.0`) | The release holds at least one breaking change: a removed or renamed symbol, a changed signature, a new case on a public enum, a call that answers differently where the old answer was usable | v4.1.0 |
+| **Third** (`x.y.Z`) | Anything else: a fix, an additive public API, a kernel rebuild on the same OCCT line | v4.0.1, v4.0.2 |
 
-The load-bearing guarantee is the SemVer guarantee: **no breaking change without a major bump**.
-Within a major line, all minor and patch updates are safe to take blindly, with **one** recorded
-exception: [v1.17.0](#recorded-exception-v1170-2026-07-29), which breaks source compatibility in two
-named places.
+**Pin up to the next second number:**
 
-**v2.0.0 is a major, so its breaks are not exceptions.** Twelve entries stood in this list as
+```swift no-typecheck: a Package.swift dependency line, not a statement
+.package(url: "https://github.com/SecondMouseAU/OCCTSwift.git", .upToNextMinor(from: "4.1.0"))
+```
+
+Within one second number every update is safe to take blindly. A new second number has a break
+set, listed under its heading below: read it, then move the pin. `from: "4.1.0"` resolves across
+second numbers and so across breaks; do not use it.
+
+**Under the earlier numbering a break needed a new first number or a recorded exception.** One
+exception was recorded, [v1.17.0](#recorded-exception-v1170-2026-07-29), which breaks source
+compatibility in two named places. v2.0.0, v3.0.0 and v4.0.0 were first-number releases cut for
+breaks in the Swift surface while the kernel stayed on OCCT 8.0, which is what the present scheme
+exists to stop.
+
+**v2.0.0 was a major, so its breaks are not exceptions.** Twelve entries stood in this list as
 "recorded exception, Unreleased" while the work was in flight. Every one of them ships in v2.0.0,
 where a breaking change needs no exception at all, so they are now [v2.0.0's break
 set](#v200) rather than exceptions to anything. That reclassification is the assembly step
@@ -36,13 +53,21 @@ compile error or a silent value change, each linked to its measurement and migra
 
 ## Rules
 
-### MAJOR, `x.0.0`
+### First number, `X.0.0`
 
-A major bump is reserved for two events, either of which alone is sufficient:
+**From v4.1.0 the first number moves only when OCCTSwift moves to a new upstream OCCT release
+line.** A new OCCT minor or major reshapes enough of the C++ surface that the wrapper changes with
+it, and the bundled kernel is part of what a consumer depends on, so the number says which OCCT a
+version carries. An OCCT patch release on the same line, a rebuild with a different set of carried
+patches and a new kernel asset do not move it. A breaking Swift change may ride along with a
+first-number release and does not need one: it moves the [second number](#second-number-xy0).
 
-1. **OCCT major version bump.** A new OCCT major (e.g. 9.0) almost always reshapes the C++ API surface enough to force breaking changes in our Swift wrappers (renamed types, deleted classes, redesigned enums). Even when an OCCT major release coincidentally leaves our wrappers unchanged, we still bump major because the bundled binary is part of the contract, consumers are entitled to know the OCCT version changed. The whole cohort majors together.
+**The first-number releases below were cut under the earlier numbering**, where either of two
+events was sufficient:
 
-2. **Breaking change to the public Swift API.** A removed type, a renamed method, a changed return type, a tightened parameter type, a raised platform floor, anything a consumer might have to fix on their side after pinning forward. This is rare within a major line because we promise stability there; if it happens, it triggers a major bump of the affected package (and possibly the cohort, if the change ripples downstream).
+1. **OCCT major version bump.** The whole cohort moved together.
+
+2. **Breaking change to the public Swift API.** A removed type, a renamed method, a changed return type, a tightened parameter type, a raised platform floor, anything a consumer might have to fix on their side after pinning forward. This is the rule the present scheme retires: such a change now moves the second number.
 
 The cohort moved to v1.0.0 on 2026-05-07 alongside [OCCT 8.0.0 GA](https://github.com/Open-Cascade-SAS/OCCT/releases/tag/V8_0_0),
 and to v2.0.0 under Rule 2, on the accumulated breaks recorded below. v3.0.0 is a further
@@ -2146,28 +2171,29 @@ signal). See
 [`CHANGELOG.md`](CHANGELOG.md#blendededges-reports-which-duplicate-entries-were-overwritten-633)
 for the full measurement and the injection matrix proving the new report.
 
-### MINOR, `x.y.0`
+### Second number, `x.Y.0`
 
-A minor bump is for additive change. Two routes:
+A release moves the second number when it holds at least one breaking change. Each such release has
+a heading here with its break set: every break, marked as a compile error or a changed answer, with
+its migration. The set is assembled at release from the `## SemVer impact` statement of every
+merged pull request, per
+[`semver-at-release.md`](../okf/policies/semver-at-release.md).
 
-1. **xcframework rebuild against a new OCCT minor / patch / RC.** OCCT ships a stability patch, a bug-fix release, an RC, or a beta, we rebuild the xcframework, the binary URL+checksum in `Package.swift` updates, consumers re-download. This is treated as MINOR because the binary swap is a meaningful "new functionality" event even when the Swift API surface is identical.
+The test for a break is whether it breaks a consumer who takes the update blindly. A fix to an
+answer that was plainly wrong (a crash, a nil where a solid was documented, a measurement that was
+off) is not a break, though the release notes name it.
 
-2. **Additive new public Swift API.** A new `Shape.foo()` method, a new `Wire.bar` static factory, a new `BRepGraph.baz` field, a new `FeatureSpec` case, anything that adds to the surface without removing or changing what's there. Existing callers are unaffected; new callers can opt in.
+### Third number, `x.y.Z`
 
-Either case bumps minor. A release that does both (e.g. rebuilds against new OCCT *and* adds a new wrapped operation that the rebuild made available) is one minor bump, not two.
+Everything that is not a break:
 
-### PATCH, `x.y.z`
+- **A fix.** A method that returned `nil` when it should not, a constant whose value was wrong, a missing switch case (`NodeKind.product` was missing the raw value 10, this was OCCTSwift v1.0.1), an internal refactor that changes no public behaviour.
+- **An additive public API.** A new `Shape.foo()` method, a new static factory, a new type: anything that adds to the surface without removing or changing what is there. Under the earlier numbering this moved the second number.
+- **A kernel rebuild on the same OCCT line.** OCCT ships a patch release, or the set of carried patches changes, the xcframework is rebuilt, and the binary URL and checksum in `Package.swift` move. If the rebuild changes what a call returns in a way that breaks a consumer, the release holds a break and moves the second number instead.
+- **A dependency floor bump** in `Package.swift`, and documentation-only releases.
 
-A patch bump is for fix-only change with **no public API surface change**:
-
-- A method that returned `nil` when it shouldn't, now returns the right value
-- A constant whose value was wrong, now correct
-- A switch case that was missing (`NodeKind.product` was missing the raw value 10, this was OCCTSwift v1.0.1)
-- An internal refactor that doesn't change any public behavior
-- A dependency floor bump in `Package.swift` (e.g. raising `OCCTSwiftViewport from: "0.55.2"` to `from: "1.0.1"`), even when the bump unblocks new features downstream, the bump itself is a fix, not new functionality
-- Documentation-only releases (CHANGELOG entries, README updates, doc-comment tightening)
-
-The shape of the public Swift API is unchanged before and after a patch.
+The number does not distinguish a release that adds API from one that only fixes. The CHANGELOG
+does.
 
 #### v4.0.1
 
@@ -2200,15 +2226,15 @@ The LTS preview `v4.0.1-lts.1` is cut on v4.0.1 and does not carry these fixes.
 
 The OCCTSwift ecosystem is a layered family. Coordination rules:
 
-### Lockstep on MAJOR
+### Lockstep on the first number
 
-When OCCTSwift bumps major (next event: OCCT 9.x), every package in the cohort bumps to the matching major in coordinated fashion. Pre-1.0 history showed this: ~170 OCCTSwift point releases tracked the OCCT 7.8 → 8.0 RC sequence, and the whole public cohort graduated to v1.0.0 on the same day OCCT GA tagged.
+When OCCTSwift moves its first number (next event: the OCCT release line after 8.0), every package in the cohort that links the kernel moves to a release built against it, in coordinated fashion. Pre-1.0 history showed this: ~170 OCCTSwift point releases tracked the OCCT 7.8 → 8.0 RC sequence, and the whole public cohort graduated to v1.0.0 on the same day OCCT GA tagged.
 
 The mechanism: a single tracker issue on OCCTSwift (e.g. [#96](https://github.com/gsdali/OCCTSwift/issues/96) was the v1.0.0 inbound), referenced by per-repo tracker issues, all closed on the cohort cut day.
 
-### Independent within a major
+### Independent otherwise
 
-Within a major line, each package versions on its own cadence. OCCTSwiftTools can ship v1.0.5 the same day OCCTSwift ships v1.4.2, there's no rule that minor / patch numbers align across packages. They share a major; that's it.
+Between those events each package versions on its own cadence and by its own repository's policy. This page governs OCCTSwift's number. A package that depends on OCCTSwift states the dependency as `.upToNextMinor(from:)`, so that a second-number release of OCCTSwift reaches it only when its floor is moved on purpose.
 
 In practice this means:
 - Sibling features (e.g. `PointConverter` in Tools) bump that sibling's minor without touching OCCTSwift's version.
@@ -2218,11 +2244,11 @@ In practice this means:
 
 When a sibling ships a feature a downstream consumer needs, bump the declared dep floor in `Package.swift` of the consumer **even if SPM would resolve forward automatically under SemVer**. The bumped floor signals intent: "the consumer needs at least this version."
 
-Same for the [compatibility matrix in `ecosystem.md`](ecosystem.md#compatibility-matrix-v100-cohort-may-2026), keep the floors there at the latest patch each consumer should be using. A floor bump is a PATCH-level change in the consuming package (it doesn't change *its* public API).
+Same for the [compatibility matrix in `ecosystem.md`](ecosystem.md#compatibility-matrix-v100-cohort-may-2026), keep the floors there at the latest patch each consumer should be using. A floor bump is a PATCH-level change in the consuming package (it doesn't change *its* public API). Moving a floor across a second number of OCCTSwift is done after reading that release's break set.
 
 ## Examples
 
-Drawn from the v1.0 cohort's actual history:
+Drawn from the v1.0 cohort's actual history, and numbered by the earlier scheme, in which additive API moved the second number and a break moved the first:
 
 | Release | Bump | Why |
 |---------|------|-----|
@@ -2247,32 +2273,32 @@ Releases prior to this policy (v1.0.2, v1.0.3, OCCTSwiftTools v1.0.1) under-coun
         │  What changed in this release?  │
         └────────────┬────────────────────┘
                      │
-         ┌───────────┼───────────┬────────────────┐
-         ▼           ▼           ▼                ▼
-   OCCT major     OCCT minor /  Public Swift     Bug fix
-   bump           patch / RC    API: added      only / dep
-   (e.g. 9.0)     rebuild       a method,       floor bump
-                                type, etc.
-         │           │           │                │
-         ▼           ▼           ▼                ▼
-       MAJOR       MINOR       MINOR            PATCH
+         ┌───────────┼────────────────┐
+         ▼           ▼                ▼
+   New upstream   A breaking       Anything else:
+   OCCT release   change to the    fix, additive API,
+   line           public Swift     same-line kernel
+   (8.1, 9.0)     API              rebuild, floor bump
+         │           │                │
+         ▼           ▼                ▼
+       FIRST       SECOND           THIRD
        (cohort)
 ```
 
-If a release combines several categories (e.g. an OCCT rebuild *and* new Swift API), pick the highest applicable bump, one release, one version increment.
+If a release combines several categories, the highest applicable number moves, once: one release, one version increment.
 
-If a release is ambiguous (the v1.0.4 case, behavior change with no surface change), default to PATCH and call out the behavioral delta in the changelog. If consumers might miss it without reading carefully, MINOR is more defensible.
+If a release is ambiguous (the v1.0.4 case, a behaviour change with no surface change), ask whether a consumer who takes it blindly is broken. If they might be, it is a break and moves the second number.
 
 ## Tooling expectations
 
-- `Package.swift` `from: "1.0.0"` resolves to the range `[1.0.0, 2.0.0)`. Take any minor / patch update blindly within a major line; pin `exact:` only if you have a specific reason.
-- Swift Package Index updates per-package pages from each repo's tags; the policy above keeps badges accurate without manual intervention.
-- The xcframework asset is attached to OCCTSwift releases that include a binary rebuild (every MAJOR and most MINORs). PATCHes typically reuse the previous binary URL, no asset attached, `Package.swift` URL/checksum unchanged.
+- `.upToNextMinor(from: "4.1.0")` resolves to the range `[4.1.0, 4.2.0)`. Take any update inside it blindly; pin `exact:` only if you have a specific reason. `from: "4.1.0"` resolves to `[4.1.0, 5.0.0)` and crosses breaks.
+- Swift Package Index updates per-package pages from each repo's tags. It requires tags that are fully qualified three-part semantic versions and states no rule about what a number means, so every tag under this scheme is listed.
+- The xcframework asset is attached to OCCTSwift releases that include a binary rebuild. Other releases reuse the previous binary URL, no asset attached, `Package.swift` URL/checksum unchanged.
 
 ## When in doubt
 
-- "Will this break a consumer's build if they take it blindly?", yes → MAJOR.
-- "Is there new functionality consumers can opt into?", yes → MINOR.
-- "Is this purely a fix or floor bump?", yes → PATCH.
+- "Did OCCTSwift move to a new upstream OCCT release line?", yes → first number.
+- "Will this break a consumer's build, or their results, if they take it blindly?", yes → second number.
+- Otherwise → third number.
 
-Document the choice in the changelog. The point of SemVer is communication, the version number is a contract with consumers about what they'll have to do (or not do) when they update.
+Document the choice in the changelog. The version number is a contract with consumers about what they will have to do (or not do) when they update.
