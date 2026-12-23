@@ -276,7 +276,27 @@ extension DrawingAnnotation {
         return result
     }
 
-    /// ISO 1101 datum feature symbol — letter in a box with triangle pointer.
+    /// Datum feature symbol: a letter in a square frame, a leader and a filled datum triangle.
+    ///
+    /// The base of the triangle lies on the feature, centred on `target`, and its apex faces the
+    /// frame, as ISO 5459 (figures 17, 20 and 26 of the 1981 edition) and ASME Y14.5 (figures 3-2
+    /// and 3-3 of the 2009 edition) draw it. OCCT has no presentation of this symbol to follow.
+    ///
+    /// Only the direction from the centre of the frame to `target` is known here, so the base is
+    /// drawn square to that line. Put the frame straight out from the feature for the base to lie
+    /// along its outline or extension line.
+    ///
+    /// ```swift
+    /// let symbol = DrawingAnnotation.datumFeature(
+    ///     label: "A", at: SIMD2(-4, 30), pointingTo: SIMD2(0, 0))
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - label: Datum identifier, such as `"A"`.
+    ///   - position: Bottom-left corner of the 8 by 8 frame.
+    ///   - target: Point on the feature outline or its extension line.
+    /// - Returns: The frame, the letter, the triangle and the leader. The leader is left out where
+    ///   the apex falls inside the frame, and the triangle too where `target` is its centre.
     public static func datumFeature(
         label: String,  // single letter like "A"
         at position: SIMD2<Double>,
@@ -295,24 +315,25 @@ extension DrawingAnnotation {
                     position: SIMD2(bl.x + boxSize / 3, bl.y + boxSize / 3),
                     text: label, height: 4)))
 
-        // Triangle pointing at target
-        let dir = target - position
+        // Triangle standing on the feature
+        let boxCentre = SIMD2(position.x + boxSize / 2, position.y + boxSize / 2)
+        let dir = target - boxCentre
         let len = vectorLength(dir)
         if len > 1e-6 {
             let u = dir / len
-            let apex = target
-            // Full isosceles wedge: base sits back from the apex by the whole `triangleSize`
-            // (#1173, shares its point-computation with `emitCuttingPlaneLine`'s arrowhead via
-            // `arrowheadBasePoints`).
+            let apex = target - u * triangleSize
+            // Backed off from the apex towards the target, the base is centred on the target
+            // (#3685; shares its point computation with `emitCuttingPlaneLine`'s arrowhead).
             let (baseL, baseR) = arrowheadBasePoints(
-                apex: apex, direction: u, backset: triangleSize, halfWidth: triangleSize / 2)
-            let baseMid = target - u * triangleSize
-            result.append(.centreline(.init(from: apex, to: baseL, style: .solid)))
-            result.append(.centreline(.init(from: apex, to: baseR, style: .solid)))
-            result.append(.centreline(.init(from: baseL, to: baseR, style: .solid)))
-            // Leader from box to triangle base
-            let boxEdge = SIMD2(position.x + boxSize / 2, position.y + boxSize / 2)
-            result.append(.centreline(.init(from: boxEdge, to: baseMid, style: .solid)))
+                apex: apex, direction: -u, backset: triangleSize, halfWidth: triangleSize / 2)
+            result.append(.filledPolygon(.init(points: [apex, baseL, baseR])))
+            // Leader from the edge of the frame to the apex
+            let toApex = apex - boxCentre
+            let reach = max(abs(toApex.x), abs(toApex.y))
+            if len > triangleSize, reach > boxSize / 2 {
+                let boxEdge = boxCentre + toApex * (boxSize / 2 / reach)
+                result.append(.centreline(.init(from: boxEdge, to: apex, style: .solid)))
+            }
         }
         return result
     }

@@ -74,8 +74,9 @@ struct DXFExportTests {
         drawing.addLinearDimension(from: SIMD2(0, 0), to: SIMD2(20, 0), offset: 10, label: "20.00")
         let w = DXFWriter()
         w.collectFromDrawing(drawing)
-        // 2 extension lines + 1 dimension line on top of the 8 body lines, and the one label.
-        #expect(w.entityCounts.lines == before.entityCounts.lines + 3)
+        // A span of 20 is shorter than the label and two arrowheads, so the heads are outside:
+        // 2 extension lines, the dimension line and 2 tails on top of the 8 body lines.
+        #expect(w.entityCounts.lines == before.entityCounts.lines + 5)
         #expect(w.entityCounts.texts == 1)
         #expect(w.entityCounts.circles == 0)
         #expect(w.entityCounts.arcs == 0)
