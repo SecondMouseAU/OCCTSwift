@@ -1565,7 +1565,7 @@ used to be split across three other spellings.
   - `withContact`: if `true`, the profile is moved to touch the spine before sweeping.
   - `withCorrection`: if `true`, the profile is rotated to stay orthogonal to the spine.
   - `solid`: `true` = solid result; `false` = shell.
-- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. With `solid: false` the shell comes back unchecked.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. It is also `nil` when the solid encloses nothing (volume over area within `Precision::Confusion()`, 1e-7), as for a profile whose plane holds the spine's tangent, which the analyzer passes (#3700). With `solid: false` the shell comes back unchecked.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 - **Example:**
   ```swift
@@ -1602,8 +1602,21 @@ public static func pipeShellWithLaw(
 
 The law value defines how the profile scales along the spine: 1.0 = no scaling, 2.0 = double size.
 
+The law's own parameter range is stretched over the whole spine. OCCT places each edge junction by arc length and runs the law linearly in the curve parameter inside an edge (`BRepFill_Sweep`, which `BRepOffsetAPI_MakePipeShell::SetLaw` and DRAW's `addsweep` both go through). On a line, arc or helix edge the two agree; on a B-spline edge they need not. For a law in arc length, reparameterise the edge first:
+
+```swift
+let spine = Wire.interpolate(through: [
+    SIMD3(0, 0, 0), SIMD3(2, 0, 6), SIMD3(6, 3, 11), SIMD3(6, 8, 16),
+])!
+let edge = Shape.fromWire(spine)!.subShapes(ofType: .edge).first!
+let byLength = Wire.wireFromEdges([Edge(edge.curvilinearParameter()!)!])!
+let horn = Shape.pipeShellWithLaw(
+    spine: byLength, profile: Wire.circle(radius: 1)!, law: LawFunction.linear(from: 1, to: 2)!)
+print(horn != nil)  // true
+```
+
 - **Parameters:** `spine`, path wire; `profile`, profile wire; `law`, a `LawFunction` defining the scale along the spine; `solid`, produce a solid.
-- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer`.
+- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer` or encloses nothing.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` with law function (via `OCCTShapeCreatePipeShellWithLaw`).
 
 ---
@@ -1637,7 +1650,7 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
   - `withContact`: if `true`, each profile is moved to touch the spine.
   - `withCorrection`: if `true`, each profile is rotated to stay orthogonal to the spine.
   - `solid`: produce a solid when `true`.
-- **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer`.
+- **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer` or encloses nothing (#3700).
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
 ---
