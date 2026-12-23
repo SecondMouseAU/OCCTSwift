@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### An external knuckle thread, and any other faceted thread cut, no longer returns nil on a loaded machine (#3687)
+
+`threadedShaft` and `threadedHole` ran every boolean of their cut path under `Shape.defaultBooleanTimeout`, 120 s of wall-clock time. On a busy machine a cut that needs a few seconds of CPU can take longer than that, so the same input gave a solid in one run and `nil` in another. The faceted cutter, which is the last candidate, now runs with no time bound. The analytic and smooth candidates keep the bound and fall through to the next when it passes.
+
 ### `pipeShell(solid: true)` returns nil instead of an invalid solid (#3680)
 
 `pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` now check a solid with `BRepCheck_Analyzer` and return `nil` when it fails. OCCT reports success for these: a spine with a corner under `.transformed` (use `.rightCorner` or `.roundCorner`), a profile wider than the bend it turns, and a spine that leaves the shell with free edges. A round corner between sections of different size can also need `withContact: true`. `solid: false` returns the shell as before.
