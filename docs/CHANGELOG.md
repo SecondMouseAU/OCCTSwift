@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### The thread cut path refuses a custom profile with more than one groove per pitch (#3669)
+
+`threadedHole`, and `threadedShaft` where it takes the cut path, cut a custom `ThreadProfile` with several teeth per pitch as one symmetric trapezoid of the summed flat widths, with no sign that the profile had been dropped. Both now return `nil` for it. The refusal is per side: an extra excursion from the root line refuses the hole, one from the crest line refuses the external cut. The direct rod build, which follows the profile segment by segment, is unaffected, as is every built-in form.
+
 ### Dimensions have filled arrowheads and the datum triangle is filled (#3662)
 
 `addDimension` and `collectFromDrawing` on `DXFWriter`, `PDFWriter` and `SVGWriter` drew no terminators. Linear, diameter and angular dimensions now have two filled arrowheads and radial dimensions one (ordinate dimensions none), with OCCT's `Prs3d_DimensionAspect` sizes: 6 long, 12 degrees either side, in paper units. A span shorter than the label and two heads gets them outside with 6 long tails, and a diameter label then moves out past the tail; otherwise the dimension line or arc stops at the arrow bases. **Behaviour change:** every dimensioned export changes, line endpoints and counts included, and `DrawingAnnotation.datumFeature` returns its triangle as one new `.filledPolygon` annotation in place of three `.centreline` segments, on the `DIMENSION` layer. `DrawingAnnotation` gains the `filledPolygon(FilledPolygon)` case, so an exhaustive `switch` over it needs a new arm.

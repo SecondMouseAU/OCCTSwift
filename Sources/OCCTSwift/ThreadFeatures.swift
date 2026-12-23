@@ -715,7 +715,10 @@ extension Shape {
     ///     about the axis, so the groove profile, and the volume removed per mm of depth, are those
     ///     of a single-start thread of the same pitch; only the helix is steeper.
     ///   - runout: How the thread terminates at its ends.
-    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure.
+    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, and for a custom
+    ///   profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
+    ///   tooth here is an excursion of the profile from the root line (depth 1), so a bump on the
+    ///   root floor counts as one.
     public func threadedHole(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
@@ -757,7 +760,10 @@ extension Shape {
     ///     smooth, boolean-free direct build for single- and multi-start coaxial cylinders,
     ///     falling back to the faceted cut path only for non-cylinder / rounded / tapered cases.
     ///     See ``ThreadBuild``.
-    /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails.
+    /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails. The cut path
+    ///   also returns nil for a custom profile with more than one groove per pitch (an excursion
+    ///   from the crest line, depth 0), which it cannot describe (#3669). The direct build, which
+    ///   follows the profile segment by segment, is not affected.
     public func threadedShaft(
         axisOrigin: SIMD3<Double>,
         axisDirection: SIMD3<Double>,
@@ -1410,6 +1416,10 @@ extension Shape {
     /// come through (#3624). The external faceted build chords the outline into straight sections
     /// of the loft, so its widths carry the sag of the chord (#3621).
     ///
+    /// Returns nil for a profile that is not the symmetric trapezoid and has no single outline,
+    /// which is one with more than one groove per pitch on the side being cut (#3669), and when the
+    /// loft fails.
+    ///
     /// `lead` is the axial advance per turn of the helix (`starts * pitch`); the groove's own width
     /// still comes from `spec.pitch`. The two differ for a multi-start thread, where the N cutters
     /// are this helix rotated by `phase = 2 pi s / N`, which is the same helix shifted by `s * pitch`
@@ -1449,11 +1459,15 @@ extension Shape {
         // the space between two teeth for an external thread, the tooth itself for an internal
         // one. Each corner is an axial offset from the middle of the mouth, in mm, and a depth
         // as a fraction of `cutDepth` (0 at the crest line, 1 at the root line).
+        //
+        // A profile with more than one groove per pitch has no single outline, and is refused: the
+        // two flats would describe one trapezoid of their summed widths where the profile has
+        // several grooves (#3669). This is the one place the cut path says so.
+        let needsOutline = !spec.profile.isSymmetricTrapezoid
+        let outline = needsOutline ? spec.profile.grooveOutline(internal: apexSign > 0) : nil
+        if needsOutline && outline == nil { return nil }
         let outlineCorners: [(axial: Double, depth: Double)]? = {
-            guard !spec.profile.isSymmetricTrapezoid, depth > 0,
-                let outline = spec.profile.grooveOutline(internal: apexSign > 0),
-                outline.count >= 3
-            else { return nil }
+            guard depth > 0, let outline, outline.count >= 3 else { return nil }
             let middle = (outline[0].axial + outline[outline.count - 1].axial) / 2
             var corners = outline.map { (axial: ($0.axial - middle) * pitch, depth: $0.depth) }
             // The outline's two ends lie on the line the groove opens at, the blank's surface.
