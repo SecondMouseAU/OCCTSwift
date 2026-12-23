@@ -164,7 +164,13 @@ mean "unknown", never "clean" (#1054).
 
 A `loft(ruled: false)` can return a self-intersecting solid that still reports
 `isValidSolid == true` (see [issue #206](https://github.com/gsdali/OCCTSwift/issues/206)). Validate
-at the source, fix a reversed orientation, then reject self-intersection:
+at the source, fix a reversed orientation, then reject self-intersection.
+
+The recipe is for **open** lofts, and it does not catch every fold. `isSelfIntersecting` repeats what
+`BOPAlgo_ArgumentAnalyzer` records, which is wrong in two cases
+([#3675](https://github.com/SecondMouseAU/OCCTSwift/issues/3675)): a loft closed on its first
+profile reads `true` although it is sound (the closing seam is recorded as an intersection), and a
+wall that folds back onto itself, so that two parts of one face coincide, reads `false`.
 
 ```swift
 guard let raw = Shape.loft(profiles: sections, solid: true, ruled: false),

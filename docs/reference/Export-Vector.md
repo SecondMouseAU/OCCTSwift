@@ -858,7 +858,7 @@ projection returns `nil`.
 
 ## DXFWriter
 
-Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, LWPOLYLINE, SOLID, and TEXT
+Pure-Swift DXF R12 ASCII writer covering the LINE, CIRCLE, ARC, POLYLINE, SOLID, and TEXT
 entity types. Dimensions are emitted as exploded LINE + TEXT geometry (universally readable across DXF
 consumers). Public so callers can compose DXF files from mixed sources or write unit tests
 against the staged entity counts.
@@ -932,7 +932,7 @@ public func addLine(from a: SIMD2<Double>, to b: SIMD2<Double>, layer: String = 
 
 ### `DXFWriter.addPolyline(_:closed:layer:)`
 
-Stage a LWPOLYLINE entity.
+Stage a polyline, written as `POLYLINE`, one `VERTEX` per point and `SEQEND`.
 
 ```swift
 public func addPolyline(_ points: [SIMD2<Double>], closed: Bool = false, layer: String = "VISIBLE")
@@ -1083,9 +1083,11 @@ Emits HEADER (`$ACADVER = AC1009`, `$INSUNITS = 4` mm), TABLES (LTYPE, LAYER, ST
 (empty, required by R12), and ENTITIES sections, then writes atomically via
 `String.write(to:atomically:encoding:)`.
 
+The file is ASCII, since R12 has no Unicode encoding. In `TEXT` strings the degree, plus-minus and diameter signs are written `%%d`, `%%p` and `%%c`, and every other character outside ASCII as `\U+XXXX`. A control character, such as a newline, becomes a space. A layer name takes no escape in R12, so there a character outside printable ASCII, or one of ``<>/\":;?*|=` ``, becomes `_`.
+
 - **Parameters:** `url`, output file URL (conventionally `.dxf`).
 - **Returns:** `Void`.
-- **Throws:** `DXFError.writeFailed`.
+- **Throws:** `DXFError.writeFailed` when the file cannot be written, or when a text holds a character above U+FFFF, which R12 cannot express.
 - **OCCT:** Pure-Swift.
 - **Example:**
   ```swift

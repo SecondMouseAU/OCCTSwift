@@ -230,6 +230,27 @@ OCCTShapeRef OCCTShapeIntersectEx(OCCTShapeRef shape1,
 // (Distinct from the older unbounded bool OCCTShapeSelfIntersects via BOPAlgo_CheckerSI.)
 int32_t OCCTShapeSelfIntersectsBounded(OCCTShapeRef shape, double timeoutSeconds);
 
+// One BOPAlgo_SelfIntersect result: the sub-shapes it names, each as a TopAbs_ShapeEnum value and
+// a 0-based index in that type's TopExp::MapShapes enumeration of the analysed shape. type2 and
+// index2 are -1 when the result names one sub-shape (an interference of a shape with itself).
+typedef struct
+{
+  int32_t type1;
+  int32_t index1;
+  int32_t type2;
+  int32_t index2;
+} OCCTSelfIntersectionFault;
+
+// The analysis OCCTShapeSelfIntersectsBounded runs, with StopOnFirstFaulty off, returning every
+// result (#3658). Returns false for the outcomes that function answers -1 for. On true, *outCount
+// is 0 and *outFaults NULL for a clean shape; otherwise free *outFaults with
+// OCCTSelfIntersectionFaultsRelease.
+bool OCCTShapeSelfIntersectionFaults(OCCTShapeRef shape,
+                                     double       timeoutSeconds,
+                                     OCCTSelfIntersectionFault* _Nullable* _Nonnull outFaults,
+                                     int32_t* _Nonnull outCount);
+void OCCTSelfIntersectionFaultsRelease(OCCTSelfIntersectionFault* _Nullable faults);
+
 // Detailed self-interference check with progress information.
 // Returns a status code with more granular information about why the check timed out.
 // Status codes:
