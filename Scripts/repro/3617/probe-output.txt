@@ -1,0 +1,29 @@
+rounded box, volume 965.6637
+FilletBuilder.addEdge, an edge OCCT makes no contour of
+  rim r=1 alone                                        Contour(e)=1 NbContours=1 Build done, volume 958.1177, valid 1
+  tangent edge r=1                                     Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  rim r=1, then tangent edge r=1                       Contour(e)=0 NbContours=1 Build done, volume 958.1177, valid 1
+  rim r=1, then tangent edge radii 1,2                 Contour(e)=0 NbContours=1 Build done, volume 958.1177, valid 1
+  an edge of another box r=1                           Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  rim r=1, then an edge of another box r=1             Contour(e)=0 NbContours=1 Build done, volume 958.1177, valid 1
+FilletBuilder.addEdge, a second request for an edge of one chain
+  rim r=0.5                                            Contour(e)=1 NbContours=1 Build done, volume 963.7396, valid 1
+  rim r=1.5                                            Contour(e)=1 NbContours=1 Build done, volume 949.0240, valid 1
+  rim r=0.5, then rim r=1.5                            Contour(e)=1 NbContours=1 Build done, volume 949.0240, valid 1
+  rim r=1.5, then rim r=0.5                            Contour(e)=1 NbContours=1 Build done, volume 963.7396, valid 1
+  rim r=0.5, then rim2 (same chain) r=1.5              Contour(e)=1 NbContours=1 Build done, volume 956.9668, valid 1
+  rim2 r=1.5 alone                                     Contour(e)=1 NbContours=1 Build done, volume 949.0240, valid 1
+plain box, one edge, volume 1000.0000
+  r=1                                                  Contour(e)=1 NbContours=1 Build done, volume 997.8540, valid 1
+  r=3                                                  Contour(e)=1 NbContours=1 Build done, volume 980.6858, valid 1
+  radii 1,3                                            Contour(e)=1 NbContours=1 Build done, volume 990.5237, valid 1
+  r=1, then r=3                                        Contour(e)=1 NbContours=1 Build done, volume 980.6858, valid 1
+  r=1, then radii 1,3                                  Contour(e)=1 NbContours=1 Build done, volume 990.5237, valid 1
+  radii 1,3, then r=1                                  Contour(e)=1 NbContours=1 Build done, volume 997.8540, valid 1
+Shape.chamferedWithFullHistory: Add(d, e) for each index, then Build
+  rim d=1 alone                                        Contour(e)=1 NbContours=1 Build done, volume 948.4277, valid 1
+  tangent edge d=1                                     Contour(e)=0 NbContours=0 threw: There are no suitable edges for chamfer or fillet
+  rim, then tangent edge                               Contour(e)=0 NbContours=1 Build done, volume 948.4277, valid 1
+  tangent edge, then rim                               Contour(e)=0 NbContours=1 Build done, volume 948.4277, valid 1
+  rim twice                                            Contour(e)=1 NbContours=1 Build done, volume 948.4277, valid 1
+  rim, then rim2 (same chain)                          Contour(e)=1 NbContours=1 Build done, volume 948.4277, valid 1

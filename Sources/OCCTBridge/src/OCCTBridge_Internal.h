@@ -2953,12 +2953,43 @@ bool occtUseSubShapesByIndex(const TopoDS_Shape& shape,
 // index: the bounds check dropped the pair, and the batch then built from the remaining edges and
 // reported success for a request that was never fully honoured.
 
-// A fillet radius has to be positive. Zero and negative both fail BRepFilletAPI_MakeFillet's own
-// Build(), so this rejects them before that work is done rather than after; NaN fails the same
-// comparison, since NaN > 0 is false.
+// #3613: a radius or a chamfer distance has to be finite and positive. OCCT checks neither:
+// BRepTest_FilletCommands.cxx:184-190 (blend) passes the parsed number straight to Add, and so do
+// BRepTest_ChamferCommands.cxx and BRepTest_Fillet2DCommands.cxx:119-143, then read only
+// IsDone/Status. That reading is not enough: measured (Scripts/repro/3613/), an infinite radius
+// is "> 0", a NaN beside a positive radius is ignored by Build(), BiTgte_Blend and
+// ChFi2d_ChamferAPI answer with a shape for a negative one, and ChFiDS_FilSpine.cxx:414-442 reads
+// a negative radius as its own "not set" marker. A NaN fails the comparison, so isfinite is for
+// the infinities.
 inline bool occtValidFilletRadius(double radius)
 {
-  return radius > 0;
+  return std::isfinite(radius) && radius > 0;
+}
+
+// The radius at one point of a variable law: a vertex of a contour, or one end of an evolving
+// radius. 0 is let through here because OCCT builds a valid solid from it, the blend closing to a
+// point there (Scripts/repro/3613/). Two ends that are both 0 are a constant radius of 0 and are
+// refused by occtValidFilletRadiusEnds.
+inline bool occtValidFilletPointRadius(double radius)
+{
+  return std::isfinite(radius) && radius >= 0;
+}
+
+inline bool occtValidFilletRadiusEnds(double start, double end)
+{
+  return occtValidFilletPointRadius(start) && occtValidFilletPointRadius(end)
+         && (start > 0 || end > 0);
+}
+
+// #3613: the same test for a chamfer distance, and for the angle of a distance-and-angle chamfer.
+inline bool occtValidChamferDistance(double distance)
+{
+  return std::isfinite(distance) && distance > 0;
+}
+
+inline bool occtValidChamferAngle(double angle)
+{
+  return std::isfinite(angle) && angle > 0;
 }
 
 // Every radius in a per-edge radius array, checked up front. One bad element rejects the whole

@@ -843,6 +843,9 @@ OCCTChamfer2DResult OCCTChFi2dChamferEdges(OCCTShapeRef _Nonnull edge1,
                                            double d2)
 {
   OCCTChamfer2DResult result = {nullptr, nullptr, nullptr};
+  // #3613: ChFi2d_ChamferAPI answers with an edge for a negative distance.
+  if (!occtValidChamferDistance(d1) || !occtValidChamferDistance(d2))
+    return result;
   try
   {
     TopoDS_Edge       e1 = TopoDS::Edge(edge1->shape);
@@ -1151,7 +1154,8 @@ void OCCTChamferBuilderRelease(OCCTChamferBuilderRef builder)
 
 bool OCCTChamferBuilderAddEdge(OCCTChamferBuilderRef builder, OCCTEdgeRef edge, double dist)
 {
-  if (!builder || !edge)
+  // #3613: see occtValidChamferDistance.
+  if (!builder || !edge || !occtValidChamferDistance(dist))
     return false;
   try
   {
@@ -1181,7 +1185,8 @@ bool OCCTChamferBuilderAddEdgeTwoDists(OCCTChamferBuilderRef builder,
                                        double                d1,
                                        double                d2)
 {
-  if (!builder || !edge || !face)
+  // #3613: see occtValidChamferDistance.
+  if (!builder || !edge || !face || !occtValidChamferDistance(d1) || !occtValidChamferDistance(d2))
     return false;
   try
   {
@@ -1216,7 +1221,9 @@ bool OCCTChamferBuilderAddEdgeDistAngle(OCCTChamferBuilderRef builder,
                                         double                dist,
                                         double                angle)
 {
-  if (!builder || !edge || !face)
+  // #3613: see occtValidChamferDistance and occtValidChamferAngle.
+  if (!builder || !edge || !face || !occtValidChamferDistance(dist)
+      || !occtValidChamferAngle(angle))
     return false;
   try
   {
@@ -1398,7 +1405,8 @@ bool OCCTChamferBuilderSetDist(OCCTChamferBuilderRef builder,
                                int32_t               contourIndex,
                                OCCTFaceRef           face)
 {
-  if (!builder || !face)
+  // #3613: see occtValidChamferDistance.
+  if (!builder || !face || !occtValidChamferDistance(dist))
     return false;
   try
   {
@@ -1424,7 +1432,8 @@ bool OCCTChamferBuilderSetDists(OCCTChamferBuilderRef builder,
                                 int32_t               contourIndex,
                                 OCCTFaceRef           face)
 {
-  if (!builder || !face)
+  // #3613: see occtValidChamferDistance.
+  if (!builder || !face || !occtValidChamferDistance(d1) || !occtValidChamferDistance(d2))
     return false;
   try
   {
@@ -1461,7 +1470,8 @@ bool OCCTChamferBuilderSetDistAngle(OCCTChamferBuilderRef builder,
                                     int32_t               contourIndex,
                                     OCCTFaceRef           face)
 {
-  if (!builder || !face)
+  // #3613: see occtValidChamferDistance and occtValidChamferAngle.
+  if (!builder || !face || !occtValidChamferDistance(dist) || !occtValidChamferAngle(angle))
     return false;
   try
   {

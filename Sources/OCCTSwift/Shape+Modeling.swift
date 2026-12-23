@@ -1549,7 +1549,8 @@ extension Shape {
     ///
     /// Edge indices are 0-based positions in ``edges()``. An index naming no edge of this shape
     /// fails the whole call rather than being skipped (#568), matching
-    /// ``filletedWithFullHistory(radius:edges:)``.
+    /// ``filletedWithFullHistory(radius:edges:)``. So does an edge OCCT makes no chamfer contour
+    /// of, one between tangent faces or on a free boundary (#3617).
     ///
     /// `isDeleted` is true for a face, edge or vertex that is not in the result and that nothing
     /// replaces. A chamfered edge is deleted, and lists its chamfer face in `generated`; an edge or
@@ -3443,6 +3444,9 @@ extension Shape {
     ///
     /// The whole request is refused (`nil`) if any index names no edge, rather than blending the
     /// rest, a partial blend is not distinguishable from a complete one (#568).
+    ///
+    /// The sign of `radius` is OCCT's choice of the side the ball rolls on. 0, NaN and the
+    /// infinities are refused (`nil`, #3613).
     public func biTgteBlend(
         edgeIndices: [Int], radius: Double, tolerance: Double = 1e-3, nubs: Bool = false
     ) -> Shape? {

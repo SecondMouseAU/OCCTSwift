@@ -60,7 +60,8 @@ public final class ChamferBuilder: @unchecked Sendable {
     /// - Returns: `false`, and adds nothing, when OCCT makes no contour of the edge: it joins
     ///   tangent faces, or the shape does not hold it (#3614). OCCT says nothing in either case. An
     ///   edge already in a contour, as one of its chain, is not added again: `true` only when the
-    ///   contour already measures `distance` on both sides (#3615).
+    ///   contour already measures `distance` on both sides (#3615). Also `false` for a distance that
+    ///   is not finite and above 0 (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -91,7 +92,7 @@ public final class ChamferBuilder: @unchecked Sendable {
     ///   silently measures from the edge's first face. Also `false` when OCCT makes no contour of
     ///   the edge: it joins tangent faces, or the shape does not hold it (#3614). An edge already
     ///   in a contour is not added again: `true` only when the contour already has these distances
-    ///   on these sides.
+    ///   on these sides. Also `false` for a distance that is not finite and above 0 (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -117,7 +118,8 @@ public final class ChamferBuilder: @unchecked Sendable {
     /// - Returns: `false`, and adds nothing, when `face` is on neither side of the contour, or on
     ///   both (#3608), and when OCCT makes no contour of the edge (#3614). An edge already in a
     ///   contour is not added again: `true` only when the contour already has this distance and
-    ///   angle, measured on the side of `face`.
+    ///   angle, measured on the side of `face`. Also `false` for a distance or an angle that is not
+    ///   finite and above 0 (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -257,6 +259,8 @@ extension ChamferBuilder {
     ///   that never happened (#3523). Also `false` when `face` is not common to any edge of the
     ///   contour.
     ///
+    /// A distance that is not finite and above 0 is refused too (#3613).
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
     /// let edge = box.edges()[0]
@@ -284,6 +288,8 @@ extension ChamferBuilder {
     /// ``getDistances(contour:)`` answers the pair in the contour's own order, the side it was built
     /// from first, so after a call naming the other side it reads `(d2, d1)`.
     ///
+    /// A distance that is not finite and above 0 is refused too (#3613).
+    ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
     /// let edge = box.edges()[0]
@@ -310,6 +316,8 @@ extension ChamferBuilder {
     ///   on no edge of it, or a `face` on the other side (#3608). OCCT checks that the face is on
     ///   the contour and then applies neither it nor its side, so the distance cannot be moved. To
     ///   change sides, ``removeEdge(_:)`` and add the edge again naming the face.
+    ///
+    /// A distance or an angle that is not finite and above 0 is refused too (#3613).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
