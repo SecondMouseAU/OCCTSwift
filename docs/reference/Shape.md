@@ -729,6 +729,7 @@ public static func loft(profiles: [Wire], solid: Bool = true, ruled: Bool,
   - `lastVertex`: optional ending tip point for cone/taper shapes.
 - **Returns:** Lofted shape, or `nil` on failure.
 - **Refuses:** fewer than two sections return `nil`, where `firstVertex` and `lastVertex` each count as a section. One profile with no vertex used to end the process with SIGSEGV when `ruled` was `false` and to return an invalid shape when it was `true` (#3099); one profile plus a vertex is a cone and still works.
+- **Unequal edge counts:** both overloads can return `nil` for two profiles with different numbers of edges, when two corners of one lie in the same direction from its centroid. An L-shaped polygon with equal arms and a circle is such a pair (#3681), a kernel limitation in `BRepFill_CompatibleWires`. Splitting the circle into as many arcs as the L has sides (six) builds it.
 - **OCCT:** `BRepOffsetAPI_ThruSections` (via `OCCTShapeCreateLoftAdvanced`).
 - **Example:**
   ```swift

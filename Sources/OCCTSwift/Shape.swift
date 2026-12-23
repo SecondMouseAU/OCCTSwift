@@ -667,6 +667,12 @@ public final class Shape: @unchecked Sendable {
     /// otherwise end the process with SIGSEGV, and the ruled form returned a shape whose
     /// `isValid` is false. A single profile with one or both vertices is a valid cone or bicone.
     ///
+    /// Both `loft` overloads can also answer `nil` for two profiles with different numbers of
+    /// edges, when two corners of one lie in the same direction from its centroid: the outer and
+    /// inner corners of an L-shaped polygon with equal arms, lofted to a circle, do (#3681).
+    /// Giving both profiles the same number of edges, here the circle as six arcs against the
+    /// six sides of the L, avoids it.
+    ///
     /// ```swift
     /// guard let circle = Wire.circle(radius: 5) else { return }
     /// let one = Shape.loft(profiles: [circle], solid: true, ruled: false)
