@@ -15,7 +15,8 @@ struct ProjectionSymbolTests {
         return (
             outline: lines.filter { $0.layer == "TEXT" }.map { ($0.a, $0.b) },
             centre: lines.filter { $0.layer == "CENTER" }.map { ($0.a, $0.b) },
-            circles: writer.entityBuffer.circles.map { ($0.centre, $0.radius) })
+            circles: writer.entityBuffer.circles.map { ($0.centre, $0.radius) }
+        )
     }
 
     /// The two ends of the cone are the vertical outline lines, listed left to right.

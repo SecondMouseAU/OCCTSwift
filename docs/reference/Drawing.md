@@ -1249,6 +1249,8 @@ The outlines fill a 23 × 10 mm box. The truncated cone is 10 mm long with ends 
 across, and the end view is two concentric circles of the same two diameters, 3 mm from the cone.
 First-angle: cone on the left, circles on the right. Third-angle: circles on the left, cone on the
 right. The small end of the cone is on the left in both (ISO 5456-2:1996, figures 4 and 7).
+The 1 : 2 diameters follow those figures; the length and absolute size follow the standard's
+annex A as quoted by secondary sources, and have not been checked against its text.
 
 Three centre lines, on layer `"CENTER"`, extend 1 mm past the outlines: the cone's axis and the
 crossing pair on the circles.

@@ -369,9 +369,11 @@ public enum ProjectionSymbol {
         at origin: SIMD2<Double>,
         into writer: DrawingPrimitiveSink
     ) {
-        // Proportions of the symbol: the small end of the truncated cone is `h` across, the large
-        // end and the length are `2h`, and the end view is two circles of the same two diameters
-        // (ISO 5456-2:1996 figures 4 and 7, with annex A for the proportions). `h` is 5 mm.
+        // The small end of the truncated cone is `h` = 5 mm across, the large end and the length
+        // are `2h`, and the end view is two circles of the same two diameters. The arrangement,
+        // the centre lines and the 1 : 2 diameters are ISO 5456-2:1996 figures 4 and 7. The
+        // proportions are those of its annex A as quoted by secondary sources, not checked
+        // against the annex's own text.
         let smallDiameter = 5.0
         let largeDiameter = 2 * smallDiameter
         let coneLength = largeDiameter
