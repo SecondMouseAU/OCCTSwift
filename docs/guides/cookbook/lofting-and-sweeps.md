@@ -57,7 +57,8 @@ lathe meridian), `Shape.revolution(meridian:axisOrigin:axisDirection:angle:)` is
 `Shape.sweep(profile:along:)` sweeps a section wire down an arbitrary path wire. OCCT's
 `BRepOffsetAPI_MakePipe`. Place the section **at the path's start point with its plane square to the
 path tangent there** (otherwise an edge-on section sweeps into a degenerate, zero-thickness tube). A
-circular section along a quarter-circle path gives a pipe elbow:
+circular section along a quarter-circle path gives a solid pipe elbow. A closed planar section gives a
+solid; an open or non-planar one gives a shell:
 
 ```swift
 // path: a quarter-circle in the XY plane from (16,0,0) → (0,16,0); its tangent at the
@@ -67,7 +68,7 @@ guard let section = Wire.circle(origin: SIMD3(16, 0, 0),
       let path = Wire.arc(center: .zero, radius: 16,
                           startAngle: 0, endAngle: .pi / 2),
       let elbow = Shape.sweep(profile: section, along: path) else { return }
-// elbow.isValid == true
+// elbow.shapeType == .solid, elbow.isValid == true
 ```
 
 You don't, however, need to worry about the section's *sense* relative to the tangent: `sweep`
