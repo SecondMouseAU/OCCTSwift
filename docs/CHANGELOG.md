@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### Version numbers are `UPSTREAM.BREAKING.COMPATIBLE` from v4.1.0
+
+The first number of an OCCTSwift version now moves only when OCCTSwift moves to a new upstream OCCT release line. A release that holds a breaking change moves the second number, and every other release moves the third. Pin `.upToNextMinor(from: "4.1.0")`: `from: "4.1.0"` resolves across second numbers and so across breaks. Each second-number release lists its break set in `docs/SEMVER.md`. The rule is `okf/policies/version-numbering.md`.
+
 ### An external knuckle thread, and any other faceted thread cut, no longer returns nil on a loaded machine (#3687)
 
 `threadedShaft` and `threadedHole` ran every boolean of their cut path under `Shape.defaultBooleanTimeout`, 120 s of wall-clock time. On a busy machine a cut that needs a few seconds of CPU can take longer than that, so the same input gave a solid in one run and `nil` in another. The faceted cutter, which is the last candidate, now runs with no time bound. The analytic and smooth candidates keep the bound and fall through to the next when it passes.
