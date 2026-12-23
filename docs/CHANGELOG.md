@@ -20,6 +20,81 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `PDFWriter` text outside ASCII is no longer garbled (#3645)
+
+Text was written as UTF-8 into a WinAnsi font, so `°`, `±`, `×` and `⌀` came out as two or three wrong characters, on the page and on extraction. Characters in WinAnsiEncoding are now written as their one byte; `⌀`, the `GDTSymbol.glyph` symbols and `Ⓜ Ⓛ` are drawn by a small font defined in the file. A character neither can show now makes `write(to:)` throw `PDFError.writeFailed`, where it used to write a wrong glyph.
+
+### `PDFWriter` and `SVGWriter` no longer drop geometry on `TEXT` or on layers they do not know (#3644)
+
+`PDFWriter` wrote no lines, polylines, circles or arcs for the `TEXT` layer, where the projection symbol and the cutting-plane arrows are drawn, so no PDF had them. Both `PDFWriter` and `SVGWriter` also dropped everything on any other layer name, `SECTION` included. All of it is now drawn, unknown layers at 0.25 mm solid.
+
+### `PDFWriter` page content is at exact millimetre scale (#3646)
+
+The matrix that turns millimetres into points was written as `2.8346`, so everything on the page was 0.0016% small (0.019 mm across an A0 sheet). It is now written to ten decimals.
+
+### The faceted thread cutter shares its chord sag, and an external cut with a covered groove is refused (#3621)
+
+The faceted fallback of the cut path lofts the groove through sections joined by straight chords, which dip below the helix they approximate by 2.5% of the radius at the 14 sections a turn it used (8% on a long thread, at the 220-section cap). Internal faceted threads came out with the groove root short of the nominal diameter, and an external tapered or rounded thread (NPT, BSPT, knuckle) was left with a skin of blank material across the mouth of the groove, which the bounding-box and volume checks cannot see because it removes the same volume. The cutter now has about 20 sections a turn (at most 300) with its corners scaled so the chord error is shared above and below the helix (0.6% of the radius at 20 a turn), an external mouth is scaled so it clears the blank half way between sections, and an external faceted cut is probed for a covered groove, redone once at a higher density, and returned as nil if the mouth is still covered.
+
+A tapered or knuckle external thread now has its groove open all the way round; before, a 1/2-14 NPT shaft had material across the mouth at 10 of 16 azimuths. A faceted cut takes up to 1.4 times the sections on a thread of fewer than 15 turns and so a longer boolean, and a thread longer than that keeps the 300-section cap and an error of up to `(1 - c) / (1 + c)` (2% at 27 turns).
+
+### `addAutoCentermarks` and `addAutoCentrelines` no longer mark fillets and rounds (#3640)
+
+Every circular edge got a centre mark and every cylindrical, conical, spherical or toroidal face got a centre line, so a plate with rounded edges and no hole got 8 of each. A circle is now marked, and an axis drawn, only when its edges or faces cover more than half a turn: holes, bosses and turned surfaces, including ones a flat or a keyway interrupts. Arcs on one circle are counted together, so a rim split into several arcs gets one mark instead of one per arc. The semicircular ends of a slot and full rounds are half a turn and are not marked. Partial circles are not listed in `skipped`. `Shape.revolutionAxes` is unchanged.
+
+### `threadedHole` and the external knuckle cut buttress and knuckle grooves to the profile's real outline (#3624)
+
+The cut path built every groove as a symmetric trapezoid from the profile's two flat widths. A buttress (DIN 513) hole had two 16.7 degree flanks where its shaft has 3 and 30 degrees, and a pitch diameter 0.26 P below the shaft's, so the two did not mate; a knuckle (DIN 405) thread had straight flanks of about 38 degrees and no rounding, where the form has 15 degrees per flank and rounded crest and root. A profile that is not a symmetric trapezoid is now cut to its own outline, the tooth inside a hole and the space between teeth outside, so a buttress hole has 3 and 30 degree flanks and the shaft's pitch diameter, and a knuckle hole has 15 degree flanks and the profile's rounded crest and root (groove widths within 0.005 P of the profile's).
+
+A buttress hole's pitch diameter rises by 0.26 P, to the shaft's, so it mates with a `threadedShaft` of the same spec; a knuckle hole's groove is 0.10 P narrower at the bore and 0.15 P wider at the major diameter than the old straight flanks made it. The symmetric forms (ISO, Unified, Whitworth, BSP, ACME, trapezoidal, square) are unchanged. The external knuckle build is still faceted (#3621).
+
+### `Sheet.standardLayout` places the side view as the sheet's projection method requires (#3642)
+
+The side view was to the right of the front view in first and third angle alike, so one of the two
+arrangements was wrong. It now goes where ISO 5456-2 puts the view from that direction. The layout
+measures which way `Drawing.frontView` and `Drawing.sideView` look; with the front view looking
+from +Y, third-angle layouts now have the front and top views in the right-hand column and the side
+and isometric views in the left-hand one. First-angle layouts are unchanged.
+
+### The ISO 5456-2 projection symbol's end view matches its cone, and it has centre lines (#3643)
+
+`ProjectionSymbol.render(_:at:into:)`, which `Sheet.render(into:)` calls, drew circles 10 and 4 mm
+across beside a cone with ends 4 and 6 mm, and no centre lines. The cone is now 10 mm long with
+ends 5 and 10 mm, the circles are 10 and 5 mm, and three centre lines (the cone's axis and the
+crossing pair on the circles) are drawn on the `CENTER` layer. A sheet therefore carries three more
+line entities than before. The outlines fill 23 x 10 mm and the centre lines extend 1 mm past them.
+
+### `collectFromDrawing` writes each silhouette edge once (#3638)
+
+On `DXFWriter`, `PDFWriter` and `SVGWriter`, every silhouette edge of a view with curved surfaces
+was written twice: a visible one on `VISIBLE` and `OUTLINE`, a hidden one dashed on `HIDDEN` and
+again continuous on `OUTLINE`. The collection now stages only `visibleEdges` and `hiddenEdges`,
+which already hold the silhouettes. Nothing collected from a `Drawing` lands on the `OUTLINE`
+layer any more; the layer is still declared and accepts entities staged by hand.
+`Drawing.outlineEdges` is unchanged.
+
+### A dimension collected at a scale states the size of the part (#3637)
+
+`collectFromDrawing(_:translate:scale:)` on `DXFWriter`, `PDFWriter` and `SVGWriter` wrote linear,
+radial, diameter and ordinate dimension text from the scaled geometry, so a 10 mm span on a view
+placed at 2:1 read `20.00` and at 1:2 read `5.00`. The text now comes from the dimension as
+authored, and only the geometry is scaled. Explicit `label` strings and angular dimensions are
+unchanged.
+
+### `RunoutStyle` is honoured: `.tapered(turns:)` fades the groove and `.filleted(radius:)` refuses what it cannot build (#3623)
+
+`.tapered(turns:)` ignored `turns` and filleted by half a pitch; `.filleted(radius:)` returned the plain thread when the kernel could not fillet it. A tapered runout now shallows the groove linearly to 2 per cent of its depth over the last `turns * lead` of the thread, ending at its far end, in `threadedShaft` and `threadedHole` alike. `.filleted` returns the kernel's answer, so a radius that cannot be built is `nil` and no longer the plain thread. A `.tapered` turn count that is not a positive finite number is `nil`.
+
+```swift
+let bolt = blank.threadedShaft(
+    axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, length: 20,
+    runout: .tapered(turns: 2))   // the last two turns fade out
+```
+
+### `threadedHole(starts: n)` cuts n interleaved starts of lead `n * pitch` (#3622)
+
+An n-start `threadedHole` advanced every start by one pitch per turn, so its n helices overlapped into one wide groove, removed far more material than a single start, and took minutes. The lead is now `starts * pitch` and the starts sit `360 / starts` degrees apart, as `threadedShaft` already built them; the volume removed per mm of depth is that of a single-start thread of the same pitch. The boolean sometimes dropped one start of a multi-start cut and still reported success, so each start is now checked in the result: a thread with a start missing is rebuilt from the next cutter variant, and the call answers `nil` when none has every start.
+
 ### Shape.volume reads a BSpline face of many knot spans correctly, which fixes threaded holes up to 2.2% off (#3625)
 
 `Shape.volume`, `properties(density:)`, `centerOfMass` and `volumeInertia` integrated every face with one Gauss rule capped at 61 points, which cannot resolve a BSpline surface of hundreds of knot spans. The thread surface of an analytic-helicoid `threadedHole` is three such faces, and the volume read -1.6% (M30) and +2.2% (M10 left-handed) against the volume of the same shape's triangulation. A shape holding a face whose requested order exceeds that cap (a cubic surface of 8 knot spans or more) is now integrated face by face with that face split at its knot spans and the error verified to 1e-4; every other shape takes OCCT's call unchanged. The M30 hole now reads 131745.6 (triangulated 131722.6) and the M10 left-handed hole 4931.6 (4922.5). A pipe-shell sweep moves by about 0.15% (a Frenet sweep that read 177.348 reads 177.119). A thread solid costs about 1 to 2 seconds per volume call, where the default rule took 0.05 s; a sweep costs less than before.

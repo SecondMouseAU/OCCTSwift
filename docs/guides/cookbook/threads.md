@@ -185,7 +185,8 @@ is a static render of a 4-part assembly.</sub>
 ## Multi-start and handedness
 
 `starts` interleaves N thread starts (lead screws, fast-advance fasteners); `leftHanded` flips the
-helix. Multi-start and left-handed threads use the boolean cut path:
+helix. The lead is `starts * pitch` and the starts sit `360 / starts` degrees apart, so a two-start
+M16x2 advances 4 mm per turn with a groove every 2 mm along the axis:
 
 ```swift
 let leadScrew = ThreadSpec(form: .iso68, nominalDiameter: 16, pitch: 2, leftHanded: true)
@@ -193,14 +194,20 @@ let shaft = rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1),
                               spec: leadScrew, length: 40, starts: 2)
 ```
 
+`threadedHole` takes `starts` with the same meaning. Its multi-start cut is checked start by start
+and answers `nil` rather than return a hole with one of the starts missing.
+
 ## Runout
 
-How the thread terminates where it meets the unthreaded shank:
+How the thread terminates where it meets the unthreaded shank. `.tapered(turns:)` fades the groove
+out over the last turns of the thread, and `.filleted(radius:)` rounds the finished solid's edges
+(a small radius only: 0.1 mm on M10). A style that cannot be built answers `nil` and never the
+plain thread:
 
 ```swift
-// .none (default), hard stop; .filleted, blend the last turns; .tapered, fade depth to zero.
+// .none (default), hard stop; .filleted, round the edges; .tapered, fade the groove depth out.
 rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec,
-                  length: 18, runout: .filleted(radius: 0.4))
+                  length: 18, runout: .tapered(turns: 2))
 ```
 
 ## See also

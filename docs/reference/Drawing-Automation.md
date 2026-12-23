@@ -199,6 +199,8 @@ public func addAutoCentrelines(from shape: Shape,
 
 Calls `Shape.revolutionAxes(tolerance:)` on `shape`, then projects and clips each axis to the drawing's 2D bounding box, extending each end by `overshoot`. Axes whose direction is parallel to the view direction are recorded in `AutoCentrelineResult.skipped`.
 
+An axis is drawn only when the faces around it cover more than half a turn: a hole, a boss or a turned surface, including one that a flat or a keyway interrupts. The axis of a fillet or a round, which covers half a turn or less, is not drawn and is not listed in `skipped`.
+
 - **Parameters:**
   - `shape`: the source 3D shape (typically the one this drawing was projected from).
   - `viewDirection`: the projection direction used when creating the drawing; assumed unit-length.
@@ -258,6 +260,8 @@ public func addAutoCentermarks(from shape: Shape,
                                 minRadius: Double = 0,
                                 bounds: (min: SIMD2<Double>, max: SIMD2<Double>)? = nil) -> AutoCentermarkResult
 ```
+
+Only a circle whose edges cover more than half a turn is marked. A circle split into several arcs counts as one and gets one mark; the arc at the end of a fillet or a round, and the semicircle at the end of a slot, are neither marked nor listed in `skipped`.
 
 A circle is considered edge-on (and is skipped) when `abs(dot(circleNormal, viewDirection)) < 0.1`. This complements `addAutoCentrelines`, which handles revolution axes.
 
