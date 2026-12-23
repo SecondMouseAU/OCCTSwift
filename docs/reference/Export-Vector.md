@@ -337,8 +337,10 @@ public func collectFromDrawing(_ drawing: Drawing,
                                 scale: Double = 1.0)
 ```
 
-Walks `drawing.visibleEdges`, `hiddenEdges`, and `outlineEdges` through `Shape.allEdgePolylines`
-and stages the resulting polylines on the matching layers. Then dispatches all
+Walks `drawing.visibleEdges` and `hiddenEdges` through `Shape.allEdgePolylines` and stages the
+resulting polylines on the `VISIBLE` and `HIDDEN` layers. Those two sets already include the
+silhouettes, so `outlineEdges` is not collected as well, and nothing is staged on `OUTLINE`.
+Then dispatches all
 `DrawingAnnotation` and `DrawingDimension` values.
 
 - **Parameters:** `drawing`, source drawing; `translate`, 2D offset applied to all coordinates;
