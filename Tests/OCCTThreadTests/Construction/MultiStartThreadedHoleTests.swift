@@ -126,7 +126,11 @@ struct MultiStartThreadedHoleTests {
             let x = Double(p.x)
             let y = Double(p.y)
             let z = Double(p.z)
-            guard abs((x * x + y * y).squareRoot() - rootRadius) < 0.03 else { continue }
+            // A faceted cutter's root corners sit up to 0.7% of the radius outside the nominal root
+            // at its section planes, its chords sharing the sag either side of it (#3621), so the
+            // window is that plus 0.03 mm. It stays well inside the groove's depth.
+            guard abs((x * x + y * y).squareRoot() - rootRadius) < 0.03 + 0.01 * rootRadius
+            else { continue }
             let turn = atan2(-x, y) / (2 * Double.pi)
             let pitches = (z - lead * turn) / f.spec.pitch
             out.append((Int(pitches.rounded()), pitches - pitches.rounded()))
