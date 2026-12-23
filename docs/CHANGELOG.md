@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `DXFWriter` writes R12 that R12 readers can load (#3663)
+
+The file declares R12 but held `LWPOLYLINE` entities and UTF-8 text, so ezdxf refused any drawing with a curved edge and read `±`, `°` and `⌀` as two or three wrong characters. **Behaviour change:** polylines are written as `POLYLINE`, `VERTEX` and `SEQEND`, and the file is ASCII: `%%d`, `%%p`, `%%c` for the degree, plus-minus and diameter signs, `\U+XXXX` for other characters in text, and `_` for characters a layer name cannot hold. `write(to:)` now throws `DXFError.writeFailed` for a text with a character above U+FFFF.
+
 ### `selfIntersectionFaults` returns the sub-shapes behind a self-intersection (#3658)
 
 `Shape.selfIntersectionFaults(timeout:)` returns what `BOPAlgo_ArgumentAnalyzer` named: for each self-interference, one or two sub-shapes as a type and the index `subShape(type:index:)` takes. It returns `[]` for a clean shape and `nil` where `isSelfIntersecting(timeout:)` returns `nil`.
