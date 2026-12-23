@@ -113,8 +113,10 @@
 #include <BRepCheck_ListOfStatus.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
-#include <Bnd_Box.hxx>    // #943: the shared bounding-box helper below
-#include <BRepBndLib.hxx> // #943: same
+#include <Bnd_Box.hxx>      // #943: the shared bounding-box helper below
+#include <BRepBndLib.hxx>   // #943: same
+#include <BRepGProp.hxx>    // #3627: occtSolidEnclosesNothing
+#include <GProp_GProps.hxx> // #3627: same
 #include <BRepFeat_MakeCylindricalHole.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepTools_Quilt.hxx> // #1628: occtQuiltShells, hoisted here from two .mm files
@@ -2633,6 +2635,23 @@ inline TopoDS_Shape occtSubShapeAt(const TopoDS_Shape& shape, int32_t type, int3
 // it served OCCTShapeBoundingBox/OCCTShapeBoundingBoxOptimal; OCCTShapeGetBounds lives in
 // OCCTBridge_Properties.mm and could not reach a file-static, which is how the two implementations
 // drifted apart in the first place.
+
+// #3627: `BRepOffsetAPI_ThruSections` answers `IsDone` with a `TopoDS_Solid` for sections that
+// enclose nothing (all in one plane, or out and back over themselves), and `BRepCheck_Analyzer`
+// calls the flat one valid. Its own callers (the `thrusections` DRAW command) test `IsDone` only,
+// so nothing upstream answers this. The measure is the mean thickness, volume over area, against
+// `Precision::Confusion()`: measured, a flat loft gives at most 1e-8 volume at a 1e6 offset from
+// the origin with area 100, and two discs 1e-5 apart give 5e-4. Anything but a solid is not judged,
+// since the volume integral of an open shell is not a volume.
+inline bool occtSolidEnclosesNothing(const TopoDS_Shape& shape)
+{
+  if (shape.IsNull() || shape.ShapeType() != TopAbs_SOLID)
+    return false;
+  GProp_GProps volume, area;
+  BRepGProp::VolumeProperties(shape, volume);
+  BRepGProp::SurfaceProperties(shape, area);
+  return std::abs(volume.Mass()) <= area.Mass() * Precision::Confusion();
+}
 
 /// Builds `forShape`'s axis-aligned bounding box and writes its six corners, returning false when
 /// there is no box to report.
