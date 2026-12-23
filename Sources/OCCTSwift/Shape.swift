@@ -765,6 +765,7 @@ public final class Shape: @unchecked Sendable {
     /// `BRepAlgoAPI_Cut` spin indefinitely; the boolean ops abort and return `nil` once this
     /// elapses rather than hanging a pipeline. Override per call; pass `0` (or negative) to
     /// disable. (#206)
+    /// A bound of a century or more is no bound (#3648).
     public static let defaultBooleanTimeout: Double = 120
 
     /// What a boolean did, separating a genuine failure from the `timeout:` watchdog firing.
@@ -2874,7 +2875,13 @@ public final class Shape: @unchecked Sendable {
     ///   at all.
     ///
     /// - Parameter timeout: Seconds before the check *asks* OCCT to give up (default 30), the
-    ///   actual return can be much later if an un-polled phase is reached. `0`/negative = unbounded.
+    ///   actual return can be much later if an un-polled phase is reached. `0`/negative = unbounded,
+    ///   and so is a bound of a century or more, `.greatestFiniteMagnitude` included (#3648).
+    ///
+    /// ```swift
+    /// let box = Shape.box(width: 1, height: 1, depth: 1)!
+    /// print(box.isSelfIntersecting(timeout: 1e10) == false)  // true
+    /// ```
     /// - Returns: `true` if a self-interference was found, `false` if the shape is clean, or
     ///   `nil` if the check could not complete within `timeout`, or could not answer the question
     ///   at all (**indeterminate**, treat as "unknown", not "clean").

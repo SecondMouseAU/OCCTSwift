@@ -59,6 +59,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstring>
 #include <functional>
 #include <memory>
@@ -2651,6 +2652,20 @@ inline bool occtSolidEnclosesNothing(const TopoDS_Shape& shape)
   BRepGProp::VolumeProperties(shape, volume);
   BRepGProp::SurfaceProperties(shape, area);
   return std::abs(volume.Mass()) <= area.Mass() * Precision::Confusion();
+}
+
+// #3648: the deadline a watchdog compares against is 64 bit nanoseconds on the steady clock, which
+// ends about 9.2e9 s out, so converting a larger `seconds` (or adding it to now) wrapped into the
+// past and the operation was over before it started. A bound past half of what the clock has left,
+// over a century, is no bound. NaN is too, though the callers build no watchdog for it.
+inline std::chrono::steady_clock::time_point occtDeadlineAfter(double seconds)
+{
+  using Clock                              = std::chrono::steady_clock;
+  const Clock::time_point             now  = Clock::now();
+  const std::chrono::duration<double> left = Clock::time_point::max() - now;
+  if (!(seconds < left.count() / 2))
+    return Clock::time_point::max();
+  return now + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(seconds));
 }
 
 /// Builds `forShape`'s axis-aligned bounding box and writes its six corners, returning false when

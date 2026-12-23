@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A very large `timeout:` no longer gives up at once (#3648)
+
+A finite `timeout:` past about 9.2e9 s, `.greatestFiniteMagnitude` included, wrapped into the past, so `isSelfIntersecting(timeout:)`, `analyze(tolerance:selfIntersectionTimeout:)` and the bounded booleans answered `nil` at once. Such a bound is now no bound. Ordinary timeouts are unchanged.
+
 ### `loft` documents the L-to-circle refusal and its workaround (#3681)
 
 `Shape.loft` and `pipeShellMultiSection` answer `nil` for some profiles with different numbers of edges, such as an L-shaped polygon with equal arms and a circle: a kernel limitation in `BRepFill_CompatibleWires`. Giving both profiles the same number of edges, here the circle as six arcs, builds it. Documentation only; behaviour is unchanged.
