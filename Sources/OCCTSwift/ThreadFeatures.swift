@@ -1362,7 +1362,9 @@ extension Shape {
         spec: ThreadSpec, length: Double, starts: Int, apexSign: Double, helixRadius: Double,
         nSections: Int
     ) -> Bool {
-        let turns = length / spec.pitch
+        // The helix advances one lead a turn, `starts` pitches, as the cutter's does (#3622).
+        let lead = Double(max(starts, 1)) * spec.pitch
+        let turns = length / lead
         // An internal thread, or arguments that describe no cut, answer true: this gate only ever
         // refuses a result, and refusing on bad arguments would reject a cut nothing was wrong with.
         guard apexSign < 0, turns > 0, nSections > 0, starts >= 1,
@@ -1379,7 +1381,7 @@ extension Shape {
                 // Half way between two section planes, where the chords sag furthest.
                 let f = ((fraction * Double(nSections)).rounded(.down) + 0.5) / Double(nSections)
                 let theta = handed * (phase + 2 * Double.pi * turns * f)
-                let z = spec.pitch * turns * f
+                let z = lead * turns * f
                 let radius = helixRadius - taper * z - inset
                 let radial = cos(theta) * radial0 + sin(theta) * tangential0
                 if result.classifyPoint(axisOrigin + z * axis + radius * radial) == .inside {

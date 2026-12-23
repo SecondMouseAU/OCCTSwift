@@ -142,13 +142,16 @@ struct FacetedThreadCutTests {
     }
 
     /// A 1:16 cone blank `length` long, as the issue builds it, threaded as 1/2-14 NPT.
-    private func nptShaft(length: Double) -> (shaft: Shape, spec: ThreadSpec, blank: Shape)? {
+    private func nptShaft(
+        length: Double, starts: Int = 1
+    ) -> (shaft: Shape, spec: ThreadSpec, blank: Shape)? {
         guard let spec = ThreadSpec.parse("1/2-14 NPT") else { return nil }
         let r = spec.nominalDiameter / 2
         guard
             let blank = Shape.cone(bottomRadius: r, topRadius: r - length / 32, height: length),
             let shaft = blank.threadedShaft(
-                axisOrigin: .zero, axisDirection: Self.up, spec: spec, length: length)
+                axisOrigin: .zero, axisDirection: Self.up, spec: spec, length: length,
+                starts: starts)
         else { return nil }
         return (shaft, spec, blank)
     }
@@ -189,6 +192,38 @@ struct FacetedThreadCutTests {
         // An internal thread has no skin to find: its chords sag into the bore. This is the gate's
         // shortcut for it, which answers true without classifying anything.
         #expect(open(built.blank, apexSign: 1))
+    }
+
+    @Test("the mouth gate follows the lead of a two-start thread, not its pitch")
+    func mouthGateFollowsTheLead() throws {
+        // Two starts advance two pitches a turn, so at a given height the two grooves sit half a
+        // turn apart and nowhere else. A gate that winds its probe once per pitch looks between
+        // them, finds the tooth, and calls a sound thread skinned over.
+        let length = 19.85
+        let built = try #require(nptShaft(length: length, starts: 2), "the two-start shaft is nil")
+        let lead = 2 * built.spec.pitch
+        let sections = Int((length / lead * 20).rounded())
+        #expect(
+            Shape.threadGrooveMouthIsOpen(
+                in: built.shaft, axisOrigin: .zero, axisDirection: Self.up, spec: built.spec,
+                length: length, starts: 2, apexSign: -1,
+                helixRadius: built.spec.nominalDiameter / 2, nSections: sections),
+            "the gate found material on the groove axis of a two-start thread")
+        // The grooves are where the lead puts them: a tenth of the depth inside the cone, on the
+        // axis of each start, is void.
+        let r = built.spec.nominalDiameter / 2
+        for start in 0..<2 {
+            for k in 0..<8 {
+                let phi = Double(k) * 2 * Double.pi / 8 + 0.05
+                let z = lead * (2 + phi / (2 * Double.pi))
+                let radius = r - z / 32 - 0.1 * built.spec.cutDepth
+                let probe = cylindrical(radius: radius, phi: phi + Double(start) * Double.pi, z: z)
+                #expect(
+                    built.shaft.classifyPoint(probe) != .inside,
+                    "start \(start), azimuth \(phi * 180 / Double.pi) degrees: material in the groove"
+                )
+            }
+        }
     }
 
     @Test(
