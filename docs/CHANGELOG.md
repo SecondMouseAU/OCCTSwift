@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `.auxiliary` sweeps on closed spines are documented as able to build a folded surface (#3684)
+
+With a closed spine and a closed auxiliary spine, OCCT can take the wrong intersection of the two at some parameters. The sweep succeeds and the solid is valid, but its surface folds back and meshing it can run for minutes while growing. The `PipeSweepMode` documentation now says so. Behaviour is unchanged.
+
 ### Auto dimensions report a meshed part at its true size (#3670)
 
 `Drawing.addAutoDimensions` measured its overall extents with `Shape.bounds`, so a shape that had been meshed was dimensioned larger than it is by about the mesh deflection. The extents now come from the geometry, and from the triangulation only for a shape that has no geometry.
