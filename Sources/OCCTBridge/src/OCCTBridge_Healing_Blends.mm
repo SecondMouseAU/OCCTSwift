@@ -372,7 +372,9 @@ OCCTWireRef OCCTWireFillet2D(OCCTWireRef wire, int32_t vertexIndex, double radiu
 
 OCCTWireRef OCCTWireFilletAll2D(OCCTWireRef wire, double radius)
 {
-  if (!wire || radius <= 0)
+  // #3613: a NaN or infinite radius failed at every vertex, and this function answers a failure
+  // with the wire unchanged.
+  if (!wire || !occtValidFilletRadius(radius))
     return nullptr;
 
   try
@@ -508,7 +510,8 @@ OCCTWireRef OCCTWireChamfer2D(OCCTWireRef wire, int32_t vertexIndex, double dist
 
 OCCTWireRef OCCTWireChamferAll2D(OCCTWireRef wire, double distance)
 {
-  if (!wire || distance <= 0)
+  // #3613: as OCCTWireFilletAll2D.
+  if (!wire || !occtValidChamferDistance(distance))
     return nullptr;
 
   try

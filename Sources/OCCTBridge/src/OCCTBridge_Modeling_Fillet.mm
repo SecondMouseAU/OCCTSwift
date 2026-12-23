@@ -989,7 +989,10 @@ OCCTShapeRef _Nullable OCCTBiTgteBlend(OCCTShapeRef _Nonnull shape,
                                        double  tolerance,
                                        bool    nubs)
 {
-  if (!shape || edgeCount <= 0)
+  // #3613: the sign is let through. It is OCCT's choice of the side the ball rolls on
+  // (BiTgte_Blend.cxx:1303, `if (myRadius < 0.) Side = TopAbs_OUT`, and DRAW rollingball passes its
+  // argument unchanged), so only 0, NaN and the infinities are refused.
+  if (!shape || edgeCount <= 0 || !std::isfinite(radius) || radius == 0)
     return nullptr;
   try
   {
@@ -1045,7 +1048,8 @@ OCCTBiTgteBlendInfo OCCTBiTgteBlendInfo_(OCCTShapeRef _Nonnull shape,
                                          double  tolerance)
 {
   OCCTBiTgteBlendInfo info = {};
-  if (!shape || edgeCount <= 0)
+  // #3613: as OCCTBiTgteBlend.
+  if (!shape || edgeCount <= 0 || !std::isfinite(radius) || radius == 0)
     return info;
   try
   {
@@ -1153,7 +1157,8 @@ static bool occtFilletContourHasRadius(BRepFilletAPI_MakeFillet& fillet, int32_t
 
 bool OCCTFilletBuilderAddEdge(OCCTFilletBuilderRef builder, OCCTEdgeRef edge, double radius)
 {
-  if (!builder || !edge)
+  // #3613: see occtValidFilletRadius.
+  if (!builder || !edge || !occtValidFilletRadius(radius))
     return false;
   try
   {
@@ -1178,7 +1183,8 @@ bool OCCTFilletBuilderAddEdgeEvolving(OCCTFilletBuilderRef builder,
                                       double               r1,
                                       double               r2)
 {
-  if (!builder || !edge)
+  // #3613: see occtValidFilletRadiusEnds.
+  if (!builder || !edge || !occtValidFilletRadiusEnds(r1, r2))
     return false;
   try
   {
@@ -1419,7 +1425,8 @@ bool OCCTFilletBuilderSetRadiusOnEdge(OCCTFilletBuilderRef builder,
                                       int32_t              contourIndex,
                                       OCCTEdgeRef          edge)
 {
-  if (!builder || !edge)
+  // #3613: a constant radius on the edge, so 0 is refused; see occtValidFilletRadius.
+  if (!builder || !edge || !occtValidFilletRadius(radius))
     return false;
   try
   {
@@ -1446,7 +1453,8 @@ bool OCCTFilletBuilderSetRadiusAtVertex(OCCTFilletBuilderRef builder,
                                         int32_t              contourIndex,
                                         OCCTShapeRef         vertex)
 {
-  if (!builder || !vertex)
+  // #3613: one point of a variable law, so 0 is let through; see occtValidFilletPointRadius.
+  if (!builder || !vertex || !occtValidFilletPointRadius(radius))
     return false;
   try
   {
@@ -1480,7 +1488,8 @@ bool OCCTFilletBuilderSetTwoRadii(OCCTFilletBuilderRef builder,
                                   int32_t              contourIndex,
                                   int32_t              edgeInContour)
 {
-  if (!builder)
+  // #3613: see occtValidFilletRadiusEnds.
+  if (!builder || !occtValidFilletRadiusEnds(r1, r2))
     return false;
   try
   {
@@ -1967,6 +1976,8 @@ bool OCCTFilletBuilderSetLaw(OCCTFilletBuilderRef builder,
   {
     if (!occtFilletContourHoldsEdge(builder->state.config(), contourIndex, edge->edge))
       return false;
+    // #3613: the law's values are not checked. It is read back by GetLaw and never reaches the
+    // geometry: OCCT's Build() computes its laws again from the radii.
     builder->state.config().SetLaw(contourIndex, edge->edge, law->law);
     return true;
   }

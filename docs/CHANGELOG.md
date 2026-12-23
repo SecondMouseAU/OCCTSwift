@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### A negative, NaN, infinite or constant zero blend radius is refused (#3613)
+
+`FilletBuilder` and `ChamferBuilder` adds and setters now answer `false`, and change nothing, for a radius, distance or angle that is not finite and above 0. They used to answer `true`, `build()` then answered nil, and a NaN beside a good radius was ignored. A 0 is still accepted at one point of a variable radius (a vertex, or one end of an evolving radius), where OCCT builds a solid. `Shape.chamfer2dEdges` returns nil for such a distance (it returned an edge for a negative one), `Wire.filletedAll2D` returns nil for NaN or infinity (it returned the wire unchanged), and `Shape.biTgteBlend` returns nil for 0, NaN or infinity; its sign still selects the side.
+
 ### `Drawing.frontView` and `Drawing.sideView` put the model's Z axis up the page (#3641)
 
 Both drew model Z across the page, so the front view of a 40 x 30 x 20 box was 20 wide and 40 tall and no feature lined up with the top view, in `Sheet.standardLayout` included. **Behaviour change:** `frontView` now looks from -Y (it looked from +Y), with +X across the page and +Z up it; `sideView` still looks from +X, with +Y across and +Z up. The front view of that box is 40 by 20 and the side view 30 by 20. 2D coordinates a caller placed by hand on these two views (dimensions, labels, hatches) refer to the old axes and need converting. The annotation helpers that take a `viewDirection` use the drawing's own axes when the direction runs along its line of sight, either way. `topView`, `project`, `projectFast` and the isometric views are unchanged. `OCCTDrawingCreate` takes a view x axis as a new last argument.

@@ -1120,7 +1120,8 @@ public func biTgteBlend(edgeIndices: [Int], radius: Double, tolerance: Double = 
 - **Parameters:**
   - `edgeIndices`: zero-based indices into `edges()`, the same enumeration `edge(at:)` and
     `Edge.index` use, so a geometrically selected edge feeds straight in.
-  - `radius`: blend radius.
+  - `radius`: blend radius. Its sign is OCCT's choice of the side the ball rolls on; 0, NaN and
+    the infinities answer `nil` (#3613).
   - `tolerance`: geometric tolerance.
   - `nubs`: if `true`, outputs NUBS (Non-Uniform B-Spline) surfaces; if `false`, outputs NURBS.
 - **Returns:** Blended shape, or `nil` if blending fails, including when any index names no edge,
