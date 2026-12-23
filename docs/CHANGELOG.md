@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `datumFeature` stands its triangle on the feature (#3685)
+
+The datum triangle pointed its apex at the feature. **Behaviour change:** its base is now centred on `target`, its apex faces the letter frame, and the leader runs from the frame's edge to the apex, as ISO 5459 and ASME Y14.5 draw a datum feature. The direction is measured from the frame's centre, not its bottom-left corner, so the leader no longer crosses the letter, and it is left out where the triangle reaches the frame.
+
 ### A through hole seen along its axis is annotated once (#3677)
 
 Its two rims project onto one another, and `addAutoDimensions` wrote the same diameter twice while `addAutoCentermarks` wrote the same mark twice. Circles whose centres and radii agree on the page, within `OCCTPrecision.confusion` (1e-7), are now annotated once. Holes of one radius at different centres each keep their annotations, and so do concentric circles of different radii, a counterbore's. A solid cylinder seen from the top now gets one mark and one diameter.
