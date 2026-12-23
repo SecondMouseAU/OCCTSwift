@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `PipeShellBuilder.makeSolid()` refuses the solids `pipeShell` refuses (#3721)
+
+`PipeShellBuilder.makeSolid()` returned `true`, and `shape` a `Solid`, for a result that fails `BRepCheck_Analyzer` or encloses nothing (a profile edge-on to the spine). It now returns `false` for both and `shape` is then `nil`, as `Shape.pipeShell(solid: true)` returns `nil`. A sound solid, and the shell before `makeSolid()`, are unchanged.
+
 ### `pipeShell` refuses a solid that encloses nothing (#3700)
 
 With `solid: true`, `Shape.pipeShell`, `pipeShellMultiSection` and `pipeShellWithLaw` returned a flat `Solid` with no volume for a profile edge-on to the spine. They now return `nil`. A thin solid is still built, and `solid: false` is unchanged.
