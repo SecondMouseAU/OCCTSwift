@@ -200,4 +200,5 @@ private final class LayeredPolylineSink: DrawingPrimitiveSink {
         _ text: String, at position: SIMD2<Double>,
         height: Double, rotationDeg: Double, layer: String
     ) {}
+    func addFilledPolygon(_ points: [SIMD2<Double>], layer: String) {}
 }

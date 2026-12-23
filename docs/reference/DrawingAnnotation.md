@@ -679,6 +679,7 @@ public enum DrawingAnnotation: Sendable, Hashable {
     case cuttingPlaneLine(CuttingPlaneLine)
     case balloon(Balloon)
     case arc(Arc)
+    case filledPolygon(FilledPolygon)
 }
 ```
 
@@ -689,6 +690,7 @@ public enum DrawingAnnotation: Sendable, Hashable {
 - `cuttingPlaneLine`: ISO 128-40 section mark indicating where a section view was cut.
 - `balloon`: assembly-drawing numbered callout balloon, optionally with a leader line.
 - `arc`: a single 2D arc primitive (centre, radius, start/end angle, layer) — e.g. ISO 6410's cosmetic-thread end-view broken arc (#1179).
+- `filledPolygon`: a solid filled simple polygon (`points`, `layer`, `id`), such as the datum feature triangle (#3662).
 
 Pure-Swift; no OCCT mapping.
 
@@ -1132,6 +1134,35 @@ public init(centre: SIMD2<Double>,
           startAngle: 0, endAngle: .pi / 2,
           layer: "CENTER")
   )
+  ```
+
+---
+
+## DrawingAnnotation.FilledPolygon
+
+### `DrawingAnnotation.FilledPolygon`
+
+A solid filled simple polygon. The outline closes itself, so the first point is not repeated.
+
+```swift
+public struct FilledPolygon: Sendable, Hashable {
+    public var points: [SIMD2<Double>]
+    public var layer: String
+    public var id: String?
+}
+```
+
+### `DrawingAnnotation.FilledPolygon.init(points:layer:id:)`
+
+```swift
+public init(points: [SIMD2<Double>], layer: String = "DIMENSION", id: String? = nil)
+```
+
+- **Parameters:** `points`, at least three corners in order (fewer draw nothing); `layer`, the DXF/PDF/SVG layer; `id`, optional identifier.
+- **Example:**
+  ```swift
+  let triangle = DrawingAnnotation.FilledPolygon(
+      points: [SIMD2(10, 10), SIMD2(13, 9), SIMD2(13, 11)])
   ```
 
 ---

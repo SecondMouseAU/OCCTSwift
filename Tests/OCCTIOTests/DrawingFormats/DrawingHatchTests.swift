@@ -70,7 +70,8 @@ struct DrawingHatchTests {
             addPolyline: { _, _, _ in },
             addCircle: { _, _, _ in },
             addArc: { _, _, _, _, _ in },
-            addText: { _, _, _, _, _ in }
+            addText: { _, _, _, _, _ in },
+            addFilledPolygon: { _, _ in }
         )
         emitAnnotation(.hatch(hatch), into: ops)
 

@@ -682,7 +682,7 @@ public static func datumFeature(
 ) -> [DrawingAnnotation]
 ```
 
-Generates a 8×8 box with the label text centred, then a filled triangle (rendered as three lines) pointing from the box edge toward `target`, connected by a leader line.
+Generates a 8×8 box with the label text centred, then a filled triangle (one `.filledPolygon` on the `DIMENSION` layer) pointing from the box edge toward `target`, connected by a leader line.
 
 - **Parameters:**
   - `label`: single-letter datum identifier, e.g. `"A"`.
