@@ -2616,14 +2616,32 @@ extension Shape {
         unwrapAxisComponentsIfSuccessful { OCCTShapeBoundingBox(handle, $0, $1, $2, $3, $4, $5) }
     }
 
-    /// Optimal (tight) axis-aligned bounding box using precise geometry.
+    /// Optimal (tight) axis-aligned bounding box (`BRepBndLib::AddOptimal`).
     ///
-    /// Returns `nil` only when the box is void (e.g. an empty shape), see ``boundingBox`` (#900).
-    public func boundingBoxOptimal(useShapeTolerance: Bool = false) -> (
-        min: SIMD3<Double>, max: SIMD3<Double>
-    )? {
+    /// A face that carries a triangulation is boxed from its mesh and enlarged by the mesh
+    /// deflection, so after ``mesh(linearDeflection:angularDeflection:)`` the box of a shape is no
+    /// longer the box of its geometry. Pass `useTriangulation: false` for a box that meshing does
+    /// not change, which is what DRAW's `bounding -optimal -notriangulation` computes.
+    ///
+    /// ```swift
+    /// let cylinder = Shape.cylinder(radius: 5, height: 6)!
+    /// _ = cylinder.mesh(linearDeflection: 0.5)
+    /// let meshed = cylinder.boundingBoxOptimal()!                          // z above 6
+    /// let exact = cylinder.boundingBoxOptimal(useTriangulation: false)!    // z 0 to 6
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - useShapeTolerance: Enlarge the box by the shape tolerances.
+    ///   - useTriangulation: Box a face from its triangulation when it has one, as OCCT does by
+    ///     default.
+    /// - Returns: The corners, or `nil` only when the box is void (e.g. an empty shape), see
+    ///   ``boundingBox`` (#900).
+    public func boundingBoxOptimal(
+        useShapeTolerance: Bool = false, useTriangulation: Bool = true
+    ) -> (min: SIMD3<Double>, max: SIMD3<Double>)? {
         unwrapAxisComponentsIfSuccessful {
-            OCCTShapeBoundingBoxOptimal(handle, useShapeTolerance, $0, $1, $2, $3, $4, $5)
+            OCCTShapeBoundingBoxOptimal(
+                handle, useShapeTolerance, useTriangulation, $0, $1, $2, $3, $4, $5)
         }
     }
 

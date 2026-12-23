@@ -69,6 +69,17 @@ public enum DrawingArrowStyle: String, Sendable, Hashable, Codable {
     }
 }
 
+/// The size of a dimension arrowhead, in paper units.
+///
+/// The defaults of OCCT's `Prs3d_DimensionAspect`: a 6 long head with sides 12 degrees either
+/// side of its axis (`PrsDim_Dimension::PointsForArrow` takes the half width as
+/// `tan(angle) * length`), and a 6 long tail on a head placed outside.
+internal enum DimensionArrow {
+    static let length = 6.0
+    static let halfWidth = 6.0 * tan(12.0 * .pi / 180.0)
+    static let tail = 6.0
+}
+
 /// The 2D left-perpendicular of `direction`: rotate 90° counter-clockwise.
 ///
 /// For a unit direction `(cosθ, sinθ)` this is the trig identity `(-sinθ, cosθ)`; for a named
