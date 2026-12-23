@@ -37,7 +37,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   - `spec`: thread form and dimensions.
   - `length`: threaded length in mm (default: `2 * spec.nominalDiameter`).
   - `starts`: number of thread starts (1 for standard fasteners; >1 for lead screws). The lead is `starts * spec.pitch` and the starts sit `360 / starts` degrees apart about the axis; each start keeps the profile's own groove, so the volume removed per mm of length does not change with the number of starts.
-  - `runout`: thread termination style at each end (see `RunoutStyle`).
+  - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`: the plain thread is never returned in its place.
   - `build`: construction path selector; `.auto` (default) and `.direct` use the smooth direct build for single-start coaxial cylinders. `.boolean` was **removed** as a case in v2.0.0, having been deprecated in #254; a legacy `"boolean"` JSON key still decodes, resolving to `.direct`. See `ThreadBuild`.
 - **Returns:** Threaded shape, or `nil` on sweep / boolean failure. Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
 - **OCCT:** Pure-Swift direct path: `Shape.loft`, `Wire.arc`, `Wire.interpolate`, `Wire.join`, `Shape.face(from:)`, `Shape.sew`, `Shape.solidFromShell`, no boolean. Fallback cut path: `OCCTShapeBuildThreadCutter` (bridge: analytic helicoid cutter), `Shape.screwSweptThreadCutter`, `Shape.subtracting`.
@@ -75,7 +75,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
   - `spec`: thread specification.
   - `depth`: axial length of the threaded region in mm (default: `2 * spec.nominalDiameter`).
   - `starts`: number of thread starts. The lead is `starts * spec.pitch`, the starts sit `360 / starts` degrees apart about the axis, and every start is checked to have been cut (#3622); a hole whose starts the boolean cannot all cut answers `nil`. Each groove keeps the profile's own width, so the volume removed per mm of depth is that of a single-start thread of the same pitch.
-  - `runout`: thread termination style.
+  - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`.
 - **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure.
 - **OCCT:** `OCCTShapeBuildThreadCutter` (analytic helicoid bridge, ISO-68/Unified only), `Shape.screwSweptThreadCutter` (fallback), `Shape.subtracting`.
 - **Example:**
@@ -766,17 +766,23 @@ public enum RunoutStyle: Sendable, Hashable {
 | Case | Behaviour |
 |---|---|
 | `.none` | Hard-stop at each end (no runout). Cheap and exact but manufacturing-unrealistic. Default. |
-| `.filleted(radius:)` | Fillet the last turns' worth of helix into the underlying surface, a post-boolean/sew fillet pass of the given radius. |
-| `.tapered(turns:)` | Taper the V-profile to zero depth over the last `turns` revolutions using a law-scaled sweep. Currently falls back to `.filleted(radius: spec.pitch * 0.5)` while law-scaling is not yet wrapped (#67). |
+| `.filleted(radius:)` | Round every edge of the finished threaded solid with a fillet of the given radius (`Shape.filleted(radius:)`, a post-build pass, not a blend of the helix into the shank). Only a small radius builds: on M10 (thread depth 0.81 mm, root flat 0.19 mm) 0.1 mm builds and 0.15 mm does not. A radius the kernel cannot fillet answers `nil`, where it used to answer the plain thread (#3623). |
+| `.tapered(turns:)` | Fade the groove from its full depth to 2 per cent of it over the last `turns` turns of the helix, ending at the far end of the thread (the end the helix runs towards, `length` or `depth` along the axis); the start keeps its hard stop. The runout is `turns * lead` long, `lead` being `starts * pitch`. `turns` that is not a positive finite number answers `nil`. A tapered thread is built by the direct rod build when that accepts it and by the screw-swept cutter otherwise, never by the analytic helicoid cutter, which has a fixed depth (#3623). |
 
 *(Per-case anchors below, for cross-reference; the table above has the actual meaning of each.)*
 
 #### `tapered`
 
-- **OCCT:** `.filleted` delegates to `Shape.filleted(radius:)` (bridge: `BRepFilletAPI_MakeFillet`). `.tapered` is a planned law-scaled pipe-shell extension (issue #67); currently approximated by `.filleted`.
+- **OCCT:** `.filleted` delegates to `Shape.filleted(radius:)` (bridge: `BRepFilletAPI_MakeFillet`). `.tapered` scales the cutter's (or the rod section's) radial depth along the helix; the cross-section of each slice is still lofted through `BRepOffsetAPI_ThruSections`, so no pipe-shell law is involved.
 - **Example:**
   ```swift
   rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1),
                     spec: spec, length: 18,
-                    runout: .filleted(radius: 0.4))
+                    runout: .filleted(radius: 0.1))
+  ```
+  A tapered runout, the last two turns fading out:
+  ```swift
+  rod.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1),
+                    spec: spec, length: 18,
+                    runout: .tapered(turns: 2))
   ```
