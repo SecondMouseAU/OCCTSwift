@@ -20,6 +20,10 @@ the process now return. No public API changes, and the kernel is the one 4.0.1 p
 
 ## Unreleased
 
+### `isSelfIntersecting` documents the two shapes the kernel analyzer answers wrongly (#3675)
+
+`Shape.isSelfIntersecting` repeats what `BOPAlgo_ArgumentAnalyzer` records, and that is wrong in two measured cases: a solid with a B-spline face closed on itself (a loft whose last profile is its first) reads `true` although it is sound, and a face folded back so that two parts of it coincide reads `false`. The API documentation and the loft recipe in the booleans cookbook now say so. Behaviour is unchanged.
+
 ### A very large `timeout:` no longer gives up at once (#3648)
 
 A finite `timeout:` past about 9.2e9 s, `.greatestFiniteMagnitude` included, wrapped into the past, so `isSelfIntersecting(timeout:)`, `analyze(tolerance:selfIntersectionTimeout:)` and the bounded booleans answered `nil` at once. Such a bound is now no bound. Ordinary timeouts are unchanged.
