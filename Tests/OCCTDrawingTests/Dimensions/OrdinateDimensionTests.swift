@@ -51,7 +51,7 @@ struct OrdinateDimensionTests {
             .appendingPathComponent("ord_tol.dxf")
         try? writer.write(to: url)
         let content = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        #expect(content.contains("±0.020"))
+        #expect(content.contains("%%p0.020"))
     }
 
     @Test("Ordinate transforms translate origin and every feature position")

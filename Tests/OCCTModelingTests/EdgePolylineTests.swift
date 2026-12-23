@@ -18,9 +18,11 @@ struct EdgePolylineTests {
 
     @Test("Lofted solid returns edge polylines")
     func loftedEdgePolylines() throws {
-        // Loft between two rectangles of different sizes
+        // Loft between two rectangles of different sizes, 5 apart. In one plane they enclose
+        // nothing, and `loft` refuses that (#3627).
         let bottom = try #require(Wire.rectangle(width: 10, height: 10))
-        let top = try #require(Wire.rectangle(width: 5, height: 5))
+        let top = try #require(
+            Wire.rectangle(width: 5, height: 5)?.offset3D(distance: 5, direction: SIMD3(0, 0, 1)))
         let lofted = Shape.loft(profiles: [bottom, top])
         #expect(lofted != nil)
         guard let shape = lofted else { return }

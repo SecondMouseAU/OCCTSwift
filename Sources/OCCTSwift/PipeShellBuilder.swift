@@ -66,13 +66,31 @@ public final class PipeShellBuilder: @unchecked Sendable {
         OCCTPipeShellBuild(ref)
     }
 
-    /// Get the resulting shape.
+    /// Get the resulting shape: the shell after ``build()``, the solid after ``makeSolid()``.
+    ///
+    /// `nil` when nothing is built, and after a ``makeSolid()`` that answered `false` for a solid
+    /// it refuses.
     public var shape: Shape? {
         guard let h = OCCTPipeShellShape(ref) else { return nil }
         return Shape(handle: h)
     }
 
     /// Make the result into a solid.
+    ///
+    /// - Returns: `true` when the shell was closed into a sound solid. `false` when OCCT could not
+    ///   close it, and also when the solid it built fails `BRepCheck_Analyzer` or encloses
+    ///   nothing (a profile whose plane holds the spine's tangent), as for
+    ///   `Shape.pipeShell(solid: true)`. In those two cases ``shape`` is then `nil`.
+    ///
+    /// ```swift
+    /// let spine = Shape.fromWire(Wire.line(from: .zero, to: SIMD3(100, 0, 0))!)!
+    /// let edgeOn = Shape.fromWire(Wire.circle(radius: 2)!)!  // in the XY plane, holds +X
+    /// let builder = PipeShellBuilder(spine: spine)!
+    /// builder.add(profile: edgeOn)
+    /// builder.build()
+    /// print(builder.makeSolid())   // false
+    /// print(builder.shape == nil)  // true
+    /// ```
     @discardableResult
     public func makeSolid() -> Bool {
         OCCTPipeShellMakeSolid(ref)

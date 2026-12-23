@@ -78,4 +78,33 @@ struct BiTgteBlendTests {
         let volume = try #require(blend.volume)
         #expect(abs(volume - 24076.831998538) < 1e-4)
     }
+
+    // #3674: the named edge is where the ball starts. `BiTgte_Blend` carries it on across the faces
+    // it meets (Scripts/repro/3674), and these pin that, since the method documents it.
+    @Test("a negative radius on one box edge rounds every edge")
+    func oneConvexEdgeRoundsTheWholeBox() throws {
+        let box = try #require(Shape.box(width: 10, height: 10, depth: 10))
+        let every = try #require(box.filleted(radius: 1)?.volume)
+        for edge in [0, 3, 7] {
+            let blend = try #require(box.biTgteBlend(edgeIndices: [edge], radius: -1))
+            // 6 flat faces, 12 edge rounds, 8 corners.
+            #expect(blend.faces().count == 26, "edge \(edge)")
+            let volume = try #require(blend.volume)
+            #expect(abs(volume - every) < 1e-3, "edge \(edge)")
+        }
+    }
+
+    @Test("a positive radius on one pocket edge rounds the whole pocket")
+    func oneConcaveEdgeRoundsThePocket() throws {
+        let block = try #require(Shape.box(origin: .zero, width: 20, height: 20, depth: 20))
+        let tool = try #require(
+            Shape.box(origin: SIMD3(5, 5, 10), width: 10, height: 10, depth: 10))
+        let pocket = try #require(block.subtracting(tool))
+        #expect(pocket.faces().count == 11)
+        // One edge of the pocket floor, along X at y = 5, z = 10.
+        let floor = pocket.edges(inBounds: SIMD3(4.5, 4.5, 9.5), SIMD3(15.5, 5.5, 10.5))
+        try #require(floor.count == 1)
+        let blend = try #require(pocket.biTgteBlend(edgeIndices: [floor[0].index], radius: 1))
+        #expect(blend.faces().count == 27)
+    }
 }
