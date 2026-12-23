@@ -207,7 +207,8 @@ public enum Exporter {
     /// - Parameters:
     ///   - shape: The shape to export
     ///   - url: Destination file URL (should end in .step or .stp)
-    ///   - name: Optional name for the shape in the STEP file
+    ///   - name: Optional product name. It is written as the `PRODUCT` entity's id and name
+    ///     exactly as given; without it OCCT writes its own translator name with a number.
     ///
     /// - Throws: `ExportError` if export fails
     ///
