@@ -51,6 +51,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   // threaded.isValid == true; ~9 faces (smooth), crest at nominal radius (6 mm)
   ```
 - **Note:** Multi-start threads (`starts: 2`, `3`, …) build via the smooth direct path too (#257). The tapered pipe forms (`.nptTapered`, `.bsptTapered`) and rounded forms (`.knuckle`, rounded Whitworth) always use the cut path since the smooth direct build supports parallel piecewise-linear forms only.
+- **Cost:** The direct build's time grows roughly with the square of the number of turns: an M10x1.5 shaft took about 0.3 s at 10 mm, 3 s at 40 mm and 20 s at 100 mm on an Apple silicon Mac (#3626). `threadedRod` uses the same build. Meshing or writing STEP for a long thread costs more than building it, since the whole thread is a handful of faces, and a fine linear deflection on a long fine-pitch thread can run for minutes and use gigabytes. `threadedHole` and the cut path take seconds, longer for a long thread.
 
 ---
 

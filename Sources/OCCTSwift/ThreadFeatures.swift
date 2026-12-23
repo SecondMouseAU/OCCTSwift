@@ -705,6 +705,9 @@ extension Shape {
     /// major diameter `D`, with 30 degree flanks, so the hole's pitch diameter is
     /// `D2 = D - 0.649519 P`, the same as the shaft's (#3620).
     ///
+    /// A hole is cut by a boolean and checked by its volume, so it takes seconds, longer for a long
+    /// or fine-pitch thread (#3626).
+    ///
     /// - Parameters:
     ///   - axisOrigin: Point on the bore's axis (typically the centre of the hole's entry face).
     ///   - axisDirection: Unit vector along the bore, pointing INTO the solid material.
@@ -745,6 +748,10 @@ extension Shape {
     /// build directly too (#257): N teeth tile the turn at lead = N·pitch, giving a continuous
     /// interleaved multi-helix. For non-cylinder targets, rounded/tapered forms, or if the direct
     /// build fails, it falls back to the boolean cut path (``applyThreadCut``).
+    ///
+    /// The direct build's time grows roughly with the square of the number of turns. An M10x1.5
+    /// shaft took about 0.3 s at 10 mm and 20 s at 100 mm on an Apple silicon Mac, and meshing or
+    /// exporting a long thread costs more than building it (#3626).
     ///
     /// - Parameters:
     ///   - axisOrigin: A point on the thread axis.
@@ -814,6 +821,9 @@ extension Shape {
     /// (a real crest flat, ≤ 2 flanks). For the standard named forms, prefer
     /// ``threadedShaft(axisOrigin:axisDirection:spec:length:starts:runout:build:)`` with a
     /// `ThreadForm` spec.
+    ///
+    /// The build time grows roughly with the square of the number of turns, as for
+    /// ``threadedShaft(axisOrigin:axisDirection:spec:length:starts:runout:build:)`` (#3626).
     ///
     /// - Parameters:
     ///   - customProfile: The tooth cross-section (must be ``ThreadProfile/supportsSmoothRodBuild``).
@@ -1271,16 +1281,21 @@ extension Shape {
         // Envelope is the *optimal* (tight) box, never the default Bnd_Box: the smooth analytic
         // helicoid's default box is its BSpline convex hull, which overshoots the real surface by
         // ~0.1–0.35 mm (control-pole artifact, AddOptimal returns the blank's exact extent).
+        //
+        // A thread's volume takes seconds to integrate (#3625), so each candidate is judged exactly
+        // once, and the blank's box and volume are read once however many candidates there are
+        // (#3626).
+        lazy var blankBox = self.boundingBoxOptimal()
+        lazy var blankVolume = self.volume
         func isSoundCut(_ result: Shape?) -> Bool {
-            guard let r = result,
-                let blank = self.boundingBoxOptimal(), let cut = r.boundingBoxOptimal()
+            guard let r = result, let blank = blankBox, let cut = r.boundingBoxOptimal()
             else { return false }
             let tol = 1e-2
             guard cut.min.x >= blank.min.x - tol, cut.min.y >= blank.min.y - tol,
                 cut.min.z >= blank.min.z - tol, cut.max.x <= blank.max.x + tol,
                 cut.max.y <= blank.max.y + tol, cut.max.z <= blank.max.z + tol
             else { return false }
-            if let vb = self.volume, let vt = r.volume {
+            if let vb = blankVolume, let vt = r.volume {
                 // removed some, not garbage (deep forms remove more)
                 return vt < vb * 0.999 && vt > vb * 0.3
             }
@@ -1314,26 +1329,27 @@ extension Shape {
         // `threadGrooveMouthIsOpen` probes the mouth, and a denser cutter is tried once if it is not.
         func facetedCut() -> Shape? {
             for n in [nScrew, min(600, nScrew * 3 / 2)] {
-                guard let c = threadResult({ screwLoftCutter($0, ruled: true, nSections: n) })
+                guard let c = threadResult({ screwLoftCutter($0, ruled: true, nSections: n) }),
+                    isSoundCut(c)
                 else {
                     return nil
                 }
-                if !isSoundCut(c)
-                    || Shape.threadGrooveMouthIsOpen(
-                        in: c, axisOrigin: axisOrigin, axisDirection: axis, spec: spec,
-                        length: length, starts: starts, apexSign: apexSign,
-                        helixRadius: helixRadius, nSections: n)
+                if Shape.threadGrooveMouthIsOpen(
+                    in: c, axisOrigin: axisOrigin, axisDirection: axis, spec: spec,
+                    length: length, starts: starts, apexSign: apexSign,
+                    helixRadius: helixRadius, nSections: n)
                 {
                     return c
                 }
             }
             return nil
         }
+        // Every one of these returns only a candidate that `isSoundCut` has accepted.
         let candidate =
             isSoundCut(analytic)
             ? analytic
             : smoothInternalCut() ?? facetedCut()
-        guard let threaded = candidate, isSoundCut(threaded) else { return nil }
+        guard let threaded = candidate else { return nil }
 
         switch runout {
         case .none, .tapered:
