@@ -39,6 +39,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   - `starts`: number of thread starts (1 for standard fasteners; >1 for lead screws). The lead is `starts * spec.pitch` and the starts sit `360 / starts` degrees apart about the axis; each start keeps the profile's own groove, so the volume removed per mm of length does not change with the number of starts.
   - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`: the plain thread is never returned in its place.
   - `build`: construction path selector; `.auto` (default) and `.direct` use the smooth direct build for single-start coaxial cylinders. `.boolean` was **removed** as a case in v2.0.0, having been deprecated in #254; a legacy `"boolean"` JSON key still decodes, resolving to `.direct`. See `ThreadBuild`.
+- **Meshed blank:** meshing `self` before the call does not change the result, because the blank's extent is read from its geometry and not from a triangulation (#3633).
 - **Returns:** Threaded shape, or `nil` on sweep / boolean failure. Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
 - **OCCT:** Pure-Swift direct path: `Shape.loft`, `Wire.arc`, `Wire.interpolate`, `Wire.join`, `Shape.face(from:)`, `Shape.sew`, `Shape.solidFromShell`, no boolean. Fallback cut path: `OCCTShapeBuildThreadCutter` (bridge: analytic helicoid cutter), `Shape.screwSweptThreadCutter`, `Shape.subtracting`.
 - **Example:**

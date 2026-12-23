@@ -38,3 +38,4 @@ Tests/OCCTThreadTests/Construction/ThreadedHoleVolumeTests.swift	Tests/OCCTThrea
 Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Construction	-	buttress and knuckle threadedHole grooves follow the profile outline
 Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Construction	-	faceted thread cutter chord sag and the groove-mouth gate
 Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Construction	-	the faceted thread cut is not time bounded
+Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Construction	-	threadedShaft ignores a triangulation on the blank

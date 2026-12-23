@@ -903,7 +903,9 @@ extension Shape {
         //
         // A shape with no bounding box (#943) has no axial extent to project, which is a
         // malformed input to this private helper like any other: nil, same as the guards above.
-        guard let b = self.bounds else { return nil }
+        // The box is taken from the geometry alone: `bounds` follows a triangulation the blank may
+        // carry, growing by the mesh deflection, and would build another thread (#3633).
+        guard let b = self.boundingBoxOptimal(useTriangulation: false) else { return nil }
         var lo = Double.greatestFiniteMagnitude
         var hi = -Double.greatestFiniteMagnitude
         for cx in [b.min.x, b.max.x] {
@@ -1299,10 +1301,11 @@ extension Shape {
         // A thread's volume takes seconds to integrate (#3625), so each candidate is judged exactly
         // once, and the blank's box and volume are read once however many candidates there are
         // (#3626).
-        lazy var blankBox = self.boundingBoxOptimal()
+        lazy var blankBox = self.boundingBoxOptimal(useTriangulation: false)
         lazy var blankVolume = self.volume
         func isSoundCut(_ result: Shape?) -> Bool {
-            guard let r = result, let blank = blankBox, let cut = r.boundingBoxOptimal()
+            guard let r = result, let blank = blankBox,
+                let cut = r.boundingBoxOptimal(useTriangulation: false)
             else { return false }
             let tol = 1e-2
             guard cut.min.x >= blank.min.x - tol, cut.min.y >= blank.min.y - tol,
