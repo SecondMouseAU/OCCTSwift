@@ -1637,13 +1637,7 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
   - `withContact`: if `true`, each profile is moved to touch the spine.
   - `withCorrection`: if `true`, each profile is rotated to stay orthogonal to the spine.
   - `solid`: produce a solid when `true`.
-<<<<<<< HEAD
-- **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it.
-||||||| ce6ec4acc
-- **Returns:** Swept shape, or `nil` on failure.
-=======
-- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer`.
->>>>>>> origin/main
+- **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer`.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
 ---
