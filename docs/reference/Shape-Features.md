@@ -562,6 +562,7 @@ Backed by `BOPAlgo_ArgumentAnalyzer`'s self-interference test. Expensive (second
 - **Important:** `timeout` is **cooperative, not a hard deadline** (#293), it's checked only when OCCT polls its progress indicator, and the self-interference phase has at least one long checkpoint-free stretch that can overrun `timeout` arbitrarily (observed 20+ minutes past a 30s bound on pathological B-spline solids). The calling thread blocks inside the call the whole time. For a true wall-clock guarantee, run it in a subprocess/worker you can kill yourself.
 - **Important:** `true` means a **completed** analysis recorded at least one `BOPAlgo_SelfIntersect` result and no other status (#1054). An aborted analysis is `nil` even when it recorded results first: `BOPAlgo_CheckerSI::CheckFaceSelfIntersection` clears `BOPDS_DS::Interferences()` on entry, and the `PostTreat` that follows re-adds only pairs passing its own per-type gates, which for a valid solid's face adjacency is none. An analysis interrupted before that `Clear()` is read against the pave filler's own raw map instead. Measured on a plain 10x10x10 box by breaking at each of its progress polls in turn, which localises the transition to a single poll with every other observable identical either side, and by sweeping 401 break points through the analyzer (break point 0 means "never break", and its own uninterrupted run takes 381 polls, so 382 through 400 never fire): **69 of those 401 answered "self-intersects"** where the uninterrupted run records no fault at all. A shape the analyzer rejects outright is `nil` too, for the separate reason below.
 - **Important:** the analyzer runs with `ArgumentTypeMode` as well as `SelfInterMode`, so it can record `BOPAlgo_BadType` for an argument Boolean Operations cannot use. Two shapes reach it: one with no geometry anywhere below it (`BOPTools_AlgoTools3D::IsEmptyShape`), such as `emptied`'s result, and a **null** shape, such as `nullified`'s, which `TestTypes` catches on an earlier branch without consulting `IsEmptyShape` at all. Both are `nil` on this API now, where both used to be `true`, and no timeout is involved in either. `Shape.compound([])` is not a third way in: `OCCTShapeCreateCompound` refuses an empty array. Reading `HasFaulty()` instead of the statuses is what used to make these `true`.
+- **Parameters:** `timeout`, seconds before the check *asks* OCCT to give up (default 30); the actual return can be later. `0` or negative = unbounded. A bound of a century or more, `.greatestFiniteMagnitude` included, is also unbounded (#3648).
 - **Important:** two shapes are answered wrongly, and the answer is the analyzer's own (#3675, probes in `Scripts/repro/3675/`). A solid with a B-spline face closed on itself, such as a loft whose last profile is its first, reads `true` although it is sound, because the closing seam is recorded as an intersection. A face folded back onto itself so that two parts of it coincide, such as a loft through circles at z = 0, 10 and 5, reads `false`.
 - **Parameters:** `timeout`, seconds before the check *asks* OCCT to give up (default 30); the actual return can be later. `0` or negative = unbounded.
 - **Returns:** `true` = self-interference found; `false` = shape is clean; `nil` = indeterminate (timed out, rejected, or errored, treat as "unknown", not "clean").
@@ -1311,7 +1312,7 @@ public enum PipeTransitionMode: Int32, Sendable {
 
 Case meanings, from `BRepBuilderAPI_TransitionMode` (via `BRepOffsetAPI_MakePipeShell::SetTransitionMode`):
 
-- `.transformed`: the pipe is "transformed" at each spine fracture; may self-intersect.
+- `.transformed`: the pipe is "transformed" at each spine fracture; OCCT says this mode assumes building a self-intersected shell, so with `solid: true` a cornered spine usually gives `nil`.
 
 #### `PipeTransitionMode.rightCorner`
 
@@ -1319,7 +1320,7 @@ The two pipe segments meeting at a spine fracture are extended and intersected, 
 
 #### `PipeTransitionMode.roundCorner`
 
-The corner is filled by rotating the profile around an axis through the fracture point, derived from the cross product of the two adjacent segments' tangent directions. Reliable only when the profile is strictly orthogonal to the spine (`withCorrection: true`).
+The corner is filled by rotating the profile around an axis through the fracture point, derived from the cross product of the two adjacent segments' tangent directions. Reliable only when the profile is strictly orthogonal to the spine (`withCorrection: true`). A round corner between sections of different size can also need `withContact: true`; a solid that fails `BRepCheck_Analyzer` comes back `nil`.
 
 ---
 
@@ -1566,7 +1567,7 @@ used to be split across three other spellings.
   - `withContact`: if `true`, the profile is moved to touch the spine before sweeping.
   - `withCorrection`: if `true`, the profile is rotated to stay orthogonal to the spine.
   - `solid`: `true` = solid result; `false` = shell.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. It is also `nil` when the solid encloses nothing (volume over area within `Precision::Confusion()`, 1e-7), as for a profile whose plane holds the spine's tangent, which the analyzer passes (#3700). With `solid: false` the shell comes back unchecked.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 - **Example:**
   ```swift
@@ -1603,8 +1604,21 @@ public static func pipeShellWithLaw(
 
 The law value defines how the profile scales along the spine: 1.0 = no scaling, 2.0 = double size.
 
+The law's own parameter range is stretched over the whole spine. OCCT places each edge junction by arc length and runs the law linearly in the curve parameter inside an edge (`BRepFill_Sweep`, which `BRepOffsetAPI_MakePipeShell::SetLaw` and DRAW's `addsweep` both go through). On a line, arc or helix edge the two agree; on a B-spline edge they need not. For a law in arc length, reparameterise the edge first:
+
+```swift
+let spine = Wire.interpolate(through: [
+    SIMD3(0, 0, 0), SIMD3(2, 0, 6), SIMD3(6, 3, 11), SIMD3(6, 8, 16),
+])!
+let edge = Shape.fromWire(spine)!.subShapes(ofType: .edge).first!
+let byLength = Wire.wireFromEdges([Edge(edge.curvilinearParameter()!)!])!
+let horn = Shape.pipeShellWithLaw(
+    spine: byLength, profile: Wire.circle(radius: 1)!, law: LawFunction.linear(from: 1, to: 2)!)
+print(horn != nil)  // true
+```
+
 - **Parameters:** `spine`, path wire; `profile`, profile wire; `law`, a `LawFunction` defining the scale along the spine; `solid`, produce a solid.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure, including a solid that fails `BRepCheck_Analyzer` or encloses nothing.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` with law function (via `OCCTShapeCreatePipeShellWithLaw`).
 
 ---
@@ -1638,7 +1652,7 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
   - `withContact`: if `true`, each profile is moved to touch the spine.
   - `withCorrection`: if `true`, each profile is rotated to stay orthogonal to the spine.
   - `solid`: produce a solid when `true`.
-- **Returns:** Swept shape, or `nil` on failure.
+- **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer` or encloses nothing (#3700).
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
 ---

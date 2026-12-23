@@ -53,7 +53,7 @@ print("   - Rail profile wire created")
 // Test 4: Sweep operations
 print()
 print("4. Sweep operations...")
-guard let path = Wire.line(from: .zero, to: SIMD3(100, 0, 0)) else {
+guard let path = Wire.line(from: .zero, to: SIMD3(0, 0, 100)) else {
     print("   - Path wire creation failed!")
     exit(1)
 }
@@ -88,19 +88,12 @@ else {
 }
 print("   - Rail profile created")
 
-guard
-    let trackPath = Wire.arc(
-        center: SIMD3(0, 500, 0),
-        radius: 500,
-        startAngle: 0,
-        endAngle: .pi / 4,
-        normal: SIMD3(0, 0, 1)
-    )
-else {
+// The rail profile lies in the XY plane, so the track runs along +Z, square to it.
+guard let trackPath = Wire.line(from: .zero, to: SIMD3(0, 0, 500)) else {
     print("   - Track path creation failed!")
     exit(1)
 }
-print("   - Track curve created (500mm radius, 45 degrees)")
+print("   - Track created (500mm straight)")
 
 let rail = Shape.sweep(profile: railProfile, along: trackPath)!
 print("   - Rail solid: \(rail.isValid ? "valid" : "invalid")")

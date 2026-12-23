@@ -256,10 +256,13 @@ For a smooth interpolated path, use `interpolate(through:)` or `bspline(_:)` ins
 - **OCCT:** `BRepBuilderAPI_MakeEdge` + `BRepBuilderAPI_MakeWire`, one linear edge per consecutive pair.
 - **Example:**
   ```swift
+  // The profile's normal is the path's start direction, +x. `sweep` wants a G1 path, so a
+  // cornered one like this goes to `pipeShell`.
   if let path = Wire.path([
       SIMD3(0, 0, 0), SIMD3(50, 0, 0), SIMD3(100, 50, 0)
   ]) {
-      let swept = Shape.sweep(profile: Wire.circle(radius: 2)!, along: path)
+      let profile = Wire.circle(origin: .zero, normal: SIMD3(1, 0, 0), radius: 2)!
+      let swept = Shape.pipeShell(spine: path, profile: profile, transition: .rightCorner)
   }
   ```
 
@@ -383,7 +386,8 @@ Shorthand for `nurbsUniform(poles:weights:degree:)` with `degree = 3` and unifor
       SIMD3(80, 20, 0), SIMD3(90, 30, 0)
   ]
   if let easement = Wire.cubicBSpline(poles: transitionPoles) {
-      let swept = Shape.sweep(profile: Wire.circle(radius: 1)!, along: easement)
+      let profile = Wire.circle(origin: .zero, normal: SIMD3(1, 0, 0), radius: 1)!
+      let swept = Shape.sweep(profile: profile, along: easement)
   }
   ```
 

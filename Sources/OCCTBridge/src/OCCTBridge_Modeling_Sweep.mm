@@ -304,6 +304,8 @@
 #include <BRepPrimAPI_MakeCone.hxx>
 #include <BRepPrimAPI_MakeTorus.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
+#include <BRepGProp.hxx>
+#include <GProp_GProps.hxx>
 #include <Message_ProgressIndicator.hxx>
 #include <Message_ProgressRange.hxx>
 #include <Message_ProgressScope.hxx>
@@ -533,9 +535,7 @@ class OCCTBoolTimeoutBreaker : public Message_ProgressIndicator
 {
 public:
   explicit OCCTBoolTimeoutBreaker(double seconds)
-      : myDeadline(std::chrono::steady_clock::now()
-                   + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                     std::chrono::duration<double>(seconds)))
+      : myDeadline(occtDeadlineAfter(seconds))
   {
   }
 
@@ -2132,6 +2132,19 @@ bool OCCTPipeShellBuild(OCCTPipeShellRef ps)
   }
 }
 
+// #3721: the two checks occtPipeShellFinish applies to a solid, so the builder and the `pipeShell`
+// sweeps refuse the same results. BRepFill_PipeShell::MakeSolid() answers true for a solid
+// BRepCheck_Analyzer rejects (#3680) and for a flat one that encloses nothing (#3700). The
+// builder's shape is a solid only after MakeSolid(), so a shell is never judged. Asked of the shape
+// each time, because the handle struct is declared in every Modeling file and carries no state of
+// its own.
+static bool occtPipeShellSolidRefused(const TopoDS_Shape& shape)
+{
+  if (shape.IsNull() || shape.ShapeType() != TopAbs_SOLID)
+    return false;
+  return !BRepCheck_Analyzer(shape).IsValid() || occtSolidEnclosesNothing(shape);
+}
+
 OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
 {
   if (!ps)
@@ -2139,7 +2152,7 @@ OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
   try
   {
     const TopoDS_Shape& shape = ps->ps->Shape();
-    if (shape.IsNull())
+    if (shape.IsNull() || occtPipeShellSolidRefused(shape))
       return nullptr;
     return new OCCTShape(shape);
   }
@@ -2152,11 +2165,13 @@ OCCTShapeRef OCCTPipeShellShape(OCCTPipeShellRef ps)
 
 bool OCCTPipeShellMakeSolid(OCCTPipeShellRef ps)
 {
-  if (!ps)
+  if (!ps || ps->ps.IsNull())
     return false;
   try
   {
-    return ps->ps->MakeSolid();
+    if (!ps->ps->MakeSolid())
+      return false;
+    return !occtPipeShellSolidRefused(ps->ps->Shape());
   }
   catch (...)
   {
@@ -2569,8 +2584,11 @@ bool OCCTThruSectionsBuild(OCCTThruSectionsRef ref)
     // IsDone() alone is not enough: see the struct's own comment. GetStatus() reports what
     // Build() actually decided, including the two WrongUsage returns that leave IsDone() in
     // whatever state a PRIOR successful build left it.
-    ts->built =
-      ts->builder->IsDone() && ts->builder->GetStatus() == BRepFill_ThruSectionErrorStatus_Done;
+    // #3705: a solid that encloses nothing is refused here, as OCCTShapeCreateLoft refuses it,
+    // so build(), shape and generatedFace agree. A shell is not judged.
+    ts->built = ts->builder->IsDone()
+                && ts->builder->GetStatus() == BRepFill_ThruSectionErrorStatus_Done
+                && !occtSolidEnclosesNothing(ts->builder->Shape());
     return ts->built;
   }
   catch (...)
@@ -2709,14 +2727,46 @@ OCCTShapeRef OCCTThruSectionsGeneratedFace(OCCTThruSectionsRef ref, OCCTShapeRef
 
 OCCTShapeRef OCCTShapeCreatePipeSweep(OCCTWireRef profile, OCCTWireRef path)
 {
-  if (!profile || !path)
+  if (!profile || !path || profile->wire.IsNull() || path->wire.IsNull())
     return nullptr;
   try
   {
-    BRepOffsetAPI_MakePipe maker(path->wire, profile->wire);
+    // #3679: BRepOffsetAPI_MakePipe sweeps a wire into a shell and a face into a solid
+    // (BRepFill_Pipe::MakeShape, the TopAbs_WIRE and TopAbs_FACE cases), so a solid needs the
+    // face. It is built the way DRAW's `mkplane` builds one with OnlyPlane set
+    // (BRepTest_SurfaceCommands.cxx). An open or non-planar wire bounds no face and stays a shell.
+    TopoDS_Shape section    = profile->wire;
+    bool         solidAsked = false;
+    if (BRep_Tool::IsClosed(profile->wire))
+    {
+      BRepBuilderAPI_MakeFace face(profile->wire, Standard_True);
+      if (face.IsDone())
+      {
+        // #263: the refusal OCCTShapeCreateExtrusion makes for the same face.
+        if (occtHasSelfIntersectingWire(face.Face()))
+          return nullptr;
+        section    = face.Face();
+        solidAsked = true;
+      }
+    }
+    BRepOffsetAPI_MakePipe maker(path->wire, section);
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    if (solidAsked)
+    {
+      // MakePipe documents a G1 spine and reports IsDone() on a cornered one all the same. A
+      // profile whose plane holds the path's tangent gives a flat solid that BRepCheck_Analyzer
+      // passes. Neither is the solid asked for, so both are refused.
+      if (!BRepCheck_Analyzer(maker.Shape()).IsValid())
+        return nullptr;
+      GProp_GProps volume, area;
+      BRepGProp::VolumeProperties(maker.Shape(), volume);
+      BRepGProp::SurfaceProperties(maker.Shape(), area);
+      // Mean thickness below OCCT's own confusion tolerance.
+      if (std::abs(volume.Mass()) <= Precision::Confusion() * area.Mass())
+        return nullptr;
+    }
     return new OCCTShape(maker.Shape());
   }
   catch (...)
@@ -2751,6 +2801,8 @@ OCCTShapeRef OCCTShapeCreateLoft(const OCCTWireRef* profiles, int32_t count, boo
 
     maker.Build();
     if (!maker.IsDone())
+      return nullptr;
+    if (occtSolidEnclosesNothing(maker.Shape()))
       return nullptr;
     return new OCCTShape(maker.Shape());
   }
