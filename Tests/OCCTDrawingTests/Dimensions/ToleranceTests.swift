@@ -19,7 +19,7 @@ struct ToleranceTests {
             .appendingPathComponent("tol_sym.dxf")
         try? writer.write(to: url)
         let content = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
-        #expect(content.contains("±0.050"))
+        #expect(content.contains("%%p0.050"))
         #expect(writer.entityCounts.texts == 1)
     }
 

@@ -4,7 +4,7 @@ import OCCTPlatform
 //
 // OCCT ships no DXF reader or writer. This is a pure-Swift implementation of the
 // DXF R12 ASCII subset sufficient to round-trip 2D engineering drawings into
-// LibreCAD / QCAD / AutoCAD. It covers LINE, CIRCLE, ARC, LWPOLYLINE, SOLID, TEXT, and
+// LibreCAD / QCAD / AutoCAD. It covers LINE, CIRCLE, ARC, POLYLINE, SOLID, TEXT, and
 // the DIMENSION entity (as exploded LINE/TEXT geometry — most consumers can
 // read full DIMENSION entities but composing them correctly across implementations
 // is finicky, and the exploded form is universally readable).
@@ -17,7 +17,11 @@ import OCCTPlatform
 //   DIMENSION — solid
 //   TEXT      — solid
 //
-// v1 renders non-line edges as LWPOLYLINEs from `Shape.allEdgePolylines`. Future
+// The file is ASCII: R12 has no Unicode encoding, so a character outside ASCII is written as a
+// `%%` code or a `\U+XXXX` escape (see `DXFWriter.r12Text(_:)`), and layer names, which take no
+// escape, have it replaced.
+//
+// v1 renders non-line edges as POLYLINEs from `Shape.allEdgePolylines`. Future
 // iterations can emit CIRCLE/ARC/ELLIPSE natively once circle-centre/radius is
 // wrapped for Edge.
 
@@ -160,7 +164,12 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
 
     // MARK: - Serialization
 
+    /// Write the staged entities as a DXF R12 ASCII file.
+    ///
+    /// Throws `DXFError.writeFailed` for a text holding a character above U+FFFF, which R12's
+    /// four-digit `\U+XXXX` escape cannot express.
     public func write(to url: URL) throws {
+        try checkEncodable()
         var out = ""
         out.reserveCapacity(8192)
         out += header()
@@ -197,6 +206,64 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         } catch {
             throw DXFError.writeFailed(error.exportDescription)
         }
+    }
+
+    // MARK: - R12 text
+
+    private func checkEncodable() throws {
+        for text in entityBuffer.texts.map(\.text) {
+            if let scalar = text.unicodeScalars.first(where: { $0.value > 0xFFFF }) {
+                let code = String(scalar.value, radix: 16, uppercase: true)
+                throw DXFError.writeFailed("R12 cannot write U+\(code), in \"\(text)\"")
+            }
+        }
+    }
+
+    /// `text` as the value of an R12 `TEXT` string: printable ASCII as it is, the rest escaped.
+    ///
+    /// The degree, plus-minus and diameter signs become `%%d`, `%%p` and `%%c`; where a literal
+    /// `%` precedes one, which would change the code, its `\U+XXXX` form is written instead. Every
+    /// other character outside ASCII is written `\U+XXXX`. A control character, which would break
+    /// the line structure of the file, becomes a space.
+    static func r12Text(_ text: String) -> String {
+        var out = ""
+        for scalar in text.unicodeScalars {
+            let code: String?
+            switch scalar.value {
+            case 0x00B0: code = "%%d"
+            case 0x00B1: code = "%%p"
+            case 0x2300: code = "%%c"
+            default: code = nil
+            }
+            if let code, !out.hasSuffix("%") {
+                out += code
+            } else if scalar.value < 0x20 || scalar.value == 0x7F {
+                out += " "
+            } else if scalar.value < 0x7F {
+                out.unicodeScalars.append(scalar)
+            } else {
+                let hex = String(scalar.value, radix: 16, uppercase: true)
+                out += "\\U+" + String(repeating: "0", count: max(0, 4 - hex.count)) + hex
+            }
+        }
+        return out
+    }
+
+    /// `name` as an R12 layer name, which takes no escape.
+    ///
+    /// A character outside printable ASCII, or one DXF forbids in a name, becomes `_`.
+    static func r12LayerName(_ name: String) -> String {
+        let forbidden = Set("<>/\\\":;?*|=`".unicodeScalars)
+        var out = ""
+        for scalar in name.unicodeScalars {
+            let kept = (0x20..<0x7F).contains(scalar.value) && !forbidden.contains(scalar)
+            out.unicodeScalars.append(kept ? scalar : "_")
+        }
+        return out
+    }
+
+    private func layerPair(_ name: String) -> String {
+        pair(8, DXFWriter.r12LayerName(name))
     }
 
     // MARK: - DXF sections
@@ -275,28 +342,33 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         var s = pair(0, "SECTION") + pair(2, "ENTITIES")
         for l in entityBuffer.lines {
             s +=
-                pair(0, "LINE") + pair(8, l.layer)
+                pair(0, "LINE") + layerPair(l.layer)
                 + pair(10, l.a.x) + pair(20, l.a.y) + pair(30, 0.0)
                 + pair(11, l.b.x) + pair(21, l.b.y) + pair(31, 0.0)
         }
+        // LWPOLYLINE is R14; R12 spells a polyline POLYLINE, one VERTEX per point, SEQEND.
         for p in entityBuffer.polylines {
             s +=
-                pair(0, "LWPOLYLINE") + pair(8, p.layer)
-                + pair(90, p.points.count) + pair(70, p.closed ? 1 : 0)
+                pair(0, "POLYLINE") + layerPair(p.layer) + pair(66, 1)
+                + pair(10, 0.0) + pair(20, 0.0) + pair(30, 0.0)
+                + pair(70, p.closed ? 1 : 0)
             for pt in p.points {
-                s += pair(10, pt.x) + pair(20, pt.y)
+                s +=
+                    pair(0, "VERTEX") + layerPair(p.layer)
+                    + pair(10, pt.x) + pair(20, pt.y) + pair(30, 0.0)
             }
+            s += pair(0, "SEQEND") + layerPair(p.layer)
         }
         for c in entityBuffer.circles {
             s +=
-                pair(0, "CIRCLE") + pair(8, c.layer)
+                pair(0, "CIRCLE") + layerPair(c.layer)
                 + pair(10, c.centre.x) + pair(20, c.centre.y) + pair(30, 0.0)
                 + pair(40, c.radius)
         }
         // R12 has no HATCH, so a fill is SOLID triangles; a triangle repeats its third corner.
         for f in entityBuffer.fills {
             for t in DXFWriter.triangles(of: f.points) {
-                s += pair(0, "SOLID") + pair(8, f.layer)
+                s += pair(0, "SOLID") + layerPair(f.layer)
                 for (i, p) in [t.0, t.1, t.2, t.2].enumerated() {
                     s += pair(10 + i, p.x) + pair(20 + i, p.y) + pair(30 + i, 0.0)
                 }
@@ -304,17 +376,17 @@ public final class DXFWriter: @unchecked Sendable, DrawingPrimitiveSink, Drawing
         }
         for a in entityBuffer.arcs {
             s +=
-                pair(0, "ARC") + pair(8, a.layer)
+                pair(0, "ARC") + layerPair(a.layer)
                 + pair(10, a.centre.x) + pair(20, a.centre.y) + pair(30, 0.0)
                 + pair(40, a.radius)
                 + pair(50, a.startAngleDeg) + pair(51, a.endAngleDeg)
         }
         for t in entityBuffer.texts {
             s +=
-                pair(0, "TEXT") + pair(8, t.layer)
+                pair(0, "TEXT") + layerPair(t.layer)
                 + pair(10, t.position.x) + pair(20, t.position.y) + pair(30, 0.0)
                 + pair(40, t.height)
-                + pair(1, t.text)
+                + pair(1, DXFWriter.r12Text(t.text))
                 + pair(50, t.rotationDeg)
         }
         s += pair(0, "ENDSEC")
