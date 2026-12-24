@@ -61,8 +61,10 @@ extension Shape {
     /// leaves, is integrated span by span. OCCT's default quadrature would give such a face 61
     /// points over its whole range and read a thread up to 2.2% off (#3625). A face that spans as
     /// many knots along its boundary, or along the curve an extrusion or a surface of revolution is
-    /// swept from, is integrated with OCCT's Gauss-Kronrod rule; a prism over a many-lobed outline
-    /// read up to 183% off before (#3628). The same rule feeds ``properties(density:)``,
+    /// swept from, is integrated a second way and takes that value where it differs: split at the
+    /// boundary's knots on a planar face, with OCCT's Gauss-Kronrod rule on any other. A prism over
+    /// a many-lobed outline read up to 183% off before (#3628), and the plane-cut ends of a helical
+    /// sweep left it 0.05% off (#3725). The same rule feeds ``properties(density:)``,
     /// ``volumeInertia`` and ``centerOfMass``.
     ///
     /// ```swift

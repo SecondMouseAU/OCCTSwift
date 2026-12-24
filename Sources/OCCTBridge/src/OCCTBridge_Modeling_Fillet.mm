@@ -1341,19 +1341,21 @@ int32_t OCCTFilletBuilderNbFaultyVertices(OCCTFilletBuilderRef builder)
 double OCCTFilletBuilderGetRadius(OCCTFilletBuilderRef builder, int32_t contourIndex)
 {
   if (!builder)
-    return 0;
+    return -1.0;
   try
   {
     // #3518: -1 is the sentinel OCCT documents for an IC past the table; 0 and the negatives used
     // to answer contour 1's radius, and any IC faulted on a builder with no contour.
     if (!occtFilletContourInRange(builder->state.config(), contourIndex))
       return -1.0;
+    // #3554: Radius(IC) is ChFiDS_FilSpine::Radius(), which throws "Spine is not constant" unless
+    // IsConstant(): an evolving contour, one whose radii differ, or one with no radius at all.
     return builder->state.config().Radius(contourIndex);
   }
   catch (...)
   {
     occtRecordCaughtException(__func__);
-    return 0;
+    return -1.0;
   }
 }
 

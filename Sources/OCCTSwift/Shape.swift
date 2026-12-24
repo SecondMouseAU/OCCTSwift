@@ -520,6 +520,10 @@ public final class Shape: @unchecked Sendable {
     ///   angle within that bound, `0` and `2 * .pi` included, and any axis of length `1e-6` to `1e6`, is
     ///   passed to OCCT unchanged.
     ///
+    /// An arc that starts on the axis and whose circle touches it sweeps a horn torus. OCCT writes
+    /// both meridians of that face at the same parameter, which left it with no area, or the area of
+    /// a whole turn; the face is repaired before it is returned, here and in `revolved` (#3702).
+    ///
     /// ```swift
     /// let profile = Wire.polygon3D([
     ///     SIMD3(2, 0, 0), SIMD3(4, 0, 0), SIMD3(4, 0, 5), SIMD3(2, 0, 5),
