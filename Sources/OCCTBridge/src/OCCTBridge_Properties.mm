@@ -140,8 +140,9 @@
 // BRepGProp_Face(IsUseSpan = true) and subdivides until the error estimate is met, and agreed with
 // the closed forms to 0.01% on every one of them. So a face that asks for more than the cap,
 // through its boundary pcurves or through the BSpline curve a swept surface is built on, and is not
-// already a clamped BSpline surface, has its mass compared with Gauss-Kronrod's, and takes the
-// Kronrod value where the two differ by more than 1e-5 of it. Asking for more than the cap does not
+// already a clamped BSpline surface, has its mass compared with the accurate rule of
+// occtAccurateFaceVolume (the Eps overload on a plane, Gauss-Kronrod otherwise, #3725), and takes
+// that value where the two differ by more than 1e-5 of it. Asking for more than the cap does not
 // mean the default is wrong: a box fused with a sphere has approximated pcurves of order 216 and
 // the default reads it to 6e-9, so its volume stays what OCCT's own call returns. The mass takes
 // milliseconds; the centre and inertia that go with a Kronrod value take about 0.2 s a face, given
@@ -243,14 +244,44 @@ bool occtKronrodFaceVolume(const TopoDS_Face&  face,
   return props.Perform(spanFace, domain, kKronrodEps, moments, moments) >= 0.0;
 }
 
-// True when the default rule's volume for this face is further than kDefaultKept from
-// Gauss-Kronrod's. The mass alone takes milliseconds.
+// `face`'s contribution about `apex` by the accurate rule for a face that asks for more than the
+// cap through a curve: the knot-split Eps overload on a plane, Gauss-Kronrod otherwise. A plane has
+// no surface knots, so splitting at the pcurve knots is all there is to resolve, and the Eps value
+// is the same at 1e-4 and 1e-7. Gauss-Kronrod stops short there: asked for 1e-6 on an end cap of a
+// helical sweep it stopped with an error of 6e-5 of the face, which was 5e-4 of the solid (#3725).
+// An extrusion or a revolution is the other way round: the Eps overload splits nothing along the
+// swept curve. False on either integrator's own failure.
+bool occtAccurateFaceVolume(const TopoDS_Face& face,
+                            const gp_Pnt&      apex,
+                            const bool         moments,
+                            GProp_GProps&      props)
+{
+  if (BRepAdaptor_Surface(face, false).GetType() == GeomAbs_Plane)
+  {
+    BRepGProp_Face brepFace;
+    brepFace.Load(face);
+    BRepGProp_Domain domain(face);
+    BRepGProp_Vinert split;
+    split.SetLocation(apex);
+    split.Perform(brepFace, domain, kSpanAwareEps);
+    props = split;
+    return true;
+  }
+  BRepGProp_VinertGK kronrod;
+  if (!occtKronrodFaceVolume(face, apex, moments, kronrod))
+    return false;
+  props = kronrod;
+  return true;
+}
+
+// True when the default rule's volume for this face is further than kDefaultKept from the accurate
+// one. The mass alone takes milliseconds.
 bool occtDefaultFaceVolumeIsOff(const TopoDS_Face& face, const gp_Pnt& apex)
 {
-  BRepGProp_VinertGK kronrod;
-  return occtKronrodFaceVolume(face, apex, /*moments*/ false, kronrod)
-         && std::abs(kronrod.Mass() - occtDefaultFaceVolume(face, apex).Mass())
-              > kDefaultKept * std::abs(kronrod.Mass());
+  GProp_GProps accurate;
+  return occtAccurateFaceVolume(face, apex, /*moments*/ false, accurate)
+         && std::abs(accurate.Mass() - occtDefaultFaceVolume(face, apex).Mass())
+              > kDefaultKept * std::abs(accurate.Mass());
 }
 
 bool occtShapeHasUnresolvedVolumeFace(const TopoDS_Shape& shape)
@@ -300,13 +331,13 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
 
     // BRepGProp_VinertGK asks a relative error of every moment about the reference point, and a
     // moment that is zero by symmetry never meets it: one revolved face took minutes. So when a
-    // face of this shell is to take the Kronrod value, the whole shell is integrated about a point
+    // face of this shell is to take the accurate value, the whole shell is integrated about a point
     // off every axis and plane of symmetry it is likely to have. A shell's sum does not depend on
     // which point that is, only on every face using the same one.
     const double      size = std::max(1.0, std::sqrt(corners.SquareExtent()));
     const gp_Pnt      offAxis(reference.XYZ() + gp_XYZ(0.3713, 0.4127, 0.5291) * size);
-    std::vector<bool> takesKronrod;
-    bool              anyKronrod = false;
+    std::vector<bool> takesAccurate;
+    bool              anyAccurate = false;
     for (TopExp_Explorer faces(shell, TopAbs_FACE); faces.More(); faces.Next())
     {
       const TopoDS_Face& face = TopoDS::Face(faces.Current());
@@ -315,10 +346,10 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
         return false;
       const bool takes =
         occtVolumeRuleNeedsKronrod(face) && occtDefaultFaceVolumeIsOff(face, offAxis);
-      takesKronrod.push_back(takes);
-      anyKronrod = anyKronrod || takes;
+      takesAccurate.push_back(takes);
+      anyAccurate = anyAccurate || takes;
     }
-    if (anyKronrod)
+    if (anyAccurate)
       reference = offAxis;
 
     std::size_t index = 0;
@@ -336,11 +367,11 @@ bool occtClosedShellVolumeProperties(const TopoDS_Shape& shape, GProp_GProps& pr
       if (!naturalRestriction)
         domain.Init(face);
 
-      if (takesKronrod[index])
+      if (takesAccurate[index])
       {
-        BRepGProp_VinertGK kronrod;
-        if (occtKronrodFaceVolume(face, reference, /*moments*/ true, kronrod))
-          props.Add(kronrod);
+        GProp_GProps accurate;
+        if (occtAccurateFaceVolume(face, reference, /*moments*/ true, accurate))
+          props.Add(accurate);
         else
           props.Add(occtDefaultFaceVolume(face, reference));
         continue;

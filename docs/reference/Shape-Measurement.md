@@ -623,9 +623,11 @@ public func inertiaProperties() -> InertiaProperties?
   its 61-point cap, such as the thread surface of `threadedHole`, is integrated per knot span instead
   (the error-verified `Eps` overload, at 1e-4), because the default rule read a thread up to 2.2% off
   and a pipe-shell sweep up to 0.5% off (#3625). A face whose boundary pcurve, or whose extrusion or
-  revolution basis curve, asks for more than 61 points has its mass compared with
-  `BRepGProp_VinertGK`'s (Gauss-Kronrod, what DRAW's `vpropsgk` runs), and that integral is
-  taken where the two differ by more than 1e-5: a prism over a many-lobed
+  revolution basis curve, asks for more than 61 points has its mass compared with a
+  second integral, which is taken where the two differ by more than 1e-5. On a planar face that is
+  the same `Eps` overload, which splits at the pcurve knots: Gauss-Kronrod stopped short on the end
+  caps of a helical sweep cut by planes and left the volume 0.05% off (#3725). On any other such
+  face it is `BRepGProp_VinertGK` (Gauss-Kronrod, what DRAW's `vpropsgk` runs): a prism over a many-lobed
   BSpline outline read 5% to 183% off before (#3628). `surfaceArea` and the area properties have
   their own rule for the same faces (#3671): each is integrated with the `Eps` overload of
   `BRepGProp_Sinert`, which splits it at its knots, after `BRepBuilderAPI_NurbsConvert` where it

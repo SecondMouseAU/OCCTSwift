@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Shape.volume reads plane-cut ends of a helical sweep to 1e-5 (#3725)
+
+`Shape.volume`, `properties(density:)`, `centerOfMass` and `volumeInertia` could read a circle swept along a helix and cut by planes up to 0.05 % off on `main` (and up to 0.25 % off in 4.0.1). A planar face bounded by a curve of many knot spans is now integrated knot span by knot span instead of with Gauss-Kronrod, which stopped short of its requested accuracy on it.
+
 ### Exact projection can hide a torus's outline on its seam: documented (#3639)
 
 When a torus's seam meridian lies on the silhouette, `Drawing.project` gives the outer half of the outline on that side as hidden. Turn the solid so the seam leaves the silhouette, or use `Drawing.projectFast`. Behaviour is unchanged.
