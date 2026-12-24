@@ -36,19 +36,19 @@
 # for why a count alone is necessary and not sufficient.
 
 # --- where the asset is ---
-OCCT_WASM_RELEASE_TAG=kernel-8.0.2-c2
+OCCT_WASM_RELEASE_TAG=kernel-8.0.2-c3
 OCCT_WASM_ASSET_NAME=libOCCT-wasm.tar.gz
-OCCT_WASM_ASSET_URL=https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c2/libOCCT-wasm.tar.gz
-OCCT_WASM_ASSET_SHA256=13fe1a7dceda072d2632c9e11e72ac7bc65c448d22c35b4cb15f06d1c68efb52
-OCCT_WASM_ASSET_BYTES=40291086
+OCCT_WASM_ASSET_URL=https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c3/libOCCT-wasm.tar.gz
+OCCT_WASM_ASSET_SHA256=90a27acc455422d2e3a5b22b7cf1cbafc27ddfa69ab0ca56baa412c324302962
+OCCT_WASM_ASSET_BYTES=40299858
 
 # --- what is inside it, for the parity gate ---
 # The carried patches are Scripts/patches/NNNN-*.patch. FIRST and LAST are the numbers, not an
 # assertion that every number between them exists: the gate reads the actual file list.
 OCCT_VERSION=V8_0_2
-OCCT_WASM_PATCH_COUNT=51
+OCCT_WASM_PATCH_COUNT=79
 OCCT_WASM_PATCH_FIRST=0010
-OCCT_WASM_PATCH_LAST=0080
+OCCT_WASM_PATCH_LAST=0108
 # The WASI-only source changes, Scripts/patches-wasi/*.patch, which only build-occt-wasm.sh applies.
 OCCT_WASM_WASI_PATCH_COUNT=11
 
@@ -67,9 +67,9 @@ OCCT_WASM_WASI_PATCH_COUNT=11
 # --- provenance ---
 # The commit whose Scripts/patches/ and Scripts/patches-wasi/ the archive was built from, so the
 # claim above can be checked rather than believed: `git show <sha>:Scripts/patches` lists them.
-OCCT_WASM_BUILT_FROM=c3e59b2e359c7468173f9ce1aa99e0a2fa123fc4
-OCCT_WASM_BUILT_ON=2026-12-07
+OCCT_WASM_BUILT_FROM=edff02c9d9422d27d9d641183e318a0802fa3355
+OCCT_WASM_BUILT_ON=2026-12-24
 # Unpacked sizes, so a truncated or wrong-shaped extraction is caught before a 69-minute rebuild is
 # blamed for it.
-OCCT_WASM_ARCHIVE_BYTES=153290494
+OCCT_WASM_ARCHIVE_BYTES=153293886
 OCCT_WASM_HEADER_FILES=7161

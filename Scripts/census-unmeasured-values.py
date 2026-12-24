@@ -2404,10 +2404,10 @@ def self_test():
               f'{[(h[2], h[3]) for h in hit] if hit else "not flagged"}')
 
     print('sub-kind 5 (a value the kernel fabricated):')
-    fixture_bugs = ("| #9001 | `Wibble_Gauss::convert` | discards the mass | patch `0099` | x |\n"
+    fixture_bugs = ("| #9001 | `Wibble_Gauss::convert` | discards the mass | patch `0999` | x |\n"
                     "| #9002 | `Wibble_Plate::G0Error` | uninitialised | not pinned | x |\n")
     fixture_bridge = [('fixture.mm',
-                       "// #9001: the kernel discarded this until patch 0099.\n"
+                       "// #9001: the kernel discarded this until patch 0999.\n"
                        "double OCCTWibbleMass(OCCTFaceRef face)\n{\n"
                        "  return vinert.Mass();\n}\n")]
     fixture_swift = [('Face.swift', "public func wibbleMass() -> Double { 0 }\n")]

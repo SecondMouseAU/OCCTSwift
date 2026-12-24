@@ -3065,7 +3065,7 @@ This answers the issue's "not measured": the Boolean operations do not reach `Co
 
 **Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3720/`), worst distance from the corners of given sections to the result: a straight Bezier spine 20 long with five turning rectangles, 0.557 before and 7e-14 after; a closed periodic B-spline through 8 points with 64 rectangles, 0.055 before and 3.4e-5 after.
 
-**Carried, not pinned.** **Retire** once the bundled OCCT includes this fix.
+**Pinned by `kernel-8.0.2-c3`.** **Retire** once the bundled OCCT includes this fix.
 
 ## 0082-BRepSweep_Rotation-meridian-pcurve-from-the-torus-centre-3702.patch
 
@@ -3075,7 +3075,7 @@ This answers the issue's "not measured": the Boolean operations do not reach `Co
 
 **Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3702/`): an eighth of a circle from the axis at bearings 270 and 315 degrees gave area 0 and an invalid face for 90, 180 and -90 degrees, and 4/3 of the expected area for 270; all are right after. A quarter disk whose arc ends 1e-12 to 1e-7 off the axis gave 0.80 to 1.07 of the Pappus volume, 1 after. `BRepFeat_MakeRevol`, which the bridge repair does not cover, is fixed too. Ring, spindle and sphere cases print the same before and after.
 
-**Carried, not pinned.** The bridge repair `occtRepairHornTorusMeridians` stays: it is correct on a kernel with the fix, and the vanilla kernel needs it. **Retire** once the bundled OCCT includes this fix.
+**Pinned by `kernel-8.0.2-c3`.** The bridge repair `occtRepairHornTorusMeridians` stays: it is correct on a kernel with the fix, and the vanilla kernel needs it. **Retire** once the bundled OCCT includes this fix.
 
 ## 0083-Contap_Contour-split-a-restriction-contour-at-multiple-walking-points-3639.patch
 
@@ -3085,11 +3085,11 @@ A seam meridian on the silhouette is a contour over its whole length, which `Con
 
 **Measured** (the patch header; reproducer `Scripts/repro/3639/`): the visible outline of a torus (30, 8) seen along -Y reached y = 30 before and y = 38 after. The same defect and repair were measured on a fat torus (12, 10), a NURBS torus and a revolved ellipse. Cylinder, sphere and cone use the analytic contour and are unaffected.
 
-**Carried, not pinned.** **Retire** once the bundled OCCT includes this fix.
+**Pinned by `kernel-8.0.2-c3`.** **Retire** once the bundled OCCT includes this fix.
 
 ## Backports of upstream fixes (0084 to 0108)
 
-Twenty-five fixes that upstream merged on `master` after `V8_0_2`, one upstream commit each. Each patch file's header names the pull request, the commit, the upstream author and any adaptation. Upstream's test and Draw files are not included. No released OCCT version holds them yet. **Carried, not pinned.** **Retire** each one when the bundled OCCT includes its commit.
+Twenty-five fixes that upstream merged on `master` after `V8_0_2`, one upstream commit each. Each patch file's header names the pull request, the commit, the upstream author and any adaptation. Upstream's test and Draw files are not included. No released OCCT version holds them yet. **Pinned by `kernel-8.0.2-c3`.** **Retire** each one when the bundled OCCT includes its commit.
 
 The bridge mitigations named in the last column stay: the vanilla kernel needs them, and they answer the same on a kernel with the fix.
 
