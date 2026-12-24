@@ -1145,6 +1145,18 @@ Answers `-1` for a contour that does not exist, the value OCCT documents for an 
 table. `0` and the negatives used to answer contour 1's radius, and any index faulted on a builder
 with no contour (#3518).
 
+It also answers `-1` for a contour that has no single radius, which is where `isConstant(contour:)`
+is `false`: an evolving radius, radii that differ along the contour, or a contour emptied by `resetContour(_:)`. OCCT throws "Spine is not constant" there, and
+the answer used to be `0` (#3554).
+
+```swift
+let box = Shape.box(width: 10, height: 10, depth: 10)!
+let builder = FilletBuilder(shape: box)!
+builder.addEdge(box.edges()[0], radius1: 1, radius2: 3)
+print(builder.isConstant(contour: 1))   // false
+print(builder.radius(contour: 1))       // -1.0
+```
+
 - **OCCT:** `BRepFilletAPI_MakeFillet::GetFilletShape` / radius query (via `OCCTFilletBuilderGetRadius`).
 
 ---

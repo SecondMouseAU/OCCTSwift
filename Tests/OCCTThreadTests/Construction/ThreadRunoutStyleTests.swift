@@ -184,13 +184,14 @@ struct ThreadRunoutStyleTests {
         // A groove of depth scale s, cut outward from the bore of radius R, removes
         // pi * mean((R + s * D * c)^2 - R^2) per mm, where c is the groove's depth across the
         // pitch as a fraction of its full depth D. That is proportional to s + q * s^2 with
-        // q = D * mean(c^2) / (2 * R * mean(c)). The buttress groove is at full depth over 0.26 of
-        // the pitch, at none over 0.1936, and straight between (DIN 513, as `ThreadProfile.buttress`
-        // states them), which gives the two means below. The groove is deep against the bore
-        // (q is about 0.22), so a ramp removes less than a linear one would.
-        let flanks = 1 - 0.26 - 0.1936
-        let meanDepth = 0.26 + flanks / 2
-        let meanSquare = 0.26 + flanks / 3
+        // q = D * mean(c^2) / (2 * R * mean(c)). The buttress groove is at full depth over 0.26384
+        // of the pitch, at none over 0.18967, and straight between (DIN 513, as
+        // `ThreadProfile.buttress` states them), which gives the two means below. The groove is
+        // deep against the bore (q is about 0.22), so a ramp removes less than a linear one would.
+        let crest = 0.26384
+        let flanks = 1 - crest - 0.18967
+        let meanDepth = crest + flanks / 2
+        let meanSquare = crest + flanks / 3
         let q = buttress.cutDepth * meanSquare / (buttress.minorDiameter * meanDepth)
         for turns in [2.0, 4.0] {
             let tapered = try #require(tapped(.tapered(turns: turns)), "turns \(turns) nil")

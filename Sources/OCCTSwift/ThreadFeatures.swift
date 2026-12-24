@@ -288,14 +288,25 @@ public struct ThreadProfile: Sendable, Hashable, Codable {
     /// run at all, so they classify as `wall` rather than `flank`. The six vertices are bit-for-bit
     /// the ones this constant used to spell out as a literal list.
     public static let square = trapezoid(crestFlatFraction: 0.5, rootFlatFraction: 0.5)
-    /// Buttress (DIN 513), asymmetric 3° load flank / 30° clearance flank (33° total), `cutDepth = 0.86777·P`.
+    /// Buttress (DIN 513), asymmetric 3° load / 30° clearance flank (33° total), `cutDepth = 0.86777·P`.
     ///
     /// (Bolt core d3 = d − 2·0.86777·P, verified against the DIN 513 table, e.g. S 10×2 → d3 = 6.528.)
     /// The near-radial load flank rises steeply to the crest; the 30° clearance flank falls back to the root.
-    /// The off-centre crest is what makes the two flanks differ: crest 0.1422…0.4022, root flat
-    /// 0…0.0968 and 0.9032…1, bit-for-bit the vertices this constant used to spell out.
-    public static let buttress = trapezoid(
-        crestFlatFraction: 0.26, rootFlatFraction: 0.1936, crestCentreFraction: 0.2722)
+    ///
+    /// The pitch diameter is DIN 513's `d2 = d − 0.75·P`: the tooth is `P/2` wide 0.375·P below the
+    /// crest (#3734). With both flank angles exact that fixes the crest flat at
+    /// `0.5 − 0.375·(tan 3° + tan 30°) = 0.26384·P`, and the root flat takes what the pitch has left,
+    /// 0.18967·P. The off-centre crest is what makes the two flanks differ.
+    public static let buttress: ThreadProfile = {
+        let load = tan(3 * Double.pi / 180)
+        let clearance = tan(30 * Double.pi / 180)
+        let depth = ThreadSpec.buttressDepthPerPitch
+        let crest = 0.5 - 0.375 * (load + clearance)  // P/2 wide at d2, 0.375 P below the crest
+        let root = 1 - crest - depth * (load + clearance)
+        return trapezoid(
+            crestFlatFraction: crest, rootFlatFraction: root,
+            crestCentreFraction: root / 2 + depth * load + crest / 2)
+    }()
     /// Knuckle / round thread (DIN 405): 30°-included (15° per side) flanks with circular-arc rounded
     /// crest and root, at the standard depth `0.55·P` (bolt minor d3 = d − 1.1·P, verified against the
     /// DIN 405 dimension table).
@@ -462,6 +473,10 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
         }
     }
 
+    /// DIN 513's external thread depth `h3` as a fraction of the pitch, shared with
+    /// ``ThreadProfile/buttress``, whose flank runs are measured over it.
+    static let buttressDepthPerPitch = 0.86777
+
     /// Practical radial thread depth (crest → root), form-dependent. `customCutDepth` overrides.
     public var cutDepth: Double {
         if let c = customCutDepth { return c }
@@ -470,7 +485,7 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
         case .whitworth, .bspParallel, .bsptTapered: return 0.640327 * pitch
         case .acme, .trapezoidal, .square: return 0.5 * pitch
         case .knuckle: return 0.55 * pitch  // DIN 405: d3 = d − 1.1·P
-        case .buttress: return 0.86777 * pitch  // DIN 513: d3 = d − 2·0.86777·P
+        case .buttress: return Self.buttressDepthPerPitch * pitch  // DIN 513: d3 = d − 2·h3
         case .custom: return 0.5 * pitch
         }
     }
