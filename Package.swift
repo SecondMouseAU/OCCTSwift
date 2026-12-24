@@ -47,8 +47,9 @@ let useLocalXCFramework: Bool = {
         atPath: occtPackageDir + "/Libraries/OCCT.xcframework/Info.plist")
 }()
 
-// OCCT V8.0.2 plus the fifty-one carried patches are documented in Scripts/patches/README.md
-// (patch list, verification status, and CI coverage gaps for maintainers).
+// OCCT V8.0.2 plus the seventy-nine carried patches (fifty-one of them in the pinned asset) are
+// documented in Scripts/patches/README.md (patch list, verification status, and CI coverage gaps
+// for maintainers).
 let occtTarget: Target =
     isWASI
     // WASI: Use locally built static library from Scripts/build-occt-wasm.sh
@@ -199,6 +200,18 @@ let occtTarget: Target =
         //   0080  IntTools_FaceFace::Perform returns, not done, for a face without a             #3509
         //         surface. Pinned by v4.0.0-kernel.9
         //
+        // Carried for kernel-8.0.2-c3 and NOT in the asset pinned below. They are deliberately
+        // outside the list above, which the gates read as the pinned set:
+        //
+        //   0081  BRepFill_PipeShell places a section at the parameter the sweep gives it        #3720
+        //   0082  BRepSweep_Rotation: a horn torus meridian from the centre gets its own u       #3702
+        //   0083  Contap_Contour splits a seam contour where two walking lines meet on it        #3639
+        //   0084 to 0108: backports of fixes upstream merged on master after V8_0_2, one commit
+        //         each (OCCT#1514, #1528, #1605, #1705, #1713, #1760, #1778, #1551, #1753,
+        //         #1714, #1732, #1562, #1814, #1899, #1893, #1891, #1890, #1860, #1850, #1836,
+        //         #1674, #1844, #1901, #1813, #1920, in patch order). The table is in
+        //         Scripts/patches/README.md.
+        //
         // This list said "fifteen" above a list of eleven until the release check ran, which is the
         // #585 failure shape in miniature: `ls Scripts/patches/*.patch | wc -l` agreed with the count
         // while the enumeration next to it did not.
@@ -298,8 +311,9 @@ let occtTarget: Target =
         // which is what they were built to do; if a later asset repeats either stray the finding comes
         // back rather than staying suppressed.
         //
-        // The pinned asset lacks none of them: it holds fifty-one and Scripts/patches/ holds
-        // fifty-one, so there is no untested patch. 0079 (#3506) and 0080 (#3509) were carried
+        // The pinned asset lacks twenty-eight of them, 0081 to 0108: it holds fifty-one and
+        // Scripts/patches/ holds seventy-nine patches, so those twenty-eight are in no built asset
+        // until kernel-8.0.2-c3 is pinned. 0079 (#3506) and 0080 (#3509) were carried
         // after v4.0.0-kernel.8 and were pinned by v4.0.0-kernel.9; the rows for 0053 through
         // 0080 below are history in the way the rows for 0044 through 0052 became at
         // v4.0.0-kernel.4. kernel-8.0.2-c1 retired ten (0019, 0029, 0034, 0043, 0044, 0045, 0048,
@@ -348,9 +362,10 @@ let occtTarget: Target =
         // wrong: InitializeMissingParameters is also the REPAIR that re-sets DirectFaces on an actor a
         // STEPCAFControl_Reader has left with empty OperationsFlags, which is #280's exact mechanism.
         // kernel-integration.yml caught it on main. See Scripts/patches/README.md's retired 0035 entry.
-        // Scripts/patches/ holds fifty-one patches and the pinned asset holds the same fifty-one,
-        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 51 against a list of 51,
-        // and there is no divergence. The v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
+        // Scripts/patches/ holds seventy-nine patches and the pinned asset holds fifty-one of them,
+        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 79 against a list of 51,
+        // and the twenty-eight that the list lacks are 0081 to 0108. The
+        // v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
         // opened and that 0045 through 0052 widened, the v4.0.0-kernel.5 rebuild closed the one that
         // 0053 through 0057 opened, the v4.0.0-kernel.6 rebuild closed the one that 0058 and 0059
         // opened, the v4.0.0-kernel.7 rebuild closed the one that 0064 through 0069 opened, and the

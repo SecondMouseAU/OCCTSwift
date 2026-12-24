@@ -523,6 +523,7 @@ public final class Shape: @unchecked Sendable {
     /// An arc that starts on the axis and whose circle touches it sweeps a horn torus. OCCT writes
     /// both meridians of that face at the same parameter, which left it with no area, or the area of
     /// a whole turn; the face is repaired before it is returned, here and in `revolved` (#3702).
+    /// The `BRepFeat` revolved features rely on the kernel fix for ledger row `F0082`.
     ///
     /// ```swift
     /// let profile = Wire.polygon3D([

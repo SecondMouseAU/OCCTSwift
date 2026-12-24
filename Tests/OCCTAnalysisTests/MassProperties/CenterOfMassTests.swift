@@ -150,7 +150,7 @@ struct CenterOfMassTests {
     }
 
     /// A closed shell that was never wrapped in a solid still has a volume: the dispatch key is
-    /// `BRep_Tool::IsClosed`, not `ShapeType() == SOLID`.
+    /// `IsClosed` of `BRep_Tool`, not `ShapeType() == SOLID`.
     @Test("a closed shell outside a solid still has a centre of mass")
     func closedShellNotInASolid() throws {
         let box = try #require(

@@ -24,7 +24,7 @@ adaptor per worker, so the lock it added is not needed).
 Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 0043, 0044, 0045, 0048, 0052,
 0054, 0064; seven absorbed unchanged, two replaced by upstream's own form, one doc-only), and rebased three
 (0053, 0073, 0074).
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0080.
+The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0108.
 The gaps are the retirements, not missing files:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
@@ -3056,6 +3056,70 @@ This answers the issue's "not measured": the Boolean operations do not reach `Co
 **Upstream checked 2026-11-23:** `IntTools_FaceFace.cxx` and `BOPAlgo_CheckerSI.cxx` are byte-identical in `V8_0_1` and `V8_0_2`. `IR` replaced the route this fault takes: #1640 (`8f817f5da5`, 2026-10-19) rewrote `BOPAlgo_FaceSelfIntersect` to check the face's surface preimages itself, and it opens with `if (aGeometry.IsNull()) return;`. That is a null test at the same point, so on `IR` `BRepAlgoAPI_Check` no longer reaches this site; the backport of #1640 to `OCCT-802` (`3685e958f9`) did not include `BOPAlgo_CheckerSI.cxx`. `IntTools_FaceFace::CorrectSurfaceBoundaries` still dereferences the handle on `IR`, so a test against `IR` would need another caller of `IntTools_FaceFace::Perform`; none was found that reaches it with a surface-less face (the four Boolean operations do not). A search of `Open-Cascade-SAS/OCCT` for `IntTools_FaceFace` finds helical-section and tangent-face issues and nothing about a null surface. **Not filed upstream.**
 
 **Retire** once the bundled OCCT includes this fix, or, if the pinned base becomes a tag that has taken `IR`'s #1640, once `BOPAlgo_CheckerSI.cxx` is shown to be the only caller that reached it.
+
+## 0081-BRepFill_PipeShell-places-a-section-at-the-parameter-the-sweep-gives-it-3720.patch
+
+**A pipe shell with several sections passes through them on a spine whose parameter is not its arc length** ([#3720](https://github.com/SecondMouseAU/OCCTSwift/issues/3720); not reported upstream).
+
+`BRepFill_PipeShell::Place` gave each section its curvilinear abscissa on the path, and `BRepFill_NSections` interpolates the sections at those values, while `BRepFill_Sweep` maps the domain of each location law linearly onto its interval of abscissa. The two agree on a line, a circle or a helix and not on most B-spline and Bezier edges. `BRepFill_SectionPlacement::ParameterOnSweep` returns the value the sweep's own map takes at the parameter of the section on its edge, and `Place` uses it.
+
+**Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3720/`), worst distance from the corners of given sections to the result: a straight Bezier spine 20 long with five turning rectangles, 0.557 before and 7e-14 after; a closed periodic B-spline through 8 points with 64 rectangles, 0.055 before and 3.4e-5 after.
+
+**Carried, not pinned.** **Retire** once the bundled OCCT includes this fix.
+
+## 0082-BRepSweep_Rotation-meridian-pcurve-from-the-torus-centre-3702.patch
+
+**A revolved horn torus gives each meridian its own u** ([#3702](https://github.com/SecondMouseAU/OCCTSwift/issues/3702); reported upstream as [OCCT#1566](https://github.com/Open-Cascade-SAS/OCCT/issues/1566), open with no fix).
+
+`BRepSweep_Rotation::SetGeneratingPCurve`, `GeomAbs_Torus`, takes u of a meridian from its first point. Within `Precision::Confusion()` of the torus centre u is not defined there and was set to 0 for both meridians, so `BRepPrimAPI_MakeRevol` of an arc starting on the axis gave a face of zero area below a half turn and the area of a whole turn above it. It is now `myAng` for the rotated meridian, as the Sphere branch does.
+
+**Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3702/`): an eighth of a circle from the axis at bearings 270 and 315 degrees gave area 0 and an invalid face for 90, 180 and -90 degrees, and 4/3 of the expected area for 270; all are right after. A quarter disk whose arc ends 1e-12 to 1e-7 off the axis gave 0.80 to 1.07 of the Pappus volume, 1 after. `BRepFeat_MakeRevol`, which the bridge repair does not cover, is fixed too. Ring, spindle and sphere cases print the same before and after.
+
+**Carried, not pinned.** The bridge repair `occtRepairHornTorusMeridians` stays: it is correct on a kernel with the fix, and the vanilla kernel needs it. **Retire** once the bundled OCCT includes this fix.
+
+## 0083-Contap_Contour-split-a-restriction-contour-at-multiple-walking-points-3639.patch
+
+**Exact hidden-line removal splits a seam contour where two walking lines meet on it** ([#3639](https://github.com/SecondMouseAU/OCCTSwift/issues/3639); not reported upstream).
+
+A seam meridian on the silhouette is a contour over its whole length, which `Contap_Contour` reports as a restriction line. The walking contour lines end on it, and HLR splits the seam edge there only if the walking point carries the arc. The last block of `Contap_Contour::Perform` skipped points already flagged multiple, and two walking lines reaching one seam point from its two sides make each other multiple, so the seam edge stayed whole and was reported hidden. Such a point is now processed when its projection lies inside the arc.
+
+**Measured** (the patch header; reproducer `Scripts/repro/3639/`): the visible outline of a torus (30, 8) seen along -Y reached y = 30 before and y = 38 after. The same defect and repair were measured on a fat torus (12, 10), a NURBS torus and a revolved ellipse. Cylinder, sphere and cone use the analytic contour and are unaffected.
+
+**Carried, not pinned.** **Retire** once the bundled OCCT includes this fix.
+
+## Backports of upstream fixes (0084 to 0108)
+
+Twenty-five fixes that upstream merged on `master` after `V8_0_2`, one upstream commit each. Each patch file's header names the pull request, the commit, the upstream author and any adaptation. Upstream's test and Draw files are not included. No released OCCT version holds them yet. **Carried, not pinned.** **Retire** each one when the bundled OCCT includes its commit.
+
+The bridge mitigations named in the last column stay: the vanilla kernel needs them, and they answer the same on a kernel with the fix.
+
+| Patch | Upstream PR and commit | What it fixes | Adaptation | OCCTSwift area |
+|---|---|---|---|---|
+| `0084` | [OCCT#1514](https://github.com/Open-Cascade-SAS/OCCT/pull/1514), `573b4be651` | OBJ, STL and VRML readers read past their data or accept inconsistent records from a malformed file, and a STEP oriented edge can redefine or cycle its ends | Applied whole relative to `V8_0_2`, which already holds part of the commit (its `6af2ae8505`); the two `SetEdgeStart`/`SetEdgeEnd` hunks are written against `V8_0_2`'s text | OBJ, STL, VRML and STEP import |
+| `0085` | [OCCT#1528](https://github.com/Open-Cascade-SAS/OCCT/pull/1528), `36b368da97` | A partial or append read of an XBF document leaves deep backward chains of TreeNode references unresolved | Three-way merged over `0069`, `0071`, `0072` and `0078`; `NCollection_FlatMap<int>::Iterator` replaces a range-for | OCAF binary document loading |
+| `0086` | [OCCT#1605](https://github.com/Open-Cascade-SAS/OCCT/pull/1605), `b98a5bf471` | The mesher builds a self-intersecting boundary on a conical face whose seam pcurve is tilted | none, applied whole | meshing |
+| `0087` | [OCCT#1705](https://github.com/Open-Cascade-SAS/OCCT/pull/1705), `3242a37fda` | Unifying mirrored conical faces transfers pcurves with the wrong U offset and direction | none, applied whole | same-domain unification (healing and Boolean clean-up) |
+| `0088` | [OCCT#1713](https://github.com/Open-Cascade-SAS/OCCT/pull/1713), `4a618f73fd` | Classifying a point at an end of a circular pcurve can give the wrong state, and a retry stays on the same segment | `V8_0_2` wrote `D0` and `myCurEdgeInd++` around the replaced block; the block is upstream's unchanged | point-in-face classification |
+| `0089` | [OCCT#1760](https://github.com/Open-Cascade-SAS/OCCT/pull/1760), `da3425a05d` | The offset of a circle or arc wire can go inward where outward was asked, or the reverse | none, applied whole | wire offsets |
+| `0090` | [OCCT#1778](https://github.com/Open-Cascade-SAS/OCCT/pull/1778), `89ed87794f` | Wire reconstruction across the periodic boundary of a mirrored face picks the wrong pcurve of a removed seam edge | none, applied whole | same-domain unification |
+| `0091` | [OCCT#1551](https://github.com/Open-Cascade-SAS/OCCT/pull/1551), `43b9c3cfc3` | `BRepLib_PointCloudShape` divides by the requested density, which is zero for the automatic one | none, applied whole | point clouds from a shape |
+| `0092` | [OCCT#1753](https://github.com/Open-Cascade-SAS/OCCT/pull/1753), `3964181a53` | A fillet ending on the tangent line of an existing fillet is built on the long arc, with a large vertex tolerance | none, applied whole | fillets and chamfers |
+| `0093` | [OCCT#1714](https://github.com/Open-Cascade-SAS/OCCT/pull/1714), `09a48eaf24` | `PerformMoreSurfdata` reads the neighbour surface index from the first stripe instead of the vertex stripe | none, applied whole | fillets and chamfers |
+| `0094` | [OCCT#1732](https://github.com/Open-Cascade-SAS/OCCT/pull/1732), `45fe2f5d85` | `NbSurf`, `Sect` and `ComputedSurface` dereference null on a contour with no surface data (before `Build`, after `Reset`) | none, applied whole | `FilletBuilder` and `ChamferBuilder`; the bridge guards of #3519 stay |
+| `0095` | [OCCT#1562](https://github.com/Open-Cascade-SAS/OCCT/pull/1562), `5c3a725adf` | `Contap_HContTool::SamplePoint` leaves the upper V band of a surface unsampled | `V8_0_2` names the bounds `vinf` and `vsup`; the one change is the same | contour and hidden-line computation |
+| `0096` | [OCCT#1814](https://github.com/Open-Cascade-SAS/OCCT/pull/1814), `dec1ff17cc` | A STEP line whose vector has a small nonzero magnitude is refused | none, applied whole | STEP import |
+| `0097` | [OCCT#1899](https://github.com/Open-Cascade-SAS/OCCT/pull/1899), `04098b044b` | `STEPCAFControl_Reader` dereferences null on a representation that has no items | none, applied whole | STEP document import |
+| `0098` | [OCCT#1893](https://github.com/Open-Cascade-SAS/OCCT/pull/1893), `6fa1f9fd12` | `SetRadius` at a vertex after `Build()` crashes on an empty list of elementary spines | none, applied whole | `FilletBuilder`; the bridge refusal of #3524 stays |
+| `0099` | [OCCT#1891](https://github.com/Open-Cascade-SAS/OCCT/pull/1891), `1178703dfd` | Building a fillet or chamfer again after `Reset()` returns the input shape | none, applied whole | `FilletBuilder`/`ChamferBuilder`; the bridge of #3588 stays |
+| `0100` | [OCCT#1890](https://github.com/Open-Cascade-SAS/OCCT/pull/1890), `2ae0d3653c` | A second `Build()` of a fillet or chamfer crashes on a stripe without a spine | `V8_0_2` has `#ifdef OCCT_DEBUG` code around the start of `Compute()`; the change is the same | `FilletBuilder`/`ChamferBuilder`; the bridge of #3588 stays |
+| `0101` | [OCCT#1860](https://github.com/Open-Cascade-SAS/OCCT/pull/1860), `cae7b00f37` | Extrema between coaxial circles in different planes miss the parallel solution | none, applied whole | curve to curve distance |
+| `0102` | [OCCT#1850](https://github.com/Open-Cascade-SAS/OCCT/pull/1850), `a86375f3a6` | A fillet ending at a corner with a missing face dereferences null in `ChFi3d::IsTangentFaces` | none, applied whole | fillets |
+| `0103` | [OCCT#1836](https://github.com/Open-Cascade-SAS/OCCT/pull/1836), `f65b5a013c` | `IsDeleted` of a fillet or chamfer reports edges and vertices that are in the result as deleted | Three-way merged over `0065` with no conflict | fillet and chamfer history; the bridge of #3575 stays |
+| `0104` | [OCCT#1674](https://github.com/Open-Cascade-SAS/OCCT/pull/1674), `d2bc41b7b2` | Shelling with removed faces that leave the rest in several pieces gives an invalid solid | none, applied whole | thick solids and shells |
+| `0105` | [OCCT#1844](https://github.com/Open-Cascade-SAS/OCCT/pull/1844), `5a9673184e` | `Approx_SameParameter` reports a small reached tolerance when a sample is not a number | none, applied whole | same-parameter computation on edges |
+| `0106` | [OCCT#1901](https://github.com/Open-Cascade-SAS/OCCT/pull/1901), `0e3c7906ac` | `BRepFeat_RibSlot` and the LocOpe edge finders dereference the missing 3D curve of a degenerated edge | none, applied whole | ribs, slots and edge finders; the bridge filter of #3594 stays |
+| `0107` | [OCCT#1813](https://github.com/Open-Cascade-SAS/OCCT/pull/1813), `599ff90aa7` | `BRepCheck_Solid` crashes on a solid with more than two outer shells | none, applied whole | validity checking |
+| `0108` | [OCCT#1920](https://github.com/Open-Cascade-SAS/OCCT/pull/1920), `d4f380d1c6` | The solid is lost when fillets consume every original face | `V8_0_2` has debug-trace code around the changed lines; both hunks are the same | fillets |
 
 # Retired patches
 
