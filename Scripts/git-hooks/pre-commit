@@ -16,7 +16,7 @@
 #   FAILS with "Not a directory": a worktree's `.git` is a file pointing at the main checkout, not
 #   a directory, so there is no `.git/hooks` to link into. Use either:
 #
-#       git config core.hooksPath Scripts/git-hooks                    # per-worktree, no symlink
+#       git config core.hooksPath Scripts/git-hooks                    # no symlink; applies to EVERY checkout
 #       ln -s <main-checkout>/Scripts/git-hooks/pre-commit \
 #             <main-checkout>/.git/hooks/pre-commit                    # once, covers every worktree
 #
@@ -59,11 +59,24 @@ fi
 
 failed=()
 
+# Drops every variable that ties git to a repository or an identity. Call it in a subshell.
+isolate_git_env() {
+    unset $(git rev-parse --local-env-vars) ${!GIT_AUTHOR_@} ${!GIT_COMMITTER_@}
+}
+
 # Run every gate even after one fails, so a commit reports all its problems at once rather than one
 # per attempt, same reason CI's steps carry `if: !cancelled()`.
 run() {
     local label="$1"; shift
-    if ! "$PY" "$@" >/tmp/occtswift-gate-$$.log 2>&1; then
+    if ! (
+        # Git exports GIT_DIR and GIT_INDEX_FILE to a hook, absolute in a linked worktree, and a
+        # self-test's fixture would then write into the real repository. #3571. The real gate runs
+        # keep them, so they read the repository and index being committed.
+        case " $* " in
+            *" --self-test "*) isolate_git_env ;;
+        esac
+        exec "$PY" "$@"
+    ) >/tmp/occtswift-gate-$$.log 2>&1; then
         echo ""
         echo "--- FAIL: $label"
         cat /tmp/occtswift-gate-$$.log
@@ -226,7 +239,7 @@ run "check-pinned-asset-patches.py --self-test" Scripts/check-pinned-asset-patch
 # handled above: CI pins the version exactly and is the authority, so local drift should not stand
 # between you and a commit that touches no bridge file at all.
 if command -v "${CLANG_FORMAT:-clang-format}" >/dev/null 2>&1; then
-    Scripts/format-bridge.sh --self-test >/tmp/occtswift-cf-$$.log 2>&1
+    (isolate_git_env; Scripts/format-bridge.sh --self-test) >/tmp/occtswift-cf-$$.log 2>&1
     if [ $? -ne 0 ]; then
         echo ""
         echo "--- FAIL: format-bridge.sh --self-test"

@@ -116,6 +116,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import git_fixture_env  # noqa: E402
+
 CARRIED_GLOB = 'Scripts/patches/*.patch'
 WASI_GLOB = 'Scripts/patches-wasi/*.patch'
 DEFAULT_TREE = 'Libraries/occt-src'
@@ -799,6 +802,16 @@ def as_wasi(*texts):
             for index, text in enumerate(texts)}
 
 
+def _init_applied_repo(repo, content):
+    """A one-commit repository holding `f.cxx`, for the applied-tree self-test cases."""
+    git_fixture_env.isolate()
+    git(repo, 'init', '-q')
+    with open(os.path.join(repo, 'f.cxx'), 'w', encoding='utf-8') as handle:
+        handle.write(content)
+    git(repo, 'add', 'f.cxx')
+    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+
+
 def self_test():
     carried_static = as_carried_named(
         '0033-Interface_Static-thread-safety-mutex-1157.patch', CARRIED_MUTEX)
@@ -972,10 +985,7 @@ def self_test():
             with open(target, 'w', encoding='utf-8') as handle:
                 handle.write(content)
 
-        git(repo, 'init', '-q')
-        write('int a;\nint b;\nint c;\n')
-        git(repo, 'add', 'f.cxx')
-        git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+        _init_applied_repo(repo, 'int a;\nint b;\nint c;\n')
         write('int a;\nint b2;\nint c;\n')
         _code, stamped_text = git(repo, 'diff', '--', 'f.cxx')
         stamped_text += '\n'
@@ -1022,7 +1032,14 @@ def self_test():
         if not ok:
             print('       expected %s, got %s' % (want, got))
 
-    total = len(cases) + len(parser_cases) + len(tree_cases) + len(applied_cases)
+    with tempfile.TemporaryDirectory() as decoy_tmp:
+        leak = git_fixture_env.decoy_failure(lambda: _init_applied_repo(decoy_tmp, 'int a;\n'))
+    failed += leak is not None
+    print('  %s a hook\'s GIT_DIR does not reach the fixture' % ('MISS' if leak else 'ok  '))
+    if leak:
+        print('       %s' % leak)
+
+    total = len(cases) + len(parser_cases) + len(tree_cases) + len(applied_cases) + 1
     print('%d/%d cases correct' % (total - failed, total))
     return 1 if failed else 0
 
