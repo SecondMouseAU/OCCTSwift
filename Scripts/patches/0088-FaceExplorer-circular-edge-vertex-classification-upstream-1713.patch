@@ -1,0 +1,139 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix classification of circular edge vertices
+
+Backport of Open-Cascade-SAS/OCCT#1713 (4a618f73fdffd59e030a40d120fb1ef92a4004d5), merged
+upstream 2026-11-23.
+
+Upstream author: julia-dorovskikh, co-authored by dpasukhi.
+
+Classifying a point at an end of a circular pcurve can give the wrong state, and a retry stays
+on the same segment.
+
+Context adapted: V8_0_2 writes aC2d->D0 and myCurEdgeInd++ where master had EvalD0 and
+++myCurEdgeInd around the replaced block; the block that replaces it is upstream's text
+unchanged.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepClass/BRepClass_FaceExplorer.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepClass/BRepClass_FaceExplorer.cxx
+index 5d4a4201dd..b136d7b197 100644
+--- a/src/ModelingAlgorithms/TKTopAlgo/BRepClass/BRepClass_FaceExplorer.cxx
++++ b/src/ModelingAlgorithms/TKTopAlgo/BRepClass/BRepClass_FaceExplorer.cxx
+@@ -203,65 +203,66 @@ bool BRepClass_FaceExplorer::OtherSegment(const gp_Pnt2d& P, gp_Lin2d& L, double
+ 
+             L = gp_Lin2d(P, aLinDir);
+ 
+-            // Check if ends of a curve lie on a line.
+-            aC2d->D0(aFPar, aPOnC);
+-            gp_Pnt2d aFPOnC = aPOnC;
+-            if (L.SquareDistance(aPOnC) > aTolParConf2)
++            const gp_Pnt2d aFirstPoint = aC2d->EvalD0(aFPar);
++            const gp_Pnt2d aLastPoint  = aC2d->EvalD0(aLPar);
++            if (L.SquareDistance(aFirstPoint) <= aTolParConf2
++                || L.SquareDistance(aLastPoint) <= aTolParConf2)
+             {
+-              aC2d->D0(aLPar, aPOnC);
+-              if (L.SquareDistance(aPOnC) > aTolParConf2)
++              // A ray through an endpoint is ambiguous. If the query is at the endpoint,
++              // use a zero-length segment so the intersector can check it directly.
++              if (P.SquareDistance(aFirstPoint) >= aTolParConf2
++                  && P.SquareDistance(aLastPoint) >= aTolParConf2)
+               {
++                continue;
++              }
++              Par = 0.0;
++            }
++            else if (isSmallAngle)
++            {
++              // Try a shorter segment to the nearest point on the edge.
+ 
+-                if (isSmallAngle)
++              Geom2dAPI_ProjectPointOnCurve aProj;
++              aProj.Init(P, aC2d, aFPar, aLPar);
++              if (aProj.NbPoints() > 0)
++              {
++                const double aFirstDist2 = P.SquareDistance(aFirstPoint);
++                const double aLastDist2  = P.SquareDistance(aLastPoint);
++                double       aMinDist    = aProj.LowerDistance();
++                aMinDist *= aMinDist;
++                aPOnC = aProj.NearestPoint();
++                if (aMinDist > aFirstDist2)
+                 {
+-                  // Try to find minimal distance between curve and line
+-
+-                  Geom2dAPI_ProjectPointOnCurve aProj;
+-                  aProj.Init(P, aC2d, aFPar, aLPar);
+-                  if (aProj.NbPoints() > 0)
+-                  {
+-                    gp_Pnt2d aLPOnC   = aPOnC;
+-                    double   aFDist   = P.SquareDistance(aFPOnC);
+-                    double   aLDist   = P.SquareDistance(aLPOnC);
+-                    double   aMinDist = aProj.LowerDistance();
+-                    aMinDist *= aMinDist;
+-                    aPOnC = aProj.NearestPoint();
+-                    if (aMinDist > aFDist)
+-                    {
+-                      aMinDist = aFDist;
+-                      aPOnC    = aFPOnC;
+-                    }
+-                    //
+-                    if (aMinDist > aLDist)
+-                    {
+-                      aMinDist = aLDist;
+-                      aPOnC    = aLPOnC;
+-                    }
+-                    //
+-                    if (aMinDist < Par)
+-                    {
+-                      Par = aMinDist;
+-                      if (Par < aTolParConf2)
+-                      {
+-                        continue;
+-                      }
+-                      aLinVec.SetXY((aPOnC.XY() - P.XY()));
+-                      aLinDir.SetXY(aLinVec.XY());
+-                      L = gp_Lin2d(P, aLinDir);
+-                    }
+-                  }
++                  aMinDist = aFirstDist2;
++                  aPOnC    = aFirstPoint;
+                 }
+-                myCurEdgePar += Probing_Step;
+-                if (myCurEdgePar >= Probing_End)
++                if (aMinDist > aLastDist2)
+                 {
+-                  myCurEdgeInd++;
+-                  myCurEdgePar = Probing_Start;
++                  aMinDist = aLastDist2;
++                  aPOnC    = aLastPoint;
++                }
++                if (aMinDist < Par)
++                {
++                  Par = aMinDist;
++                  if (Par < aTolParConf2)
++                  {
++                    continue;
++                  }
++                  aLinVec.SetXY((aPOnC.XY() - P.XY()));
++                  aLinDir.SetXY(aLinVec.XY());
++                  L = gp_Lin2d(P, aLinDir);
+                 }
+-
+-                Par = std::sqrt(Par);
+-                return true;
+               }
+             }
++
++            myCurEdgePar += Probing_Step;
++            if (myCurEdgePar >= Probing_End)
++            {
++              ++myCurEdgeInd;
++              myCurEdgePar = Probing_Start;
++            }
++
++            Par = std::sqrt(Par);
++            return true;
+           }
+         }
+       } // if (!aC2d.IsNull()) {

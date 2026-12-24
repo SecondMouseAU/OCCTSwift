@@ -1,0 +1,45 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix solid reconstruction when fillets consume all original faces
+
+Backport of Open-Cascade-SAS/OCCT#1920 (d4f380d1c61c299fa916d4db01741e8bd3183a85), merged
+upstream 2026-12-20.
+
+Upstream author: GeeBee2.
+
+The solid is lost when fillets consume every original face.
+
+Context adapted: V8_0_2 has debug-trace code around the changed lines in SplitSolid; both hunks
+are the same.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKBool/TopOpeBRepBuild/TopOpeBRepBuild_Builder.cxx b/src/ModelingAlgorithms/TKBool/TopOpeBRepBuild/TopOpeBRepBuild_Builder.cxx
+index a8c5c95b2b..fc3e620c17 100644
+--- a/src/ModelingAlgorithms/TKBool/TopOpeBRepBuild/TopOpeBRepBuild_Builder.cxx
++++ b/src/ModelingAlgorithms/TKBool/TopOpeBRepBuild/TopOpeBRepBuild_Builder.cxx
+@@ -1623,6 +1623,8 @@ void TopOpeBRepBuild_Builder::SplitSolid(const TopoDS_Shape& S1oriented,
+     FillSolid(Scur, ToBuild2, LS1, ToBuild1, SFS, RevOri2);
+   }
+ 
++  // Fillets can consume every original face, leaving no seed for a new shell.
++  const bool hasNoStartFaces = SFS.StartElements().IsEmpty();
+   // Add the intersection surfaces
+   // -----------------------------
+   if (myDataStructure->NbSurfaces() > 0)
+@@ -1650,7 +1652,14 @@ void TopOpeBRepBuild_Builder::SplitSolid(const TopoDS_Shape& S1oriented,
+           std::cout << std::endl;
+         }
+ #endif
+-        SFS.AddElement(aFace);
++        if (hasNoStartFaces)
++        {
++          SFS.AddStartElement(aFace);
++        }
++        else
++        {
++          SFS.AddElement(aFace);
++        }
+       }
+     }
+   }
