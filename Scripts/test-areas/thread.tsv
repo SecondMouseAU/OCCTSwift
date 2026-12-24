@@ -39,3 +39,4 @@ Tests/OCCTThreadTests/Construction/AsymmetricThreadGrooveTests.swift	Tests/OCCTT
 Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Construction	-	faceted thread cutter chord sag and the groove-mouth gate
 Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Construction	-	the faceted thread cut is not time bounded
 Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Construction	-	threadedShaft ignores a triangulation on the blank
+Tests/OCCTThreadTests/Construction/TrapezoidalCrestClearanceTests.swift	Tests/OCCTThreadTests/Construction/TrapezoidalCrestClearanceTests.swift	Construction	-	trapezoidal crest clearance ac to the ISO 2901 design profile

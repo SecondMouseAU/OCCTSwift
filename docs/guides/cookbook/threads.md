@@ -112,6 +112,21 @@ External threads on a cylinder use the smooth, valid direct build for every form
 (`threadedHole`) cut a smooth helical cutter into the wall (also valid). Non-cylinder external targets
 and the tapered pipe forms use a robust faceted cut.
 
+### Trapezoidal crest clearance (ISO 2901)
+
+A `.trapezoidal` spec is the basic profile: the nut's major diameter equals the screw's. For parts
+that must run on each other, give the spec ISO 2901's crest clearance `ac`. The nut is then cut out
+to `d + 2 ac` and the screw's core down to `d - P - 2 ac`, on the same flanks.
+
+```swift
+let tr = ThreadSpec(
+    form: .trapezoidal, nominalDiameter: 16, pitch: 4,
+    crestClearance: ThreadSpec.isoTrapezoidalCrestClearance(pitch: 4))
+let screwBlank = Shape.cylinder(radius: 8, height: 20)!
+let screw = screwBlank.threadedShaft(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1),
+                                     spec: tr, length: 20)
+```
+
 ### Specs from a designation
 
 `ThreadSpec.parse` reads the standard designations across forms:
