@@ -12,18 +12,14 @@ import Testing
 // bit-for-bit the ones the literal lists held. The expected values below are those literals,
 // copied from the pre-#988 source, and compared with `==` on `Double` rather than a tolerance,
 // which is the whole point. A tolerance would pass for an arithmetic rearrangement that quietly
-// moved a flank by a micron.
-@Suite("Issue #988: square and buttress come from the trapezoid factory unchanged")
+// moved a flank by a micron. Buttress has since moved to DIN 513's pitch diameter (#3734), so it
+// is checked against the standard's figures instead of the old literals.
+@Suite("Square and buttress come from the trapezoid factory")
 struct Issue988ThreadProfileFactoryTests {
 
     /// ThreadProfile.square's literal vertex list as it stood before #988.
     static let squareVertices: [(Double, Double)] = [
         (0, 1), (0.25, 1), (0.25, 0), (0.75, 0), (0.75, 1), (1, 1),
-    ]
-
-    /// ThreadProfile.buttress's literal vertex list as it stood before #988 (DIN 513).
-    static let buttressVertices: [(Double, Double)] = [
-        (0, 1), (0.0968, 1), (0.1422, 0), (0.4022, 0), (0.9032, 1), (1, 1),
     ]
 
     static func check(
@@ -47,17 +43,26 @@ struct Issue988ThreadProfileFactoryTests {
         #expect(ThreadProfile.square.segments.filter { $0.kind == .flank }.isEmpty)
     }
 
-    @Test("buttress keeps its asymmetric DIN 513 vertices, to the last bit")
-    func buttressIsUnchanged() {
-        Self.check(ThreadProfile.buttress, against: Self.buttressVertices, "buttress")
-        // Asymmetry is the property the crest-centre argument exists for: the load flank's axial
-        // run is a fraction of the clearance flank's.
-        let flanks = ThreadProfile.buttress.segments.filter { $0.kind == .flank }
+    /// The buttress vertices are derived, so they are checked against DIN 513's figures: flanks of
+    /// 3 and 30 degrees over `h3 = 0.86777 P`, and `P/2` of tooth at the pitch line, 0.375 P down.
+    @Test("buttress has DIN 513's flank angles, depth and pitch diameter")
+    func buttressFollowsDIN513() {
+        let profile = ThreadProfile.buttress
+        #expect(profile.vertices.map(\.depth) == [1, 1, 0, 0, 1, 1])
+        let flanks = profile.segments.filter { $0.kind == .flank }
         #expect(flanks.count == 2)
         guard flanks.count == 2 else { return }
         let load = flanks[0].b.axial - flanks[0].a.axial
         let clearance = flanks[1].b.axial - flanks[1].a.axial
-        #expect(clearance > 5 * load, "load \(load), clearance \(clearance)")
+        #expect(abs(load - 0.86777 * tan(3 * Double.pi / 180)) < 1e-12, "load run \(load)")
+        #expect(
+            abs(clearance - 0.86777 * tan(30 * Double.pi / 180)) < 1e-12,
+            "clearance run \(clearance)")
+
+        let crest = profile.vertices[3].axial - profile.vertices[2].axial
+        let atPitchLine = crest + (load + clearance) * 0.375 / 0.86777
+        #expect(abs(atPitchLine - 0.5) < 1e-12, "\(atPitchLine) P of tooth at d - 0.75 P")
+        #expect(abs(crest - 0.26384) < 5e-6, "crest flat \(crest) P")
     }
 
     /// The symmetric forms go through the same factory and must not have moved either, since the
