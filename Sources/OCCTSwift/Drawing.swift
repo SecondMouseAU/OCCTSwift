@@ -388,6 +388,22 @@ public final class Drawing: @unchecked Sendable {
     ///                            type: .perspective(focus: 50))
     /// ```
     ///
+    /// **A torus's outline can come out hidden** (#3639). When the torus's seam meridian lies on
+    /// the silhouette, OCCT's exact HLR puts the outer half of the outline on that side in the
+    /// hidden edges, not the visible ones. Turn the solid so its seam leaves the silhouette, or
+    /// use ``projectFast(_:direction:deflection:)``:
+    ///
+    /// ```swift
+    /// let torus = Shape.torus(majorRadius: 30, minorRadius: 8)!  // seam at +X
+    /// let along = SIMD3<Double>(0, -1, 0)
+    /// let turned = torus.rotated(axis: SIMD3(0, 0, 1), angle: .pi / 6)!
+    /// // The view's y axis is model X here.
+    /// let exact = Drawing.project(torus, direction: along)!
+    /// let clear = Drawing.project(turned, direction: along)!
+    /// print(exact.visibleEdges!.bounds!.max.y)  // 30.0..., the outline to 38 is hidden
+    /// print(clear.visibleEdges!.bounds!.max.y)  // 38.0...
+    /// ```
+    ///
     /// - Parameters:
     ///   - shape: The 3D shape to project
     ///   - direction: View direction (the direction you're looking from). The view's axes are the
