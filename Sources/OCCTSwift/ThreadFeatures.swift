@@ -436,10 +436,35 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
     ///
     /// Required for `.custom`; optional elsewhere.
     public let customCutDepth: Double?
+    /// The crest clearance `ac` (mm) of a trapezoidal thread built to the ISO 2901 design profile,
+    /// or nil (the default) for the basic profile, which has none.
+    ///
+    /// Only `.trapezoidal` takes it. ``Shape/threadedHole(axisOrigin:axisDirection:spec:depth:starts:runout:)``
+    /// then cuts the nut out to `D4 = d + 2 ac`, and
+    /// ``Shape/threadedShaft(axisOrigin:axisDirection:spec:length:starts:runout:build:)`` cuts the
+    /// screw down to `d3 = d - P - 2 ac`, both by carrying the 15 degree flanks on past the basic
+    /// profile, so the pitch diameter does not move. The screw's outer diameter stays `d` and the
+    /// nut's bore stays `D1 = d - P`, which is ``minorDiameter``: that and ``cutDepth`` describe the
+    /// basic profile whatever this holds. A value on any other form, a negative or non-finite one,
+    /// and one so large that the flanks meet, make both builders answer nil.
+    ///
+    /// ``isoTrapezoidalCrestClearance(pitch:)`` gives the standard's value for a pitch.
+    ///
+    /// ```swift
+    /// let spec = ThreadSpec(
+    ///     form: .trapezoidal, nominalDiameter: 16, pitch: 4,
+    ///     crestClearance: ThreadSpec.isoTrapezoidalCrestClearance(pitch: 4))
+    /// let rod = Shape.cylinder(radius: 8, height: 20)!
+    /// // Core diameter 11.5 mm, against 12 mm for the basic profile.
+    /// let screw = rod.threadedShaft(
+    ///     axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, length: 20)
+    /// ```
+    public let crestClearance: Double?
 
     public init(
         form: ThreadForm, nominalDiameter: Double, pitch: Double, leftHanded: Bool = false,
-        customProfile: ThreadProfile? = nil, customCutDepth: Double? = nil
+        customProfile: ThreadProfile? = nil, customCutDepth: Double? = nil,
+        crestClearance: Double? = nil
     ) {
         self.form = form
         self.nominalDiameter = nominalDiameter
@@ -447,6 +472,54 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
         self.leftHanded = leftHanded
         self.customProfile = customProfile
         self.customCutDepth = customCutDepth
+        self.crestClearance = crestClearance
+    }
+
+    /// ISO 2901's crest clearance `ac` in mm for a metric trapezoidal thread of the given pitch.
+    ///
+    /// 0.15 at P = 1.5, 0.25 for P 2 to 5, 0.5 for P 6 to 12, 1 for P 14 to 44. Any other pitch is
+    /// outside the standard's table and answers nil.
+    ///
+    /// ```swift
+    /// ThreadSpec.isoTrapezoidalCrestClearance(pitch: 4)     // 0.25
+    /// ThreadSpec.isoTrapezoidalCrestClearance(pitch: 1)     // nil
+    /// ```
+    public static func isoTrapezoidalCrestClearance(pitch: Double) -> Double? {
+        let eps = 1e-9
+        func within(_ low: Double, _ high: Double) -> Bool {
+            pitch >= low - eps && pitch <= high + eps
+        }
+        if within(1.5, 1.5) { return 0.15 }
+        if within(2, 5) { return 0.25 }
+        if within(6, 12) { return 0.5 }
+        if within(14, 44) { return 1 }
+        return nil
+    }
+
+    /// The spec the builders cut for one side of the thread: `self` without a ``crestClearance``,
+    /// and otherwise a custom spec with the groove `ac` deeper along its own flanks.
+    ///
+    /// The depth grows at the root for an external thread and at the major diameter for an internal
+    /// one, so the groove's flat there narrows by `ac` times the flanks' slope on each side. The
+    /// radius the builders measure from (`d / 2` outside, `D1 / 2` inside) is the caller's and does
+    /// not change. Nil when the clearance cannot be applied.
+    func applyingCrestClearance(internal isInternal: Bool) -> ThreadSpec? {
+        guard let ac = crestClearance else { return self }
+        guard form == .trapezoidal, ac.isFinite, ac >= 0, pitch > 0, cutDepth > 0 else {
+            return nil
+        }
+        guard ac > 0 else { return self }
+        var crest = profile.flatWidthFraction(atDepth: 0)
+        var root = profile.flatWidthFraction(atDepth: 1)
+        // Both flats' loss together, in pitches: one flank runs `(1 - crest - root) / 2` pitches
+        // over `cutDepth`, and there is one flank on each side.
+        let narrowing = ac * (1 - crest - root) / cutDepth
+        if isInternal { crest -= narrowing } else { root -= narrowing }
+        guard crest > 0, root > 0 else { return nil }
+        return ThreadSpec(
+            customProfile: .trapezoid(crestFlatFraction: crest, rootFlatFraction: root),
+            nominalDiameter: nominalDiameter, pitch: pitch, cutDepth: cutDepth + ac,
+            leftHanded: leftHanded)
     }
 
     /// Thread a cylinder with an arbitrary cross-section (`ThreadProfile`), "any valid shape".
@@ -909,6 +982,7 @@ extension Shape {
         runoutTurns: Double = 0
     ) -> Shape? {
         guard length > 0, spec.pitch > 0, starts >= 1,
+            let spec = spec.applyingCrestClearance(internal: false),
             spec.cutDepth < spec.nominalDiameter / 2
         else { return nil }
         guard let axis = normalizedVectorOrNil(axisDirection) else { return nil }
@@ -1183,7 +1257,9 @@ extension Shape {
         helixRadius: Double,
         candidateTimeout: Double = Shape.defaultBooleanTimeout
     ) -> Shape? {
-        guard starts >= 1, length > 0 else { return nil }
+        guard starts >= 1, length > 0,
+            let spec = spec.applyingCrestClearance(internal: apexSign > 0)
+        else { return nil }
         guard let runoutTurns = runoutTaperTurns(runout) else { return nil }
         // An N-start thread advances `lead = N * pitch` per turn (the lead of a multi-start thread
         // is the starts times the pitch, the same relation the direct rod build uses), and its N

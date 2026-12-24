@@ -40,3 +40,4 @@ Tests/OCCTThreadTests/Construction/FacetedThreadCutTests.swift	Tests/OCCTThreadT
 Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Tests/OCCTThreadTests/Construction/ThreadCutTimeBoundTests.swift	Construction	-	the faceted thread cut is not time bounded
 Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Tests/OCCTThreadTests/Construction/MeshedBlankThreadTests.swift	Construction	-	threadedShaft ignores a triangulation on the blank
 Tests/OCCTThreadTests/Construction/UnreadableVolumeThreadCutTests.swift	Tests/OCCTThreadTests/Construction/UnreadableVolumeThreadCutTests.swift	Construction	-	a thread cut result with no readable volume is refused
+Tests/OCCTThreadTests/Construction/TrapezoidalCrestClearanceTests.swift	Tests/OCCTThreadTests/Construction/TrapezoidalCrestClearanceTests.swift	Construction	-	trapezoidal crest clearance ac to the ISO 2901 design profile

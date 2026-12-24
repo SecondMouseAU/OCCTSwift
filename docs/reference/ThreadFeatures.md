@@ -209,7 +209,7 @@ Full specification of a thread's form, diameter, pitch, and handedness. `Sendabl
 public struct ThreadSpec: Sendable, Hashable, Codable
 ```
 
-The six stored properties below are set once, at construction, by whichever `init` was used; every other member on this page (`profile`, `cutDepth`, `taperRatio`, ...) is a computed property derived from them.
+The seven stored properties below are set once, at construction, by whichever `init` was used; every other member on this page (`profile`, `cutDepth`, `taperRatio`, ...) is a computed property derived from them.
 
 | Property | Type | Meaning |
 |---|---|---|
@@ -219,18 +219,20 @@ The six stored properties below are set once, at construction, by whichever `ini
 | `leftHanded` | `Bool` | `true` for a left-hand helix. |
 | `customProfile` | `ThreadProfile?` | Cross-section for `form == .custom`; ignored for every other form. Set via the custom initializer. |
 | `customCutDepth` | `Double?` | Overrides the form's default radial depth (mm). Required for `.custom`; optional elsewhere. |
+| `crestClearance` | `Double?` | ISO 2901 crest clearance `ac` (mm) of a `.trapezoidal` thread; nil (the default) builds the basic profile. |
 
 ### `ThreadSpec.customCutDepth`
 
 ---
 
-### `ThreadSpec.init(form:nominalDiameter:pitch:leftHanded:customProfile:customCutDepth:)`
+### `ThreadSpec.init(form:nominalDiameter:pitch:leftHanded:customProfile:customCutDepth:crestClearance:)`
 
 General-purpose initialiser.
 
 ```swift
 public init(form: ThreadForm, nominalDiameter: Double, pitch: Double, leftHanded: Bool = false,
-            customProfile: ThreadProfile? = nil, customCutDepth: Double? = nil)
+            customProfile: ThreadProfile? = nil, customCutDepth: Double? = nil,
+            crestClearance: Double? = nil)
 ```
 
 - **Parameters:**
@@ -240,6 +242,7 @@ public init(form: ThreadForm, nominalDiameter: Double, pitch: Double, leftHanded
   - `leftHanded`: `true` for left-hand helix (default `false`).
   - `customProfile`: tooth cross-section for `form == .custom`; ignored otherwise.
   - `customCutDepth`: overrides the form's default radial depth (mm); required for `.custom`.
+  - `crestClearance`: ISO 2901 crest clearance `ac` (mm), `.trapezoidal` only. See `ThreadSpec.crestClearance`.
 
 ---
 
@@ -253,6 +256,52 @@ public init(customProfile: ThreadProfile, nominalDiameter: Double, pitch: Double
 ```
 
 - **Parameters:** as above; `cutDepth` becomes `customCutDepth`.
+
+---
+
+### `ThreadSpec.crestClearance`
+
+The crest clearance `ac` (mm) of a trapezoidal thread built to the ISO 2901 design profile, or nil (the default) for the basic profile, which has none (#3653). `parse(_:)` leaves it nil.
+
+```swift
+public let crestClearance: Double?
+```
+
+`threadedHole` then cuts the nut out to `D4 = d + 2 ac`, and `threadedShaft` cuts the screw down to `d3 = d − P − 2 ac`, both by carrying the 15° flanks on past the basic profile, so the pitch diameter does not move. The screw's outer diameter stays `d` and the nut's bore stays `D1 = d − P`, which is `minorDiameter`: that and `cutDepth` describe the basic profile whatever this holds. A value on any other form, a negative or non-finite one, and one so large that the flanks meet, make both builders answer `nil`. ISO 2901's root radii are not modelled.
+
+- **OCCT:** Pure-Swift.
+- **Example:**
+  ```swift
+  let spec = ThreadSpec(
+      form: .trapezoidal, nominalDiameter: 16, pitch: 4,
+      crestClearance: ThreadSpec.isoTrapezoidalCrestClearance(pitch: 4))
+  let block = Shape.cylinder(radius: 12, height: 20)!
+  let bore = Shape.cylinder(radius: spec.minorDiameter / 2, height: 22)!
+      .translated(by: SIMD3(0, 0, -1))!
+  // Major diameter D4 = 16.5 mm.
+  let nut = block.subtracting(bore)!
+      .threadedHole(axisOrigin: .zero, axisDirection: SIMD3(0, 0, 1), spec: spec, depth: 20)
+  ```
+
+---
+
+### `ThreadSpec.isoTrapezoidalCrestClearance(pitch:)`
+
+ISO 2901's `ac` for a metric trapezoidal thread of the given pitch.
+
+```swift
+public static func isoTrapezoidalCrestClearance(pitch: Double) -> Double?
+```
+
+| Pitch (mm) | `ac` (mm) |
+|---|---|
+| 1.5 | 0.15 |
+| 2 to 5 | 0.25 |
+| 6 to 12 | 0.5 |
+| 14 to 44 | 1 |
+
+- **Returns:** `ac` in mm, or `nil` for a pitch outside the table.
+- **OCCT:** Pure-Swift.
 
 ---
 
