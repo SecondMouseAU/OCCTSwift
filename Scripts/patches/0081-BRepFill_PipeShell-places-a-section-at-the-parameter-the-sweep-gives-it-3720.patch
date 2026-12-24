@@ -1,0 +1,87 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - BRepFill_PipeShell places a section at the parameter the
+ sweep gives it
+
+BRepOffsetAPI_MakePipeShell with several sections missed the sections it was given wherever the
+parameter of a spine edge is not proportional to its length, as on most B-spline and Bezier edges.
+
+BRepFill_PipeShell::Place gave each section its curvilinear abscissa on the path
+(BRepFill_SectionPlacement::AbscissaOnPath), and BRepFill_NSections interpolates the sections at
+those values. BRepFill_Sweep then maps the domain of each location law linearly onto its interval
+of abscissa (Sweep.SetDomain(lf, ll, Vi(ipath), Vi(ipath + 1))), and GeomFill_SweepFunction
+evaluates the section law at myfOnS + (Param - myf) * myRatio. The two agree on a line, a circle
+or a helix. On an edge whose parameter is not its arc length the sweep reaches the abscissa of a
+section at a different point of the path from the one the section was placed at.
+
+BRepFill_SectionPlacement::ParameterOnSweep returns the value the sweep's own map takes at the
+parameter of the section on its edge, and Place uses it. Each section is then reached where it
+was placed. Where the parameter of the edge is proportional to its length the value is the
+abscissa, as before.
+
+Measured on V8_0_2, worst distance from the corners of given sections to the result:
+- straight Bezier spine 20 long with poles x = 0, 2, 20, five rectangles turning half round:
+  0.557 before, 7e-14 after. The same on a Geom_Line: 2.5e-15 before and after.
+- closed periodic B-spline through 8 points, 64 rectangles turning once round: 0.055 before,
+  3.4e-5 after; 128 sections 0.064 before, 3.4e-5 after. The same sections not turned: 2.2e-5
+  before and after, with the same volume.
+
+Tracked as SecondMouseAU/OCCTSwift#3720.
+
+---
+diff --git a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_PipeShell.cxx b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_PipeShell.cxx
+index 31cd7be8..2910289a 100644
+--- a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_PipeShell.cxx
++++ b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_PipeShell.cxx
+@@ -1257,7 +1257,9 @@ void BRepFill_PipeShell::Place(const BRepFill_Section& Sec,
+   // Transform the copy
+   W = TopoDS::Wire(BRepBuilderAPI_Transform(TmpWire, aTrsf, true));
+   ////////////////////////////////////
+-  param = Place.AbscissaOnPath();
++  // The sections are interpolated in the parameter the sweep gives them, which is the abscissa
++  // on the path only where the parameter of the path is proportional to its length.
++  param = Place.ParameterOnSweep();
+ }
+ 
+ //=======================================================================
+diff --git a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.cxx b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.cxx
+index a52810cc..033c14c0 100644
+--- a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.cxx
++++ b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.cxx
+@@ -278,3 +278,21 @@ double BRepFill_SectionPlacement::AbscissaOnPath()
+ {
+   return myLaw->Abscissa(myIndex, myParam);
+ }
++
++//=================================================================================================
++
++double BRepFill_SectionPlacement::ParameterOnSweep()
++{
++  // BRepFill_Sweep maps the domain of each location law linearly onto its interval of curvilinear
++  // abscissa, so the section takes the value of that map at its parameter on the path. This is the
++  // abscissa of the section only where the parameter of the path is proportional to its length.
++  double aFirst = 0.0, aLast = 0.0, anAbscissaFirst = 0.0, anAbscissaLast = 0.0;
++  myLaw->Law(myIndex)->GetDomain(aFirst, aLast);
++  myLaw->CurvilinearBounds(myIndex, anAbscissaFirst, anAbscissaLast);
++  if (aLast - aFirst <= Precision::PConfusion())
++  {
++    return AbscissaOnPath();
++  }
++  const double aRatio = std::min(std::max((myParam - aFirst) / (aLast - aFirst), 0.0), 1.0);
++  return anAbscissaFirst * (1.0 - aRatio) + anAbscissaLast * aRatio;
++}
+diff --git a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.hxx b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.hxx
+index 408097dc..9705337b 100644
+--- a/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.hxx
++++ b/src/ModelingAlgorithms/TKBool/BRepFill/BRepFill_SectionPlacement.hxx
+@@ -49,6 +49,11 @@ public:
+ 
+   Standard_EXPORT double AbscissaOnPath();
+ 
++  //! Returns the parameter at which BRepFill_Sweep reaches the section. The sweep maps the domain
++  //! of each location law linearly onto its interval of curvilinear abscissa, so this value is
++  //! AbscissaOnPath() only where the parameter of the path is proportional to its length.
++  Standard_EXPORT double ParameterOnSweep();
++
+ private:
+   Standard_EXPORT void Perform(const bool          WithContact,
+                                const bool          WithCorrection,

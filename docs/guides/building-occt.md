@@ -511,7 +511,7 @@ immediately, while anything resolving the remote `url:` stays on the previously 
 ### Kernel asset tags
 
 From the 8.0.2 base move (#3543) a kernel asset is published on a **non-semver** tag, so it never
-enters the version list SwiftPM and the Swift Package Index read: `kernel-8.0.2-c2` for the carry
+enters the version list SwiftPM and the Swift Package Index read: `kernel-8.0.2-c3` for the carry
 kernel (the `c` counts carry revisions of the same OCCT base) and `kernel-8.0.2` for the vanilla one.
 A binary target's `url:` does not depend on a tag, so nothing else changes. The scripts and gates
 accept this shape and the older `v4.0.0-kernel.N` one. The mid-release recipe below applies unchanged

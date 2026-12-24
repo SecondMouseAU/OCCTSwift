@@ -1,0 +1,28 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Data Exchange - Crash in STEPCAFControl_Reader when a representation has no items
+
+Backport of Open-Cascade-SAS/OCCT#1899 (04098b044bdf4287a78c1391cb7a2b110b2b6005), merged
+upstream 2026-12-15.
+
+Upstream author: Dmitrii Kulikov.
+
+STEPCAFControl_Reader dereferences null on a representation that has no items.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Reader.cxx b/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Reader.cxx
+index 28e3594c9a..1b8bc2a347 100644
+--- a/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Reader.cxx
++++ b/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Reader.cxx
+@@ -6982,7 +6982,7 @@ bool STEPCAFControl_Reader::findReprItems(
+   const occ::handle<Transfer_TransientProcess>& aTP = theWS->TransferReader()->TransientProcess();
+   occ::handle<NCollection_HArray1<occ::handle<StepRepr_RepresentationItem>>> aReprItems =
+     aRepr->Items();
+-  if (!aReprItems->IsEmpty())
++  if (aReprItems && !aReprItems->IsEmpty())
+   {
+     for (int anInd = aReprItems->Lower(); anInd <= aReprItems->Upper(); anInd++)
+     {

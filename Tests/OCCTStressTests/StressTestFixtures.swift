@@ -118,7 +118,7 @@ func standardCompound() throws -> Shape {
 /// walls are built, the input skin and the offset skin stay disjoint, and the algorithm stops with
 /// `BRepOffsetSimple_ErrorInvalidNbShells`, "Result contains two or more shells". The precondition
 /// is therefore a free boundary, which is what the header's "Non-closed shell or face is expected
-/// as input" means, and which `BRep_Tool::IsClosed` does not report: it answers `false` for the
+/// as input" means, and which `IsClosed` of `BRep_Tool` does not report: it answers `false` for the
 /// refused box solid and `false` for the accepted open shell alike.
 /// Measured in `Scripts/repro/2830-openshell-fixture/`, following #2739's
 /// `Scripts/repro/2739-shelled-single-argument-routing/`.

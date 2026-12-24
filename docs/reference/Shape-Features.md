@@ -1691,13 +1691,14 @@ Each profile is positioned in 3D at its station along the spine, and OCCT interp
 - **Returns:** Swept shape, or `nil` on failure. Some profiles with different numbers of edges are refused, such as an L-shaped polygon with equal arms and a circle (#3681, a kernel limitation in `BRepFill_CompatibleWires`); giving them equal edge counts avoids it. With `solid: true` it is also `nil` when the solid fails `BRepCheck_Analyzer` or encloses nothing (#3700).
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 
-**On a B-spline spine the solid can miss sections that change from one to the next** (#3720).
-OCCT places each section at its arc length along the spine, then runs between them linearly in the
-curve parameter inside each edge (`BRepFill_Sweep`). On a line, arc or helix the two agree. On a
-B-spline edge they need not: on a straight 20-long Bezier spine with uneven parameter, sections
-turned half round were missed by about 0.5, and on an 80-long closed spline, turned once round, by
-0.06. More sections do not help, and equal sections are not affected. No bridge or kernel fix is in
-place; use a spine whose parameter is its arc length:
+**Sections that change along a B-spline spine are met where they were placed** (#3720).
+OCCT as released places each section at its arc length along the spine, then runs between them
+linearly in the curve parameter inside each edge (`BRepFill_Sweep`). On a line, arc or helix the two
+agree. On a B-spline or Bezier edge they need not: on a straight 20-long Bezier spine with uneven
+parameter, sections turned half round were missed by about 0.5, and on an 80-long closed spline,
+turned once round, by 0.06. The default kernel carries a fix (patch 0081, `Kernel.hasFix("F0081")`):
+the same two cases now miss by 7e-14 and 0.00003, and unturned sections are unchanged. The LTS kernel
+is OCCT as released and still misses; there, use a spine whose parameter is its arc length:
 
 ```swift
 let bez = Curve3D.bezier(poles: [.zero, SIMD3(2, 0, 0), SIMD3(20, 0, 0)])!
@@ -1715,9 +1716,9 @@ let solid = Shape.pipeShellMultiSection(
 print(solid?.isValid ?? false)  // true
 ```
 
-On the closed spline, `curvilinearParameter` gave an edge the sweep refused with 64 sections.
-Interpolating a new spine through 128 points spaced evenly in arc length (`Curve3D.parameterAtLength`)
-brought the miss to about 0.0001.
+On the closed spline and a kernel without the fix, `curvilinearParameter` gave an edge the sweep
+refused with 64 sections. Interpolating a new spine through 128 points spaced evenly in arc length
+(`Curve3D.parameterAtLength`) brought the miss to about 0.0001.
 
 ---
 

@@ -1,0 +1,44 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Data - Approx_SameParameter reports an infinite tolerance when a sample is not a number
+
+Backport of Open-Cascade-SAS/OCCT#1844 (5a9673184e48dece6c0c68d8b14549253dac5b4b), merged
+upstream 2026-12-19.
+
+Upstream author: gsdali.
+
+Approx_SameParameter reports a small reached tolerance when a sample is not a number.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx b/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
+index c94e0982a8..d34d0deea6 100644
+--- a/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
++++ b/src/ModelingData/TKGeomBase/Approx/Approx_SameParameter.cxx
+@@ -32,6 +32,8 @@
+ #include <Precision.hxx>
+ #include <NCollection_Array1.hxx>
+ 
++#include <cmath>
++
+ //=================================================================================================
+ 
+ class Approx_SameParameter_Evaluator : public AdvApprox_EvaluatorFunction
+@@ -178,7 +180,14 @@ static double ComputeTolReached(const occ::handle<Adaptor3d_Curve>& c3d,
+       d2 = Precision::Infinite();
+       break;
+     }
+-    d2 = std::max(d2, Pc3d.SquareDistance(Pcons));
++    const double aSqDist = Pc3d.SquareDistance(Pcons);
++    // std::max skips a NaN, so a sample that cannot be evaluated is treated like an infinite one.
++    if (!std::isfinite(aSqDist))
++    {
++      d2 = Precision::Infinite();
++      break;
++    }
++    d2 = std::max(d2, aSqDist);
+   }
+ 
+   const double aMult      = 1. + 0.05; //

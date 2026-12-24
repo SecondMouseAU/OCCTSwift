@@ -47,8 +47,9 @@ let useLocalXCFramework: Bool = {
         atPath: occtPackageDir + "/Libraries/OCCT.xcframework/Info.plist")
 }()
 
-// OCCT V8.0.2 plus the fifty-one carried patches are documented in Scripts/patches/README.md
-// (patch list, verification status, and CI coverage gaps for maintainers).
+// OCCT V8.0.2 plus the seventy-nine carried patches (fifty-one of them in the pinned asset) are
+// documented in Scripts/patches/README.md (patch list, verification status, and CI coverage gaps
+// for maintainers).
 let occtTarget: Target =
     isWASI
     // WASI: Use locally built static library from Scripts/build-occt-wasm.sh
@@ -86,12 +87,12 @@ let occtTarget: Target =
             name: "OCCT",
             path: "Libraries/OCCT.xcframework"
         )
-        // OCCT V8_0_2 + the fifty-one carried patches (the carry kernel; there is also a vanilla one).
+        // OCCT V8_0_2 + the seventy-nine carried patches (the carry kernel; there is also a vanilla one).
         //
         // Scripts/build-occt.sh builds V8_0_2, which absorbed ten more of the carried patches (0019,
         // 0029, 0034, 0043, 0044, 0045, 0048, 0052, 0054 and 0064; their files are deleted, their
         // writeups kept in Scripts/patches/README.md under "Retired patches"). V8_0_1 had absorbed ten
-        // before them (0001-0009 and 0013). The fifty-one that
+        // before them (0001-0009 and 0013). The seventy-nine that
         // survive, all present in Scripts/patches/, are:
         //
         //   0010  Intf_Interference O(1) tangent-zone lookup + checkpointed breaker            #319
@@ -198,6 +199,37 @@ let occtTarget: Target =
         //         v4.0.0-kernel.9
         //   0080  IntTools_FaceFace::Perform returns, not done, for a face without a             #3509
         //         surface. Pinned by v4.0.0-kernel.9
+        //   0081  BRepFill_PipeShell places a section at the parameter the sweep gives it    #3720
+        //   0082  BRepSweep_Rotation: a horn torus meridian from the centre gets its own u   #3702
+        //   0083  Contap_Contour splits a seam contour where two walking lines meet on it    #3639
+        //   0084  OBJ, STL and VRML readers harden malformed input                           OCCT#1514
+        //   0085  XBF partial read resolves deep references                                  OCCT#1528
+        //   0086  BRepMesh: conical face with a tilted seam                                  OCCT#1605
+        //   0087  UnifySameDomain: mirrored conical faces                                    OCCT#1705
+        //   0088  FaceExplorer: circular edge vertex classification                          OCCT#1713
+        //   0089  OffsetWire: circular wire offset direction                                 OCCT#1760
+        //   0090  UnifySameDomain: mirrored seam reconstruction                              OCCT#1778
+        //   0091  PointCloudShape sizes faces from the computed density                      OCCT#1551
+        //   0092  ChFi3d ComputeCurves: trimmed periodic curve order                         OCCT#1753
+        //   0093  ChFi3d PerformMoreSurfdata: vertex stripe index                            OCCT#1714
+        //   0094  ChFi3d: contour without surface data                                       OCCT#1732
+        //   0095  Contap_HContTool: symmetric V samples                                      OCCT#1562
+        //   0096  StepToGeom: line with a small vector magnitude                             OCCT#1814
+        //   0097  STEPCAFControl: representation without items                               OCCT#1899
+        //   0098  FilSpine: SetRadius at a vertex after Build                                OCCT#1893
+        //   0099  ChFi3d: a rebuild returns its input                                        OCCT#1891
+        //   0100  ChFi3d: second Build crash                                                 OCCT#1890
+        //   0101  Extrema: coaxial circles in two planes                                     OCCT#1860
+        //   0102  ChFi3d IsTangentFaces: null face                                           OCCT#1850
+        //   0103  BRepFilletAPI IsDeleted: edges and vertices                                OCCT#1836
+        //   0104  MakeThickSolid: shell in several pieces                                    OCCT#1674
+        //   0105  Approx_SameParameter: infinite tolerance for NaN                           OCCT#1844
+        //   0106  RibSlot and LocOpe finders skip degenerated edges                          OCCT#1901
+        //   0107  BRepCheck_Solid: multiple shells                                           OCCT#1813
+        //   0108  SplitSolid: fillets consume all faces                                      OCCT#1920
+        //         Pinned by kernel-8.0.2-c3, all twenty-eight from 0081 on. Those from 0084 on are
+        //         backports of fixes upstream merged on master after V8_0_2, one upstream commit
+        //         each; the table is in Scripts/patches/README.md.
         //
         // This list said "fifteen" above a list of eleven until the release check ran, which is the
         // #585 failure shape in miniature: `ls Scripts/patches/*.patch | wc -l` agreed with the count
@@ -259,9 +291,9 @@ let occtTarget: Target =
         //     They are the only two patches in the tree with no CI coverage of any kind, which is
         //     worth knowing before trusting "the fix is in the kernel" about either.
         //
-        // Pinned to the kernel-8.0.2-c2 pre-release asset: upstream V8_0_2 plus the fifty-one patches listed above,
-        // and nothing else. Revision 2 has the same patches and the same defined symbols as revision 1; it differs
-        // in carrying no build path (#3577), and revision 1's assets were withdrawn for that. That was NOT true of v4.0.0-kernel.1, which carried two patches that are
+        // Pinned to the kernel-8.0.2-c3 pre-release asset: upstream V8_0_2 plus the seventy-nine patches listed above,
+        // and nothing else. Revision 3 adds twenty-eight patches to revision 2's fifty-one: 0081 to 0083 are our own
+        // fixes (#3720, #3702, #3639) and 0084 to 0108 are backports of fixes upstream merged after V8_0_2. That was NOT true of v4.0.0-kernel.1, which carried two patches that are
         // not in Scripts/patches/ at all, so read the next paragraph before treating any older asset's
         // enumeration as its contents.
         //
@@ -289,17 +321,18 @@ let occtTarget: Target =
         // probe. Nothing a consumer can call behaves differently.
         //
         // THAT DIVERGENCE IS CLOSED. The two strays above belonged to the v4.0.0-kernel.1 asset. The
-        // pin below is now kernel-8.0.2-c2, built from a tree whose only modifications are the carried
+        // pin below is now kernel-8.0.2-c3, built from a tree whose only modifications are the carried
         // patches, so neither is present: step 1 of "Shipping a rebuild" computes zero modified files
-        // that no carried patch explains, over 125 as of 2026-11-25 (v4.0.0-kernel.9 computed it over 141, v4.0.0-kernel.8 the same
+        // that no carried patch explains, over 168 as of 2026-12-24 (kernel-8.0.2-c2 computed it over 125, v4.0.0-kernel.9 computed it over 141, v4.0.0-kernel.8 the same
         // over 139, v4.0.0-kernel.7 over 102, v4.0.0-kernel.6 over 93, v4.0.0-kernel.5 over 96, v4.0.0-kernel.4 over 92, v4.0.0-kernel.3 over 79 and v4.0.0-kernel.2 over 78, before 0043 added its one).
         // The two ACKNOWLEDGED rows in
         // check-pinned-asset-patches.py stay keyed on v4.0.0-kernel.1 and so expire on their own here,
         // which is what they were built to do; if a later asset repeats either stray the finding comes
         // back rather than staying suppressed.
         //
-        // The pinned asset lacks none of them: it holds fifty-one and Scripts/patches/ holds
-        // fifty-one, so there is no untested patch. 0079 (#3506) and 0080 (#3509) were carried
+        // The pinned asset lacks none of them: it holds seventy-nine and Scripts/patches/ holds
+        // seventy-nine patches. 0081 to 0108 were carried after kernel-8.0.2-c2 and are pinned by
+        // kernel-8.0.2-c3. 0079 (#3506) and 0080 (#3509) were carried
         // after v4.0.0-kernel.8 and were pinned by v4.0.0-kernel.9; the rows for 0053 through
         // 0080 below are history in the way the rows for 0044 through 0052 became at
         // v4.0.0-kernel.4. kernel-8.0.2-c1 retired ten (0019, 0029, 0034, 0043, 0044, 0045, 0048,
@@ -348,9 +381,9 @@ let occtTarget: Target =
         // wrong: InitializeMissingParameters is also the REPAIR that re-sets DirectFaces on an actor a
         // STEPCAFControl_Reader has left with empty OperationsFlags, which is #280's exact mechanism.
         // kernel-integration.yml caught it on main. See Scripts/patches/README.md's retired 0035 entry.
-        // Scripts/patches/ holds fifty-one patches and the pinned asset holds the same fifty-one,
-        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 51 against a list of 51,
-        // and there is no divergence. The v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
+        // Scripts/patches/ holds seventy-nine patches and the pinned asset holds the same seventy-nine,
+        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 79 against a list of 79. The
+        // v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
         // opened and that 0045 through 0052 widened, the v4.0.0-kernel.5 rebuild closed the one that
         // 0053 through 0057 opened, the v4.0.0-kernel.6 rebuild closed the one that 0058 and 0059
         // opened, the v4.0.0-kernel.7 rebuild closed the one that 0064 through 0069 opened, and the
@@ -775,8 +808,8 @@ let occtTarget: Target =
         : .binaryTarget(
             name: "OCCT",
             url:
-                "https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c2/OCCT.xcframework.zip",
-            checksum: "0a01bb7911c2d8a3626af28f813a4d328fadb734e71d0f02f4e6280712d121a0"
+                "https://github.com/SecondMouseAU/OCCTSwift/releases/download/kernel-8.0.2-c3/OCCT.xcframework.zip",
+            checksum: "eaee1eb5556b1283435a1851950f01a57c179386f0bc1967d4ac9561b9b340bd"
         )
 
 // OCCTBridge is 16 Objective-C++ files / ~62K lines wrapping the OCCT header tree; SwiftPM recompiles

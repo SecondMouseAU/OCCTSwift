@@ -9,7 +9,7 @@ import Testing
 /// `Shape.blendedEdges(_:)` used to be the outlier: `filleted(edges:radius:)` and
 /// `filleted(edges:startRadius:endRadius:)` reject a non-positive radius before OCCT is called,
 /// while the per-edge variant checked only that the array was non-empty. Ground truth for the
-/// pinned kernel (`Scripts/repro/489-fillet-radius-validation/`): `BRepFilletAPI_MakeFillet::Add`
+/// pinned kernel (`Scripts/repro/489-fillet-radius-validation/`): `Add` on `BRepFilletAPI_MakeFillet`
 /// neither throws nor produces a wrong shape for a radius of 0, a negative radius or NaN. It
 /// fails `IsDone()`, so a bad radius that reached OCCT already surfaced as `nil`. The gap was the
 /// pairing of a bad radius with an out-of-range edge index: the bounds check dropped that pair and

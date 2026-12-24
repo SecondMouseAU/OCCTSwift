@@ -1470,6 +1470,9 @@ OCCTShapeRef OCCTShapeCreateSphereOrientedSegment(double originX,
 // two, which is what makes OCCT build a torus at all, so the same geometry is right at one bearing
 // and wrong at the next (Scripts/repro/3702/). The meridian's own 3D curve says which u it is at,
 // and the pcurve is moved there. A whole turn's meridian is a seam and is right as built.
+//
+// Carried patch 0082 (ledger row F0082; reported upstream as OCCT#1566) fixes this in the kernel.
+// The repair is unconditional: the vanilla kernel needs it, and it is right on a patched one.
 static void occtRepairHornTorusMeridians(const TopoDS_Shape& shape)
 {
   BRep_Builder builder;

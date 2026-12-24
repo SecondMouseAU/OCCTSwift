@@ -58,7 +58,7 @@
 # the stray check in docs/guides/building-occt.md's "Shipping a rebuild" answers it.
 #
 # occt-version: 8.0.2
-# derived against: 51 carried patch(es) in Scripts/patches/, every one of them verified
+# derived against: 79 carried patch(es) in Scripts/patches/, every one of them verified
 # derived against: applied in the tree the rows below were derived from.
 # patch: 0010-Intf_Interference-O1-tangent-zone-checkpoint-breaker-319 79fe529c26ef
 # patch: 0011-XCAFDoc_ShapeTool-AutoNamingScope-341 76898e2438a2
@@ -111,14 +111,42 @@
 # patch: 0078-BinLDrivers-ReadSubTree-refuses-a-label-nested-too-deeply-3489 fe3a18021a55
 # patch: 0079-IntCurve_IntConicConic-brings-an-angle-into-a-turn-in-one-step-3506 f21abf88e2e1
 # patch: 0080-IntTools_FaceFace-Perform-refuses-a-face-without-a-surface-3509 aeb1917ebb3d
+# patch: 0081-BRepFill_PipeShell-places-a-section-at-the-parameter-the-sweep-gives-it-3720 2ffc729c4c56
+# patch: 0082-BRepSweep_Rotation-meridian-pcurve-from-the-torus-centre-3702 7b7a7d1ce10d
+# patch: 0083-Contap_Contour-split-a-restriction-contour-at-multiple-walking-points-3639 13803da7dde8
+# patch: 0084-OBJ-STL-VRML-readers-harden-malformed-input-upstream-1514 c71e5ff25589
+# patch: 0085-XBF-partial-read-resolves-deep-references-upstream-1528 73dd2352f8db
+# patch: 0086-BRepMesh-conical-face-tilted-seam-upstream-1605 4974080d4785
+# patch: 0087-UnifySameDomain-mirrored-conical-faces-upstream-1705 945b26d91937
+# patch: 0088-FaceExplorer-circular-edge-vertex-classification-upstream-1713 8f9cbcc4f0e6
+# patch: 0089-OffsetWire-circular-wire-offset-direction-upstream-1760 9c33394f7600
+# patch: 0090-UnifySameDomain-mirrored-seam-reconstruction-upstream-1778 9b0c44d6936c
+# patch: 0091-PointCloudShape-sizes-faces-from-computed-density-upstream-1551 e4df57de39fb
+# patch: 0092-ChFi3d-ComputeCurves-trimmed-periodic-curve-order-upstream-1753 925da56f59d2
+# patch: 0093-ChFi3d-PerformMoreSurfdata-vertex-stripe-index-upstream-1714 21b313312533
+# patch: 0094-ChFi3d-contour-without-surface-data-upstream-1732 131f0f513410
+# patch: 0095-Contap-HContTool-symmetric-V-samples-upstream-1562 d97eac2febb6
+# patch: 0096-StepToGeom-line-with-small-vector-magnitude-upstream-1814 a7c498b19028
+# patch: 0097-STEPCAFControl-representation-without-items-upstream-1899 c10be1bc1df6
+# patch: 0098-FilSpine-SetRadius-at-vertex-after-Build-upstream-1893 d753a082d576
+# patch: 0099-ChFi3d-rebuild-returns-input-upstream-1891 874897073c41
+# patch: 0100-ChFi3d-second-Build-crash-upstream-1890 a6b37849bf66
+# patch: 0101-Extrema-coaxial-circles-in-two-planes-upstream-1860 dbe9515b199f
+# patch: 0102-ChFi3d-IsTangentFaces-null-face-upstream-1850 d2ac7f39df7a
+# patch: 0103-BRepFilletAPI-IsDeleted-edges-and-vertices-upstream-1836 6bac95ebb99d
+# patch: 0104-MakeThickSolid-shell-in-several-pieces-upstream-1674 501ef49c9d7a
+# patch: 0105-Approx_SameParameter-infinite-tolerance-for-NaN-upstream-1844 98a8f1cf6149
+# patch: 0106-RibSlot-LocOpe-finders-skip-degenerated-edges-upstream-1901 f49b5f8e2a6f
+# patch: 0107-BRepCheck_Solid-multiple-shells-upstream-1813 a7fb15b90d56
+# patch: 0108-SplitSolid-fillets-consume-all-faces-upstream-1920 569ed82f8c80
 #
 # totals: inline-raise       462 site(s) in  104 class(es)
 # totals: outofline-raise    827 site(s) in  283 class(es)
 # totals: inline-throw       501 site(s) in  212 class(es)
-# totals: outofline-throw   3811 site(s) in  833 class(es)
+# totals: outofline-throw   3813 site(s) in  834 class(es)
 # totals: outofline-delegated  6120 site(s) in  950 class(es)
-# totals: inherited-live    2587 site(s) in 2587 class(es)
-# totals: inline-dead-at-depth 10006 site(s) in  100 class(es)
+# totals: inherited-live    2586 site(s) in 2586 class(es)
+# totals: inline-dead-at-depth 10007 site(s) in  100 class(es)
 #
 # member attribution: 337 of 5069 row(s) carry at least one <file-scope> site, 264 name no member at all
 #
@@ -2925,7 +2953,7 @@ NCollection_FlatDataMap inline-raise 3 Standard_OutOfRange <file-scope>
 NCollection_FlatDataMap inline-throw 2 Standard_NoSuchObject <file-scope>
 NCollection_FlatDataMap inline-dead-at-depth 8 Standard_OutOfRange BRepGraph,NCollection
 NCollection_FlatMap inline-raise 1 Standard_OutOfRange <file-scope>
-NCollection_FlatMap inline-dead-at-depth 15 Standard_OutOfRange BRepGraph,BRepGraphInc,NCollection,StepShape
+NCollection_FlatMap inline-dead-at-depth 17 Standard_OutOfRange BRepGraph,BRepGraphInc,BinLDrivers,NCollection,StepShape,VrmlData
 NCollection_HArray1 inherited-live 1 Standard_DimensionMismatch,Standard_OutOfRange,Standard_RangeError NCollection_Array1
 NCollection_HArray2 inherited-live 1 Standard_DimensionMismatch,Standard_OutOfRange,Standard_RangeError NCollection_Array2
 NCollection_HSequence inherited-live 1 Standard_NoSuchObject,Standard_OutOfRange NCollection_Sequence
@@ -2938,11 +2966,11 @@ NCollection_IndexedMap inline-raise 10 Standard_NoSuchObject,Standard_OutOfRange
 NCollection_IndexedMap inline-throw 1 Standard_DomainError <file-scope>
 NCollection_IndexedMap inline-dead-at-depth 254 Standard_NoSuchObject,Standard_OutOfRange +70-more,BOPAlgo,BRepOffset,BinMDataStd,BinMDataXtd,BinMXCAFDoc,TopOpeBRep,TopOpeBRepBuild,TopOpeBRepTool
 NCollection_LinearVector inline-raise 13 Standard_OutOfMemory,Standard_OutOfRange <file-scope>
-NCollection_LinearVector inline-dead-at-depth 98 Standard_OutOfMemory,Standard_OutOfRange +22-more,BOPDS,BRepGraph,BRepGraphInc,BRepMesh,GeomFill,OpenGl,QABugs,RWGltf
+NCollection_LinearVector inline-dead-at-depth 99 Standard_OutOfMemory,Standard_OutOfRange +23-more,BOPDS,BRepGraph,BRepGraphInc,BRepMesh,GeomFill,OpenGl,QABugs,RWGltf
 NCollection_List inline-raise 4 Standard_NoSuchObject <file-scope>
 NCollection_List inline-dead-at-depth 626 Standard_NoSuchObject +133-more,BOPAlgo,BOPTest,BRepOffsetAPI,LocOpe,TopOpeBRep,TopOpeBRepBuild,TopOpeBRepDS,TopOpeBRepTool
 NCollection_Map inline-raise 3 Standard_NoSuchObject,Standard_OutOfRange <file-scope>
-NCollection_Map inline-dead-at-depth 308 Standard_NoSuchObject,Standard_OutOfRange +77-more,BOPAlgo,BRepGraph,DNaming,LocOpe,StepTidy,TNaming,TopOpeBRepBuild,TopOpeBRepTool
+NCollection_Map inline-dead-at-depth 307 Standard_NoSuchObject,Standard_OutOfRange +76-more,BOPAlgo,BRepGraph,DNaming,LocOpe,StepTidy,TNaming,TopOpeBRepBuild,TopOpeBRepTool
 NCollection_Mat3 inline-throw 1 Standard_ConstructionError <file-scope>
 NCollection_Mat4 inline-throw 1 Standard_ConstructionError <file-scope>
 NCollection_OrderedDataMap inline-raise 4 Standard_NoSuchObject,Standard_OutOfRange <file-scope>
@@ -4032,7 +4060,7 @@ StepKinematics_LowOrderKinematicPairWithMotionCoupling inherited-live 1 Standard
 StepKinematics_LowOrderKinematicPairWithRange inherited-live 1 Standard_ProgramError Standard_Transient
 StepKinematics_MechanismRepresentation inherited-live 1 Standard_ProgramError Standard_Transient
 StepKinematics_MechanismStateRepresentation inherited-live 1 Standard_ProgramError Standard_Transient
-StepKinematics_OrientedJoint inherited-live 1 Standard_ProgramError Standard_Transient
+StepKinematics_OrientedJoint inherited-live 1 Standard_NotImplemented StepShape_OrientedEdge
 StepKinematics_PairRepresentationRelationship inherited-live 1 Standard_ProgramError Standard_Transient
 StepKinematics_PairValue inherited-live 1 Standard_ProgramError Standard_Transient
 StepKinematics_PlanarCurvePair inherited-live 1 Standard_ProgramError Standard_Transient
@@ -4234,7 +4262,7 @@ StepShape_MeasureRepresentationItemAndQualifiedRepresentationItem inherited-live
 StepShape_NonManifoldSurfaceShapeRepresentation inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_OpenShell inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_OrientedClosedShell inherited-live 1 Standard_ProgramError Standard_Transient
-StepShape_OrientedEdge inherited-live 1 Standard_ProgramError Standard_Transient
+StepShape_OrientedEdge outofline-throw 2 Standard_NotImplemented SetEdgeEnd,SetEdgeStart
 StepShape_OrientedFace inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_OrientedOpenShell inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_OrientedPath inherited-live 1 Standard_ProgramError Standard_Transient
@@ -4250,7 +4278,7 @@ StepShape_RevolvedFaceSolid inherited-live 1 Standard_ProgramError Standard_Tran
 StepShape_RightAngularWedge inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_RightCircularCone inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_RightCircularCylinder inherited-live 1 Standard_ProgramError Standard_Transient
-StepShape_SeamEdge inherited-live 1 Standard_ProgramError Standard_Transient
+StepShape_SeamEdge inherited-live 1 Standard_NotImplemented StepShape_OrientedEdge
 StepShape_ShapeDefinitionRepresentation inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_ShapeDimensionRepresentation inherited-live 1 Standard_ProgramError Standard_Transient
 StepShape_ShapeDimensionRepresentationItem inherited-live 1 Standard_TypeMismatch StepData_SelectType
@@ -5143,7 +5171,7 @@ gp_Vec2d inline-dead-at-depth 379 Standard_ConstructionError +97-more,BRepBlend,
 gp_XY inline-raise 5 Standard_ConstructionError,Standard_OutOfRange <file-scope>,Normalize
 gp_XY inline-dead-at-depth 205 Standard_ConstructionError,Standard_OutOfRange +56-more,BRepMesh,GccAna,Geom2dGcc,IGESDimen,IGESGeom,NLPlate,Plate,gp
 gp_XYZ inline-raise 5 Standard_ConstructionError,Standard_OutOfRange <file-scope>,Normalize
-gp_XYZ inline-dead-at-depth 428 Standard_ConstructionError,Standard_OutOfRange +115-more,Geom,GeomFill,IGESDimen,IGESDraw,IGESGeom,IGESSolid,Plate,gp
+gp_XYZ inline-dead-at-depth 427 Standard_ConstructionError,Standard_OutOfRange +115-more,Geom,GeomFill,IGESDimen,IGESDraw,IGESGeom,IGESSolid,Plate,gp
 instance inherited-live 1 Standard_ProgramError Standard_Transient
 integer inherited-live 1 Standard_ProgramError Standard_Transient
 listBase inherited-live 1 Standard_ProgramError Standard_Transient

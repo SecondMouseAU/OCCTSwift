@@ -1,0 +1,32 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix fillet crash at a corner with a missing face
+
+Backport of Open-Cascade-SAS/OCCT#1850 (a86375f3a6a4b0fa7dd5bc26c02b93d496f909ba), merged
+upstream 2026-12-19.
+
+Upstream author: Angelo Bartolome.
+
+A fillet ending at a corner with a missing face dereferences null in ChFi3d::IsTangentFaces.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d.cxx
+index e76af29399..b984fc1290 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d.cxx
+@@ -162,6 +162,12 @@ bool ChFi3d::IsTangentFaces(const TopoDS_Edge&  theEdge,
+                             const TopoDS_Face&  theFace2,
+                             const GeomAbs_Shape theOrder)
+ {
++  // A corner where a face meets itself has fewer faces than edges.
++  if (theEdge.IsNull() || theFace1.IsNull() || theFace2.IsNull())
++  {
++    return false;
++  }
++
+   if (theOrder == GeomAbs_G1 && BRep_Tool::Continuity(theEdge, theFace1, theFace2) != GeomAbs_C0)
+   {
+     return true;

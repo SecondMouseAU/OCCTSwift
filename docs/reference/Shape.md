@@ -590,8 +590,9 @@ public static func revolve(
 - **Horn torus:** an arc that starts on the axis and whose circle touches it sweeps a horn torus.
   OCCT writes both meridians of that face at the same parameter, so at some bearings the face had no
   area, or the area of a whole turn. The meridian is moved to its own parameter before the shape is
-  returned, here and in both `revolved` overloads (#3702). The `BRepFeat` revolved features are not
-  covered.
+  returned, here and in both `revolved` overloads (#3702). The repair does not reach the `BRepFeat`
+  revolved features, which are right only on a kernel holding the fix for ledger row `F0082`
+  (carried patch `0082`).
 - **OCCT:** `BRepPrimAPI_MakeRevol`.
 - **Example:**
   ```swift

@@ -6,9 +6,9 @@ import Testing
 /// Volumes are the pinned kernel's.
 ///
 /// They are read by `Scripts/repro/766-asymchamfer-cinert/` through
-/// the same `BRepFilletAPI_MakeChamfer::Add(d1, d2, edge, face)` call `OCCTShapeChamferTwoDistances`
-/// makes. A chamfer that ignored `dist2` (a symmetric chamfer at `dist1`) is a valid solid too, so
-/// validity alone cannot tell the two apart: only the volume removed does.
+/// the same call, `Add(d1, d2, edge, face)` on `BRepFilletAPI_MakeChamfer`, that
+/// `OCCTShapeChamferTwoDistances` makes. A chamfer that ignored `dist2` (a symmetric chamfer at
+/// `dist1`) is a valid solid too, so validity alone cannot tell the two apart: only the volume removed does.
 @Suite("Asymmetric Chamfer (Two Distances)")
 struct AsymmetricChamferTests {
     @Test("Two-distance chamfer on box edge")

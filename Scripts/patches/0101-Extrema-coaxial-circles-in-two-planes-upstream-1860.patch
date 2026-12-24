@@ -1,0 +1,77 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Data - Extrema_ExtElC answers coaxial circles in two planes
+
+Backport of Open-Cascade-SAS/OCCT#1860 (cae7b00f37daec23a03021b73e87c9c05881a720), merged
+upstream 2026-12-16.
+
+Upstream author: mfrutos.
+
+Extrema between coaxial circles in different planes miss the parallel solution.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtCC.cxx b/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtCC.cxx
+index 9a40df9f24..168d7c67ea 100644
+--- a/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtCC.cxx
++++ b/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtCC.cxx
+@@ -31,6 +31,8 @@
+ #include <Geom_Circle.hxx>
+ #include <Geom_Line.hxx>
+ #include <GeomAbs_CurveType.hxx>
++#include <gp_Circ.hxx>
++#include <gp_Pln.hxx>
+ #include <gp_Pnt.hxx>
+ #include <Precision.hxx>
+ #include <Standard_Failure.hxx>
+@@ -297,13 +299,25 @@ void Extrema_ExtCC::Perform()
+   {
+     // analytical case - two circles
+     bool           bIsDone;
+-    Extrema_ExtElC CCXtrem(myC[0]->Circle(), myC[1]->Circle());
++    const gp_Circ  aC1 = myC[0]->Circle();
++    const gp_Circ  aC2 = myC[1]->Circle();
++    Extrema_ExtElC CCXtrem(aC1, aC2);
+     bIsDone = CCXtrem.IsDone();
+     if (bIsDone)
+     {
+       PrepareResults(CCXtrem, false, U11, U12, U21, U22);
++      // Coaxial circles in two planes have a closed form only along a common
++      // angular range; arcs without one keep the general search's answer.
++      if (CCXtrem.IsParallel() && !myIsParallel
++          && gp_Pln(aC1.Location(), aC1.Axis().Direction()).SquareDistance(aC2.Location())
++               >= Precision::SquareConfusion())
++      {
++        bIsDone = false;
++        myDone  = false;
++        ClearSolutions();
++      }
+     }
+-    else
++    if (!bIsDone)
+     {
+       myECC.Perform();
+       PrepareResults(myECC, U11, U12, U21, U22);
+diff --git a/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtElC.cxx b/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtElC.cxx
+index d6637e1810..a3b2f1e72f 100644
+--- a/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtElC.cxx
++++ b/src/ModelingData/TKGeomBase/Extrema/Extrema_ExtElC.cxx
+@@ -982,6 +982,16 @@ Extrema_ExtElC::Extrema_ExtElC(const gp_Circ& C1, const gp_Circ& C2)
+   bIsSamePlane = aDc1.IsParallel(aDc2, aTolA) && aD2 < aTolD2;
+   if (!bIsSamePlane)
+   {
++    // Coaxial circles in two planes h apart: points at equal angles stand
++    // sqrt(h^2 + (R1 - R2)^2) apart, the least distance over a common range.
++    if (aDc1.IsParallel(aDc2, aTolA) && gp_Lin(C1.Axis()).Distance(aPc2) <= aTolD)
++    {
++      myIsPar          = true;
++      myNbExt          = 1;
++      myDone           = true;
++      const double aDR = C1.Radius() - C2.Radius();
++      mySqDist[0]      = aD2 + aDR * aDR;
++    }
+     return;
+   }
+ 

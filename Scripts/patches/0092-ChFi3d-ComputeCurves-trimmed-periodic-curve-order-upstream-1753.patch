@@ -1,0 +1,56 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - ChFi3d_ComputeCurves orders the end parameters of a trimmed periodic curve
+
+Backport of Open-Cascade-SAS/OCCT#1753 (3964181a53023e800557a3e3a9af94b0faa0d4b5), merged
+upstream 2026-12-07.
+
+Upstream author: gsdali.
+
+A fillet ending on the tangent line of an existing fillet is built on the long arc, with a
+large vertex tolerance.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+index 0417d61566..030db9dd75 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+@@ -59,6 +59,7 @@
+ #include <Geom_Ellipse.hxx>
+ #include <Geom_Line.hxx>
+ #include <Geom_RectangularTrimmedSurface.hxx>
++#include <Geom_TrimmedCurve.hxx>
+ #include <IntAna_QuadQuadGeo.hxx>
+ #include <IntCurveSurface_HInter.hxx>
+ #include <IntCurveSurface_IntersectionPoint.hxx>
+@@ -3776,6 +3777,18 @@ static void CurveCleaner(occ::handle<Geom_BSplineCurve>& BS, const double Tol, c
+   }
+ }
+ 
++namespace
++{
++//=================================================================================================
++
++//! Returns true if the curve, or the basis curve of a trimmed curve, is periodic.
++bool isBasisPeriodic(const occ::handle<Geom_Curve>& theCurve)
++{
++  const occ::handle<Geom_TrimmedCurve> aTrimmed = occ::down_cast<Geom_TrimmedCurve>(theCurve);
++  return aTrimmed.IsNull() ? theCurve->IsPeriodic() : aTrimmed->BasisCurve()->IsPeriodic();
++}
++} // namespace
++
+ //=======================================================================
+ // function : ComputeCurves
+ // purpose  : Calculates intersection between two HSurfaces.
+@@ -4098,7 +4111,7 @@ bool ChFi3d_ComputeCurves(const occ::handle<Adaptor3d_Surface>& S1,
+               }
+               ptestdeb = C3d->Value(Uf);
+               ptestfin = C3d->Value(Ul);
+-              if (C3d->IsPeriodic() && !(failedF && failedL))
++              if (isBasisPeriodic(C3d) && !(failedF && failedL))
+               {
+                 // assure the same order of ends, otherwise TrimmedCurve will take
+                 // the other part of C3d
