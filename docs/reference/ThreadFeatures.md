@@ -649,15 +649,12 @@ public static let buttress: ThreadProfile
 
 The near-radial (3°) load flank rises steeply to the crest; the 30° clearance flank falls back to the root. Verified against the DIN 513 table (e.g. S 10×2 → d3 = 6.528).
 
-Built by the same truncated-trapezoid construction as the symmetric forms, with the crest flat
-(`0.26 × P`) centred at `0.2722 × P` rather than at mid-pitch; the off-centre crest is what makes
-the two flanks differ. Root flat = `0.1936 × P` (#988).
+Built by the same truncated-trapezoid construction as the symmetric forms, with an off-centre crest, which is what makes the two flanks differ (#988). The pitch diameter is DIN 513's `d2 = d − 0.75 × P`: with both flank angles exact, that fixes the crest flat at `0.5 − 0.375 × (tan 3° + tan 30°) = 0.26384 × P`, and the root flat is the rest of the pitch, `0.18967 × P` (#3734).
 
 The cut path (`threadedHole`, and any non-cylinder target) cuts this profile's own outline, not a
-symmetric trapezoid: the groove of a tapped hole is the bolt's tooth (flanks 3° and 30°, `0.26 × P`
-across the crest line, `0.8064 × P` across the root line), so a hole and a shaft built from one
-`ThreadSpec` mate (#3624). The pitch diameter of this profile is `d − 0.7636 × P`; DIN 513's
-`d2 = d − 0.75 × P` is 0.0136 `P` above it.
+symmetric trapezoid: the groove of a tapped hole is the bolt's tooth (flanks 3° and 30°, `0.26384 × P`
+across the crest line, `0.81033 × P` across the root line), so a hole and a shaft built from one
+`ThreadSpec` mate (#3624).
 
 ---
 
