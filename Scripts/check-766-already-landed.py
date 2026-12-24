@@ -89,6 +89,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import git_fixture_env  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 DEFAULT_BASE = "origin/v5.0.0-766-execution"
@@ -390,6 +393,7 @@ def _fixture(tmp):
     first, the base diverges from it, the branch forks off the base, and the base then moves on.
     So merge-base(base, head), merge-base(main, head) and the base tip are three different commits,
     and a screen that used the wrong one gives a different answer this self-test can see."""
+    git_fixture_env.isolate()
     _sh(tmp, "git", "init", "-q", "-b", "basebranch", tmp)
     _sh(tmp, "git", "config", "user.email", "t@example.invalid")
     _sh(tmp, "git", "config", "user.name", "t")
@@ -599,6 +603,11 @@ def self_test():
             cases.append(("load_path_map refuses a map that cannot be read", False))
         except Refusal:
             cases.append(("load_path_map refuses a map that cannot be read", True))
+        with tempfile.TemporaryDirectory() as decoy_tmp:
+            leak = git_fixture_env.decoy_failure(lambda: _fixture(decoy_tmp))
+        if leak:
+            print("  %s" % leak)
+        cases.append(("a hook's GIT_DIR does not reach the fixture", leak is None))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

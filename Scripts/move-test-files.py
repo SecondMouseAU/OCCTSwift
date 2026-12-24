@@ -61,11 +61,15 @@ import argparse
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import git_fixture_env  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 
 
@@ -439,6 +443,7 @@ def run(root, map_path, apply):
 # --- self-test ---------------------------------------------------------------------------------
 
 def _repo(files):
+    git_fixture_env.isolate()
     d = tempfile.mkdtemp(prefix="mtf-")
     subprocess.run(["git", "init", "-q", d], check=True)
     for rel, text in files.items():
@@ -655,6 +660,8 @@ def self_test():
     check("a destination another table already claims is refused", cross_target_problems(mine, taken) != [])
     check("a file name the destination target already has is refused", cross_target_problems(mine, clash) != [])
     check("a cross-target row onto a free path is clean", cross_target_problems(mine, []) == [])
+    leak = git_fixture_env.decoy_failure(lambda: shutil.rmtree(_repo({"a.txt": "a\n"})))
+    check("a hook's GIT_DIR does not reach the fixture", leak is None, leak or "")
     bad = [r for r in results if not r[1]]
     for name, ok, detail in results:
         print("  %s  %s%s" % ("ok  " if ok else "FAIL", name, "" if ok else "  [" + detail[:200] + "]"))
