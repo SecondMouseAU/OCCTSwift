@@ -203,8 +203,11 @@ public final class FilletBuilder: @unchecked Sendable {
     /// Get the radius of a contour.
     ///
     /// - Parameter contour: The 1-based contour index, `1...contourCount`.
-    /// - Returns: The radius, or `-1` for a contour that does not exist, the value OCCT documents
-    ///   for an index outside its table. `0` and the negatives used to answer contour 1 (#3518).
+    /// - Returns: The radius, or `-1` where there is none to give: a contour that does not exist
+    ///   (`0` and the negatives used to answer contour 1, #3518), or one with no single radius,
+    ///   which is where ``isConstant(contour:)`` is `false`: an evolving radius, radii that differ
+    ///   along the contour, or a contour emptied by ``resetContour(_:)``. Those answered `0`
+    ///   (#3554).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!
@@ -212,6 +215,11 @@ public final class FilletBuilder: @unchecked Sendable {
     /// builder.addEdge(box.edges()[0], radius: 1)
     /// print(builder.radius(contour: 1))   // 1.0
     /// print(builder.radius(contour: 0))   // -1.0, not contour 1
+    ///
+    /// let evolving = FilletBuilder(shape: box)!
+    /// evolving.addEdge(box.edges()[0], radius1: 1, radius2: 3)
+    /// print(evolving.isConstant(contour: 1))   // false
+    /// print(evolving.radius(contour: 1))       // -1.0
     /// ```
     public func radius(contour: Int) -> Double {
         OCCTFilletBuilderGetRadius(handle, Int32(clamping: contour))
