@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### A thread cut with no readable volume is refused (#3735)
+
+The thread cut path accepted a candidate whose `volume` was nil on its bounding box alone. It is now refused and the next cutter is tried. `threadedHole`, and `threadedShaft` where it takes the cut path, return nil for a shape that encloses no volume, such as loose faces.
+
 ### Buttress threads have DIN 513's pitch diameter, d - 0.75 P (#3734)
 
 `ThreadProfile.buttress` had its pitch diameter at `d - 0.7623 P`. The crest flat is now `0.26384 P` (was `0.26 P`) and the root flat `0.18967 P` (was `0.1936 P`), so the pitch diameter is `d - 0.75 P` on shafts and tapped holes alike. Flank angles (3 and 30 degrees) and the core diameter are unchanged.
