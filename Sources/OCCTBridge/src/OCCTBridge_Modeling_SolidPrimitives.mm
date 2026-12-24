@@ -41,6 +41,12 @@
 #include <HLRBRep_HLRToShape.hxx>
 #include <HLRAlgo_Projector.hxx>
 
+#include <Geom_ToroidalSurface.hxx>
+#include <Geom2d_Line.hxx>
+#include <Geom_Curve.hxx>
+#include <ElCLib.hxx>
+#include <BRep_Tool.hxx>
+#include <Precision.hxx>
 #include <BRep_Builder.hxx>
 #include <BRepLib_FindSurface.hxx>
 #include <BRepLib.hxx>
@@ -1456,6 +1462,57 @@ OCCTShapeRef OCCTShapeCreateSphereOrientedSegment(double originX,
   }
 }
 
+// #3702: on a horn torus (major radius equal to minor, to Precision::Confusion()),
+// BRepSweep_Rotation::SetGeneratingPCurve takes a meridian that starts at the torus centre, which
+// is on the axis, to lie at u = 0, without asking which of the two meridians it is given. Both get
+// the pcurve u = 0, so the face has no extent below a half turn (area 0, invalid) and the area of a
+// whole turn above it. It happens only where rounding leaves the major radius the larger of the
+// two, which is what makes OCCT build a torus at all, so the same geometry is right at one bearing
+// and wrong at the next (Scripts/repro/3702/). The meridian's own 3D curve says which u it is at,
+// and the pcurve is moved there. A whole turn's meridian is a seam and is right as built.
+static void occtRepairHornTorusMeridians(const TopoDS_Shape& shape)
+{
+  BRep_Builder builder;
+  for (TopExp_Explorer faces(shape, TopAbs_FACE); faces.More(); faces.Next())
+  {
+    const TopoDS_Face&                 face = TopoDS::Face(faces.Current());
+    const Handle(Geom_ToroidalSurface) torus =
+      Handle(Geom_ToroidalSurface)::DownCast(BRep_Tool::Surface(face));
+    if (torus.IsNull()
+        || std::abs(torus->MajorRadius() - torus->MinorRadius()) > Precision::Confusion())
+      continue;
+    const gp_Ax3& frame = torus->Position();
+    for (TopExp_Explorer edges(face, TopAbs_EDGE); edges.More(); edges.Next())
+    {
+      const TopoDS_Edge& edge = TopoDS::Edge(edges.Current());
+      if (BRep_Tool::Degenerated(edge) || BRep_Tool::IsClosed(edge, face))
+        continue;
+      double                    first = 0.0, last = 0.0;
+      const Handle(Geom2d_Line) line =
+        Handle(Geom2d_Line)::DownCast(BRep_Tool::CurveOnSurface(edge, face, first, last));
+      // A meridian is a line of constant u; the other two boundaries are lines of constant v.
+      if (line.IsNull() || std::abs(line->Direction().X()) > Precision::Angular())
+        continue;
+      double                   from = 0.0, to = 0.0;
+      const Handle(Geom_Curve) curve = BRep_Tool::Curve(edge, from, to);
+      if (curve.IsNull())
+        continue;
+      const gp_Vec offset(frame.Location(), curve->Value(0.5 * (from + to)));
+      const double x = offset.Dot(gp_Vec(frame.XDirection()));
+      const double y = offset.Dot(gp_Vec(frame.YDirection()));
+      if (std::hypot(x, y) <= Precision::Confusion())
+        continue;
+      const double u     = ElCLib::InPeriod(std::atan2(y, x), 0.0, 2.0 * M_PI);
+      const double shift = std::remainder(u - line->Location().X(), 2.0 * M_PI);
+      if (std::abs(shift) <= Precision::Angular())
+        continue;
+      Handle(Geom2d_Line) moved =
+        new Geom2d_Line(gp_Pnt2d(u, line->Location().Y()), line->Direction());
+      builder.UpdateEdge(edge, moved, face, BRep_Tool::Tolerance(edge));
+    }
+  }
+}
+
 OCCTShapeRef OCCTShapeCreateRevolution(OCCTWireRef profile,
                                        double      axisX,
                                        double      axisY,
@@ -1482,6 +1539,7 @@ OCCTShapeRef OCCTShapeCreateRevolution(OCCTWireRef profile,
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    occtRepairHornTorusMeridians(maker.Shape());
     return new OCCTShape(maker.Shape());
   }
   catch (...)
@@ -1562,6 +1620,7 @@ OCCTShapeRef OCCTShapeCreateRevolutionFull(OCCTShapeRef shape,
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    occtRepairHornTorusMeridians(maker.Shape());
     return new OCCTShape(maker.Shape());
   }
   catch (...)
@@ -1592,6 +1651,7 @@ OCCTShapeRef OCCTShapeCreateRevolutionPartial(OCCTShapeRef shape,
     maker.Build();
     if (!maker.IsDone())
       return nullptr;
+    occtRepairHornTorusMeridians(maker.Shape());
     return new OCCTShape(maker.Shape());
   }
   catch (...)

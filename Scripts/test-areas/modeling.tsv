@@ -227,3 +227,4 @@ Tests/OCCTModelingTests/Sweeps/PipeShellBuilderSolidTests.swift	Tests/OCCTModeli
 Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellLawParameterTests.swift	Sweeps	-	which spine parameter a pipeShellWithLaw scale law follows (#3682)
 Tests/OCCTModelingTests/Booleans/HugeTimeoutTests.swift	Tests/OCCTModelingTests/Booleans/HugeTimeoutTests.swift	Booleans	-	a timeout past the clock range is no bound
 Tests/OCCTModelingTests/Sweeps/PipeShellSpineParameterTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellSpineParameterTests.swift	Sweeps	-	multi-section sweep misses differing sections on a spine with uneven parameter
+Tests/OCCTModelingTests/Sweeps/HornTorusRevolveTests.swift	Tests/OCCTModelingTests/Sweeps/HornTorusRevolveTests.swift	Sweeps	-	revolving an arc whose circle touches the axis
