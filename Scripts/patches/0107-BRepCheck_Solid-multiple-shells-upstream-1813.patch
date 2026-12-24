@@ -1,0 +1,32 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling - Fix crash in BRepCheck_Solid with multiple shells
+
+Backport of Open-Cascade-SAS/OCCT#1813 (599ff90aa7de9aeb21699b9479dc440909fa221a), merged
+upstream 2026-12-20.
+
+Upstream author: GeeBee2.
+
+BRepCheck_Solid crashes on a solid with more than two outer shells.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Solid.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Solid.cxx
+index 851485df9c..7cc84bb756 100644
+--- a/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Solid.cxx
++++ b/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Solid.cxx
+@@ -297,11 +297,10 @@ void BRepCheck_Solid::Minimum()
+     if (!bIsHole)
+     {
+       ++aNbVTS1;
+-      if (aNbVTS1 > 1)
++      if (aNbVTS1 == 2)
+       {
+         // Too many growths
+         BRepCheck::Add(aLST, BRepCheck_EnclosedRegion);
+-        break;
+       }
+     }
+   }

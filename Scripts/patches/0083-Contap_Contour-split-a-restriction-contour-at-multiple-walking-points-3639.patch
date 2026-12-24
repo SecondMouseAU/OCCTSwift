@@ -1,0 +1,60 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Split a restriction contour where two walking lines meet on it
+
+Exact hidden-line removal gives the outer half of a torus outline as hidden
+when the seam meridian lies on the silhouette.
+
+The seam is then a contour over its whole length, which Contap_Contour reports
+as a restriction line. The walking contour lines that cross the torus (the top
+and bottom circles of a torus seen side on) end on the seam, and HLR splits the
+seam edge there only if the walking point carries the arc (IsOnArc). Such a
+point gets its arc from the last block of Contap_Contour::Perform, which skips
+points already flagged multiple. Two walking lines reaching one point of the
+seam from its two sides (u = 0 and u = 2*PI) make each other multiple, so the
+seam edge stays whole. The hiding pass then has one full circle, half visible
+and half hidden, with no vertex between the halves, and reports all of it as
+hidden. Turned 0.001 degrees the two ends no longer coincide and the seam is
+split.
+
+A multiple point which is not yet on an arc is now processed as well, when its
+projection lies inside the arc. At the ends of an arc nothing changes.
+
+Measured on HLRBRep_Algo with a torus (30, 8) seen along -Y: the visible
+outline reached y = 30 before and reaches y = 38 after, and the seam is split
+at v = +/-PI/2. The same defect and repair were measured on a fat torus
+(12, 10), a NURBS torus and a revolved ellipse, along both axes normal to the
+seam plane. Cylinder, sphere and cone use the analytic contour and are
+unaffected.
+
+Tracked as SecondMouseAU/OCCTSwift#3639.
+---
+diff --git a/src/ModelingAlgorithms/TKHLR/Contap/Contap_Contour.cxx b/src/ModelingAlgorithms/TKHLR/Contap/Contap_Contour.cxx
+index 26938105..be003be2 100644
+--- a/src/ModelingAlgorithms/TKHLR/Contap/Contap_Contour.cxx
++++ b/src/ModelingAlgorithms/TKHLR/Contap/Contap_Contour.cxx
+@@ -1891,7 +1891,10 @@ void Contap_Contour::Perform(const occ::handle<Adaptor3d_TopolTool>& Domain)
+         for (ivt1 = 1; ivt1 <= Nbvt1; ivt1++)
+         {
+           Contap_Point& ptvt = theli.Vertex(ivt1);
+-          if (!ptvt.IsOnArc() && !ptvt.IsMultiple())
++          // A point already flagged multiple is processed too: two walking lines
++          // which end at the same point of a restriction solution (the two sides
++          // of a seam) are multiple, but the arc still has to be split there.
++          if (!ptvt.IsOnArc())
+           {
+             double Up, Vp;
+             ptvt.Parameters(Up, Vp);
+@@ -1909,7 +1912,12 @@ void Contap_Contour::Perform(const occ::handle<Adaptor3d_TopolTool>& Domain)
+                 if (projok)
+                 {
+                   double dist = Ptproj.Distance(gp_Pnt2d(Up, Vp));
+-                  if (dist <= Preci)
++                  // At an end of the arc there is nothing to split, and a multiple
++                  // point there has been handled by ProcessSegments.
++                  const bool isInside =
++                    paramproj > thearc->FirstParameter() + Precision::PConfusion()
++                    && paramproj < thearc->LastParameter() - Precision::PConfusion();
++                  if (dist <= Preci && (isInside || !ptvt.IsMultiple()))
+                   {
+                     // Calcul de la transition
+ 

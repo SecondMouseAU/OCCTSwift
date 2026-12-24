@@ -96,3 +96,30 @@ F0078	hardening	BinLDrivers ReadSubTree refuses a label nested too deeply	-	-	no
 F0079	hardening	IntCurve_IntConicConic brings an angle into a turn in one step	-	-	none
 F0080	hardening	IntTools_FaceFace Perform refuses a face without a surface	-	-	none
 F0081	wrong-answer	BRepFill_PipeShell places a section at the parameter the sweep gives it	-	-	none
+F0082	wrong-answer	BRepSweep_Rotation puts a horn torus meridian that starts at the torus centre at the rotation angle	OCCT#1566	-	none
+F0083	wrong-answer	Contap_Contour splits a seam contour where two walking lines meet on it	-	-	none
+F0084	hardening	OBJ, STL and VRML readers and STEP oriented edges refuse malformed records	OCCT#1514	-	none
+F0085	wrong-answer	A partial XBF read resolves deep backward references	OCCT#1528	-	none
+F0086	wrong-answer	BRepMesh triangulates a conical face with a tilted seam pcurve	OCCT#1605	-	none
+F0087	wrong-answer	UnifySameDomain unifies mirrored conical faces	OCCT#1705	-	none
+F0088	wrong-answer	FaceExplorer classifies a point at the end of a circular pcurve	OCCT#1713	-	none
+F0089	wrong-answer	OffsetWire offsets a circular wire in the asked direction	OCCT#1760	-	none
+F0090	wrong-answer	UnifySameDomain reconstructs a mirrored seam	OCCT#1778	-	none
+F0091	wrong-answer	PointCloudShape sizes faces from the computed density	OCCT#1551	-	none
+F0092	wrong-answer	ChFi3d_ComputeCurves orders the parameters of a trimmed periodic curve	OCCT#1753	-	none
+F0093	wrong-answer	PerformMoreSurfdata indexes the vertex stripe	OCCT#1714	-	none
+F0094	crash-guard	NbSurf Sect and ComputedSurface answer on a contour with no surface data	OCCT#1732	-	none
+F0095	wrong-answer	Contap_HContTool samples the V range symmetrically	OCCT#1562	-	none
+F0096	wrong-answer	StepToGeom accepts a line whose vector is small	OCCT#1814	-	none
+F0097	crash-guard	STEPCAFControl_Reader copes with a representation that has no items	OCCT#1899	-	none
+F0098	crash-guard	FilSpine SetRadius at a vertex after Build does not crash	OCCT#1893	-	none
+F0099	wrong-answer	ChFi3d a rebuilt fillet or chamfer is not the input	OCCT#1891	-	none
+F0100	crash-guard	ChFi3d a second Build does not crash	OCCT#1890	-	none
+F0101	wrong-answer	Extrema answers coaxial circles in two planes	OCCT#1860	-	none
+F0102	crash-guard	ChFi3d IsTangentFaces copes with a missing face	OCCT#1850	-	none
+F0103	wrong-answer	IsDeleted of a fillet or chamfer answers for edges and vertices	OCCT#1836	-	none
+F0104	wrong-answer	MakeThickSolid shells a solid left in several pieces	OCCT#1674	-	none
+F0105	wrong-answer	Approx_SameParameter reports an infinite tolerance for a sample that is not a number	OCCT#1844	-	none
+F0106	crash-guard	RibSlot and the LocOpe edge finders skip degenerated edges	OCCT#1901	-	none
+F0107	crash-guard	BRepCheck_Solid copes with more than two outer shells	OCCT#1813	-	none
+F0108	wrong-answer	SplitSolid keeps the solid when fillets consume every original face	OCCT#1920	-	none

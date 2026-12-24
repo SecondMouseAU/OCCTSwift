@@ -1,0 +1,101 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix crash in NbSurf, Sect and ComputedSurface on a contour with no surface data
+
+Backport of Open-Cascade-SAS/OCCT#1732 (45fe2f5d85f3ed10b7223c6023331805a4593dda), merged
+upstream 2026-12-07.
+
+Upstream author: gsdali.
+
+NbSurf, Sect and ComputedSurface dereference null on a contour with no surface data (before
+Build, after Reset).
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_1.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_1.cxx
+index ee5a5f36e4..9f354dc2b8 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_1.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_1.cxx
+@@ -481,8 +481,16 @@ occ::handle<Geom_Surface> ChFi3d_Builder::ComputedSurface(const int IC, const in
+       break;
+     }
+   }
+-  occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>> hd    = st->SetOfSurfData();
+-  int                                                              isurf = hd->Value(IS)->Surf();
++  if (st.IsNull())
++  {
++    return occ::handle<Geom_Surface>();
++  }
++  occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>> hd = st->SetOfSurfData();
++  if (hd.IsNull())
++  {
++    return occ::handle<Geom_Surface>();
++  }
++  int isurf = hd->Value(IS)->Surf();
+   return myDS->Surface(isurf).Surface();
+ }
+ 
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
+index a087d267d6..62cc6f3200 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
+@@ -631,7 +631,10 @@ int ChFi3d_ChBuilder::NbSurf(const int IC) const
+   {
+     if (i == IC)
+     {
+-      return itel.Value()->SetOfSurfData()->Length();
++      // The contour has no surface data until Build or Simulate reaches it.
++      const occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>>& aSurfData =
++        itel.Value()->SetOfSurfData();
++      return aSurfData.IsNull() ? 0 : aSurfData->Length();
+     }
+   }
+   return 0;
+@@ -650,7 +653,13 @@ occ::handle<NCollection_HArray1<ChFiDS_CircSection>> ChFi3d_ChBuilder::Sect(cons
+   {
+     if (i == IC)
+     {
+-      occ::handle<Standard_Transient> bid = itel.Value()->SetOfSurfData()->Value(IS)->Simul();
++      const occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>>& aSurfData =
++        itel.Value()->SetOfSurfData();
++      if (aSurfData.IsNull())
++      {
++        return occ::handle<NCollection_HArray1<ChFiDS_CircSection>>();
++      }
++      occ::handle<Standard_Transient> bid = aSurfData->Value(IS)->Simul();
+       res = occ::down_cast<NCollection_HArray1<ChFiDS_CircSection>>(bid);
+       return res;
+     }
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
+index d2b91f7239..465d80e8be 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_FilBuilder.cxx
+@@ -444,7 +444,10 @@ int ChFi3d_FilBuilder::NbSurf(const int IC) const
+   {
+     if (i == IC)
+     {
+-      return itel.Value()->SetOfSurfData()->Length();
++      // The contour has no surface data until Build or Simulate reaches it.
++      const occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>>& aSurfData =
++        itel.Value()->SetOfSurfData();
++      return aSurfData.IsNull() ? 0 : aSurfData->Length();
+     }
+   }
+   return 0;
+@@ -462,7 +465,13 @@ occ::handle<NCollection_HArray1<ChFiDS_CircSection>> ChFi3d_FilBuilder::Sect(con
+   {
+     if (i == IC)
+     {
+-      occ::handle<Standard_Transient> bid = itel.Value()->SetOfSurfData()->Value(IS)->Simul();
++      const occ::handle<NCollection_HSequence<occ::handle<ChFiDS_SurfData>>>& aSurfData =
++        itel.Value()->SetOfSurfData();
++      if (aSurfData.IsNull())
++      {
++        return occ::handle<NCollection_HArray1<ChFiDS_CircSection>>();
++      }
++      occ::handle<Standard_Transient> bid = aSurfData->Value(IS)->Simul();
+       res = occ::down_cast<NCollection_HArray1<ChFiDS_CircSection>>(bid);
+       return res;
+     }

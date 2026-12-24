@@ -137,8 +137,8 @@ struct ZeroMassResultsTests {
         #expect(abs(v - 6000.0) < 1e-6, "want the solid's own volume, got \(v)")
     }
 
-    /// The behaviour change with downstream teeth. `BRep_Tool::IsClosed` counts topological edge
-    /// sharing, so faces that merely coincide geometrically are not a closed shell.
+    /// The behaviour change with downstream teeth. `IsClosed` of `BRep_Tool` counts topological
+    /// edge sharing, so faces that merely coincide geometrically are not a closed shell.
     ///
     /// Sewing is what
     /// makes them one.

@@ -390,8 +390,9 @@ public final class Drawing: @unchecked Sendable {
     ///
     /// **A torus's outline can come out hidden** (#3639). When the torus's seam meridian lies on
     /// the silhouette, OCCT's exact HLR puts the outer half of the outline on that side in the
-    /// hidden edges, not the visible ones. Turn the solid so its seam leaves the silhouette, or
-    /// use ``projectFast(_:direction:deflection:)``:
+    /// hidden edges, not the visible ones. A kernel holding the fix for ledger row `F0083`
+    /// (``Kernel/hasFix(_:)``) draws it as visible. On a kernel without it, turn the solid so its
+    /// seam leaves the silhouette, or use ``projectFast(_:direction:deflection:)``:
     ///
     /// ```swift
     /// let torus = Shape.torus(majorRadius: 30, minorRadius: 8)!  // seam at +X
@@ -400,7 +401,7 @@ public final class Drawing: @unchecked Sendable {
     /// // The view's y axis is model X here.
     /// let exact = Drawing.project(torus, direction: along)!
     /// let clear = Drawing.project(turned, direction: along)!
-    /// print(exact.visibleEdges!.bounds!.max.y)  // 30.0..., the outline to 38 is hidden
+    /// print(exact.visibleEdges!.bounds!.max.y)  // 38.0... with F0083, else 30.0...
     /// print(clear.visibleEdges!.bounds!.max.y)  // 38.0...
     /// ```
     ///
