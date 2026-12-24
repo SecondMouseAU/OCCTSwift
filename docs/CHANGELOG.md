@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### A multi-section sweep on a B-spline spine can miss its sections: documented (#3720)
+
+OCCT places each section of `pipeShellMultiSection` at its arc length and runs between them in the spine's curve parameter, so on a B-spline spine sections that differ land at the wrong points. Use a spine whose parameter is its arc length; the reference page shows how. Behaviour is unchanged.
+
 ### The OSD host probe no longer depends on the machine's OS release (#3551)
 
 `766-foundation-osd-io` prints whether `OSD_Host::SystemVersion()` equals `uname`'s sysname and release instead of the two strings, so its transcript reproduces on any Darwin release.
