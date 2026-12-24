@@ -1,7 +1,6 @@
 import Foundation
 import OCCTSwift
 import Testing
-import simd
 
 /// Revolving an arc whose circle touches the axis, a horn torus.
 ///
