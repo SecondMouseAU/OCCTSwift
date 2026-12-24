@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Exact projection can hide a torus's outline on its seam: documented (#3639)
+
+When a torus's seam meridian lies on the silhouette, `Drawing.project` gives the outer half of the outline on that side as hidden. Turn the solid so the seam leaves the silhouette, or use `Drawing.projectFast`. Behaviour is unchanged.
+
 ### A multi-section sweep on a B-spline spine can miss its sections: documented (#3720)
 
 OCCT places each section of `pipeShellMultiSection` at its arc length and runs between them in the spine's curve parameter, so on a B-spline spine sections that differ land at the wrong points. Use a spine whose parameter is its arc length; the reference page shows how. Behaviour is unchanged.

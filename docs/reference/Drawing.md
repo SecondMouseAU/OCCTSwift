@@ -618,6 +618,21 @@ The underlying algorithm uses `HLRBRep_Algo` for exact edge-geometry HLR, slower
     perspective case.
 - **Returns:** `Drawing` containing the projected edge compounds, or `nil` if the shape is null, HLR fails, or a perspective focal distance is not strictly positive.
 - **OCCT:** `HLRBRep_Algo` + `HLRAlgo_Projector` + `HLRBRep_HLRToShape`.
+- **A torus's outline can come out hidden** (#3639). When the torus's seam meridian lies on the
+  silhouette, OCCT's exact HLR puts the outer half of the outline on that side in the hidden edges.
+  A seam 0.001 degrees off the silhouette is drawn correctly, and a cylinder and a sphere seen the
+  same way lost nothing. No bridge or kernel fix is in place. Turn the solid so its seam leaves the
+  silhouette, or use `projectFast`:
+  ```swift
+  let torus = Shape.torus(majorRadius: 30, minorRadius: 8)!  // seam at +X
+  let along = SIMD3<Double>(0, -1, 0)
+  let turned = torus.rotated(axis: SIMD3(0, 0, 1), angle: .pi / 6)!
+  // The view's y axis is model X here.
+  let exact = Drawing.project(torus, direction: along)!
+  let clear = Drawing.project(turned, direction: along)!
+  print(exact.visibleEdges!.bounds!.max.y)  // 30.0..., the outline to 38 is hidden
+  print(clear.visibleEdges!.bounds!.max.y)  // 38.0...
+  ```
 - **Example:**
   ```swift
   let box = Shape.box(width: 100, height: 50, depth: 30)!
