@@ -146,9 +146,10 @@ what the UNPATCHED kernel did (a hang, a SIGSEGV, a cone area off by `cos(a)`), 
 fixes it, and the hardened kernel therefore prints something else. Re-recording one would erase the
 only place that says what the defect was (`GPropCylConeTests.swift`, `BisectorDomainTests.swift`
 and `Scripts/repro/2992/README.md` cite them for that); leaving it red teaches people to read past
-a failing check. Five were in that position on the `kernel-8.0.2-c1` pin (#3537): four explained by
-carried patches `0075`, `0050`/`0051` and `0073`/`0074`, and one, `766-foundation-osd-io`, by the
-machine rather than the kernel (its transcript holds the capturing host's OS release, #3551).
+a failing check. Four were in that position on the `kernel-8.0.2-c1` pin (#3537), explained by
+carried patches `0075`, `0050`/`0051` and `0073`/`0074`. A difference that is the machine and not
+the kernel is better removed at the probe: `766-foundation-osd-io` printed the host's OS release,
+and prints the comparison it was there to make instead (#3551).
 
 So the module-level `ACKNOWLEDGED` table says so, in the shape of `check-pinned-asset-patches.py`'s
 table of the same name: `{(asset key, pair label): {explained_by, covers, reason}}`. `explained_by`
@@ -307,18 +308,6 @@ ACKNOWLEDGED = {
                   "and make them stop at a failed stream, so the hardened kernel throws "
                   "Standard_Failure. Both were rebased onto OCCT 8.0.2; the output is identical "
                   "on kernel.9 and kernel-8.0.2-c1.",
-    },
-    (PINNED_KEY, "766-foundation-osd-io/probe.mm"): {
-        "explained_by": ("environment",),
-        "covers": (
-            r'^SystemVersion\(\) = "Darwin [0-9.]+", uname sysname\+release = "Darwin [0-9.]+"$',
-        ),
-        "reason": "The line prints the host's OS release, and the transcript holds the release "
-                  "of the machine that captured it. It is the machine, not the kernel: the output "
-                  "is identical on kernel.9 and kernel-8.0.2-c1 on one host. Tracked as #3551; "
-                  "what the line claims, that SystemVersion() equals uname's sysname and release, "
-                  "is not compared by this row, which only keeps the release number from failing "
-                  "the run.",
     },
 }
 ACK_VERDICTS = ("DIFF-VALUES", "TRANSCRIPT-EXTRA", "RERUN-EXTRA")

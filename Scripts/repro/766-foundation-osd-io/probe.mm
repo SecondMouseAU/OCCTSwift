@@ -86,10 +86,11 @@ int main()
            (int)(kernel == posix),
            (int)(!kernel.empty() && kernel.back() == '.'),
            (int)(label(kernel) == label(posix)));
-    printf("SystemVersion() = \"%s\", uname sysname+release = \"%s %s\"\n",
-           host.SystemVersion().ToCString(),
-           u.sysname,
-           u.release);
+    // Printed as a comparison, not as the two strings: they hold this machine's OS release, so
+    // the transcript would differ on every other Darwin release. #3551.
+    const std::string version = host.SystemVersion().ToCString();
+    printf("SystemVersion() == uname sysname+release: %d\n",
+           (int)(version == std::string(u.sysname) + " " + u.release));
     printf("InternetAddress() parses as an IPv4 dotted quad: %d\n",
            inet_pton(AF_INET, ip.ToCString(), &a) == 1);
   }
