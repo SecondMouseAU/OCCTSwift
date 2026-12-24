@@ -27,6 +27,22 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Exact projection can hide a torus's outline on its seam: documented (#3639)
+
+When a torus's seam meridian lies on the silhouette, `Drawing.project` gives the outer half of the outline on that side as hidden. Turn the solid so the seam leaves the silhouette, or use `Drawing.projectFast`. Behaviour is unchanged.
+
+### A multi-section sweep on a B-spline spine can miss its sections: documented (#3720)
+
+OCCT places each section of `pipeShellMultiSection` at its arc length and runs between them in the spine's curve parameter, so on a B-spline spine sections that differ land at the wrong points. Use a spine whose parameter is its arc length; the reference page shows how. Behaviour is unchanged.
+
+### The OSD host probe no longer depends on the machine's OS release (#3551)
+
+`766-foundation-osd-io` prints whether `OSD_Host::SystemVersion()` equals `uname`'s sysname and release instead of the two strings, so its transcript reproduces on any Darwin release.
+
+### The pre-commit hook no longer writes into the real repository from a linked worktree (#3571)
+
+Self-tests that build a git fixture now drop the `GIT_DIR`, `GIT_INDEX_FILE` and related variables a hook exports, and the hook drops them before running any self-test. Previously a commit through the hook from a linked worktree could set `core.bare`, rewrite `user.name`, create branches and tags, and add commits to the current branch.
+
 ## v4.1.0
 
 ### A physical material can be set on a part and reaches STEP (#3649)
