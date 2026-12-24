@@ -107,6 +107,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import git_fixture_env  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SCRIPTS = os.path.join(ROOT, "Scripts")
 
@@ -833,6 +836,7 @@ STRONG_TEST = """import Testing
 
 def _fixture(tmp):
     """`main` and a head that differ in the four ways the gain metric must tell apart."""
+    git_fixture_env.isolate()
     _sh(tmp, "git", "init", "-q", "-b", "mainbranch", tmp)
     _sh(tmp, "git", "config", "user.email", "t@example.invalid")
     _sh(tmp, "git", "config", "user.name", "t")
@@ -1195,6 +1199,11 @@ def self_test():
         cases.append(("with a path map the dropped-line count is read at the new path",
                       paired["Tests/OCCTFooTests/FTests.swift"]["dropped"] == by_path["Tests/OCCTFooTests/FTests.swift"]["dropped"]
                       and by_path["Tests/OCCTFooTests/FTests.swift"]["dropped"]))
+        with tempfile.TemporaryDirectory() as decoy_tmp:
+            leak = git_fixture_env.decoy_failure(lambda: _fixture(decoy_tmp))
+        if leak:
+            print("  %s" % leak)
+        cases.append(("a hook's GIT_DIR does not reach the fixture", leak is None))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         shutil.rmtree(scratch, ignore_errors=True)
