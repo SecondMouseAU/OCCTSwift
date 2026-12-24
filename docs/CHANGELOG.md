@@ -27,6 +27,17 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### The kernel is `kernel-8.0.2-c3`: three fixes of our own and twenty-five from upstream (#3720, #3702, #3639)
+
+The carry kernel is rebuilt on OCCT `V8_0_2` with seventy-nine carried patches, twenty-eight of them new, and the wasm kernel with it.
+
+- **`Shape.pipeShellMultiSection` meets its sections on any spine (#3720, patch `0081`).** On a spine edge whose parameter is not its arc length, a B-spline or Bezier spine for instance, the swept surface missed the sections it was given, by 0.055 on a closed spline of length 51. It now meets them to 0.00003.
+- **A revolve that makes a horn torus is right in the kernel (#3702, patch `0082`).** `BRepSweep_Rotation` gave both meridians the same parameter, so some bearings produced a face of no area. The bridge repair that already corrected `Shape.revolve` stays; the kernel fix also covers revolved features.
+- **Exact hidden-line removal draws a torus's whole outline (#3639, patch `0083`).** With the seam on the silhouette, the outer half of the outline was returned among the hidden edges.
+- **Twenty-five upstream fixes merged after OCCT 8.0.2 (patches `0084` to `0108`).** Among them: fillet and chamfer rebuild crashes (OCCT#1890, #1891, #1893), `IsDeleted` on fillet makers (#1836), a thick solid from a shell in several pieces (#1674), coaxial circles in `Extrema` (#1860), mirrored conical faces in `UnifySameDomain` (#1705, #1778), circular wire offset direction (#1760), a STEP representation with no items (#1899), and hardening of the OBJ, STL, VRML and XBF readers (#1514, #1528).
+
+A result that one of these fixes changes was wrong before it. No Swift or bridge signature changes.
+
 ### Trapezoidal threads can be built with ISO 2901's crest clearance (#3653)
 
 `ThreadSpec` has a new `crestClearance` (mm, default nil), and `ThreadSpec.isoTrapezoidalCrestClearance(pitch:)` returns the standard's `ac` for a pitch. With it set on a `.trapezoidal` spec, `threadedHole` cuts out to `D4 = d + 2 ac` and `threadedShaft` cuts the core down to `d3 = d - P - 2 ac`. On any other form, or with a value that cannot be built, both answer nil.
