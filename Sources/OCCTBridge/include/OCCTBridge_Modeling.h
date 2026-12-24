@@ -4010,7 +4010,8 @@ int32_t OCCTFilletBuilderNbFaultyContours(OCCTFilletBuilderRef _Nonnull builder)
 /// Number of faulty vertices.
 int32_t OCCTFilletBuilderNbFaultyVertices(OCCTFilletBuilderRef _Nonnull builder);
 
-/// Get radius of a contour (1-based index). -1 outside 1..NbContours().
+/// Get radius of a contour (1-based index). -1 outside 1..NbContours(), and for a contour that has
+/// no single radius (OCCTFilletBuilderIsConstant false).
 double OCCTFilletBuilderGetRadius(OCCTFilletBuilderRef _Nonnull builder, int32_t contourIndex);
 
 /// Get length of a contour (1-based index). -1 outside 1..NbContours().

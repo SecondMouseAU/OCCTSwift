@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### FilletBuilder.radius(contour:) answers -1 where there is no single radius (#3554)
+
+It answered `0` for an evolving contour, for one whose radii differ, and for one emptied by `resetContour(_:)`, because OCCT throws there. It now answers `-1`, as it does for a contour that does not exist. Use `isConstant(contour:)` to ask first.
+
 ### Revolving a horn torus gives the right face at every bearing (#3702)
 
 `Shape.revolve` and `Shape.revolved` of an arc that starts on the axis, on a circle touching the axis, could return a face of zero area, or (past a half turn) one covering a whole turn, depending on the bearing of the arc. The face now matches the requested angle.
