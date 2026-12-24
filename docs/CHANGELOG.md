@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Trapezoidal threads can be built with ISO 2901's crest clearance (#3653)
+
+`ThreadSpec` has a new `crestClearance` (mm, default nil), and `ThreadSpec.isoTrapezoidalCrestClearance(pitch:)` returns the standard's `ac` for a pitch. With it set on a `.trapezoidal` spec, `threadedHole` cuts out to `D4 = d + 2 ac` and `threadedShaft` cuts the core down to `d3 = d - P - 2 ac`. On any other form, or with a value that cannot be built, both answer nil.
+
 ### A thread cut with no readable volume is refused (#3735)
 
 The thread cut path accepted a candidate whose `volume` was nil on its bounding box alone. It is now refused and the next cutter is tried. `threadedHole`, and `threadedShaft` where it takes the cut path, return nil for a shape that encloses no volume, such as loose faces.
