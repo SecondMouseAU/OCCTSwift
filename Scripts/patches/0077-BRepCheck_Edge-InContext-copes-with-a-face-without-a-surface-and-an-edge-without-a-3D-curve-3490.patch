@@ -29,24 +29,16 @@ shapes are invalid, as they were whenever they did not fault, and now say so.
 Tracked as SecondMouseAU/OCCTSwift#3490, the structurally inconsistent shape that BRepCheck
 faults on.
 
+Rebased onto OCCT master bac8398664: upstream OCCT#1916 (fb5861c815) now returns
+BRepCheck_NoSurface for a face without a surface, so that hunk is dropped; what remains is
+the refusal to project a curve-on-surface reference onto a plane. On master this check also
+precedes the new line branch.
 ---
 diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Edge.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Edge.cxx
+index 42c5059b6422f86588978766e93abbe1bb1d2570..3bf0a55247a3e56a79c27481fb8159853237b3fc 100644
 --- a/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Edge.cxx
 +++ b/src/ModelingAlgorithms/TKTopAlgo/BRepCheck/BRepCheck_Edge.cxx
-@@ -338,6 +338,12 @@ void BRepCheck_Edge::InContext(const TopoDS_Shape& S)
-         TopLoc_Location                  LE    = myShape.Location() * myCref->Location();
-         const gp_Trsf&                   Etrsf = LE.Transformation();
-         bool                             pcurvefound = false;
-+        // a face without a surface has no curve on it to check; BRepCheck_Face reports the surface
-+        if (Su.IsNull())
-+        {
-+          BRepCheck::Add(lst, BRepCheck_NoCurveOnSurface);
-+          return;
-+        }
- 
-         NCollection_List<occ::handle<BRep_CurveRepresentation>>::Iterator itcr(TE->Curves());
-         constexpr double eps           = Precision::PConfusion();
-@@ -470,8 +476,10 @@ void BRepCheck_Edge::InContext(const TopoDS_Shape& S)
+@@ -489,8 +489,10 @@ void BRepCheck_Edge::InContext(const TopoDS_Shape& S)
            {
              P = occ::down_cast<Geom_Plane>(Su);
            }

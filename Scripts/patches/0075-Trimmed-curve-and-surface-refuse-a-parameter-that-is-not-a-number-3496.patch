@@ -24,11 +24,14 @@ is compared or adjusted. The check is a throw statement, which the build's No_Ex
 remove. Precision::Infinite() (2e100), which the unbounded curves and surfaces report for their
 bounds, is finite and is accepted as before. A parameter that is only unused (UTrim or VTrim false)
 is not looked at.
+
+Rebased onto OCCT master bac8398664: context only.
 ---
 diff --git a/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx b/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx
+index ecbf8febe56a989acba2831b83f65e36587c7a1c..64758a579132d8c8fda1329ac8fc7a6caefebe0c 100644
 --- a/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx
 +++ b/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx
-@@ -31,6 +31,8 @@
+@@ -40,6 +40,8 @@
  #include <Standard_RangeError.hxx>
  #include <Standard_Type.hxx>
  
@@ -36,8 +39,8 @@ diff --git a/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx b/src/Modelin
 +
  IMPLEMENT_STANDARD_RTTIEXT(Geom2d_TrimmedCurve, Geom2d_BoundedCurve)
  
- typedef Geom2d_TrimmedCurve TrimmedCurve;
-@@ -101,6 +103,10 @@ void Geom2d_TrimmedCurve::SetTrim(const double U1,
+ //=================================================================================================
+@@ -102,6 +104,10 @@ void Geom2d_TrimmedCurve::SetTrim(const double U1,
                                    const bool   theAdjustPeriodic)
  {
    bool sameSense = true;
@@ -49,9 +52,10 @@ diff --git a/src/ModelingData/TKG2d/Geom2d/Geom2d_TrimmedCurve.cxx b/src/Modelin
    {
      throw Standard_ConstructionError("Geom2d_TrimmedCurve::U1 == U2");
 diff --git a/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx b/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx
+index 0ac7807dc243450cefb9051d1e4f7c0b24a69983..fc9e44dc8f1717c8ba6c7890b86af9316d655608 100644
 --- a/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx
 +++ b/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx
-@@ -36,6 +36,8 @@
+@@ -45,6 +45,8 @@
  #include <Standard_RangeError.hxx>
  #include <Standard_Type.hxx>
  
@@ -59,8 +63,8 @@ diff --git a/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx b/sr
 +
  IMPLEMENT_STANDARD_RTTIEXT(Geom_RectangularTrimmedSurface, Geom_BoundedSurface)
  
- typedef Geom_RectangularTrimmedSurface RectangularTrimmedSurface;
-@@ -232,6 +234,12 @@ void Geom_RectangularTrimmedSurface::SetTrim(const double U1,
+ //=================================================================================================
+@@ -236,6 +238,12 @@ void Geom_RectangularTrimmedSurface::SetTrim(const double U1,
    }
    else
    {
@@ -73,7 +77,7 @@ diff --git a/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx b/sr
      if (U1 == U2)
      {
        throw Standard_ConstructionError("Geom_RectangularTrimmedSurface::U1==U2");
-@@ -283,6 +291,12 @@ void Geom_RectangularTrimmedSurface::SetTrim(const double U1,
+@@ -287,6 +295,12 @@ void Geom_RectangularTrimmedSurface::SetTrim(const double U1,
    }
    else
    {
@@ -87,9 +91,10 @@ diff --git a/src/ModelingData/TKG3d/Geom/Geom_RectangularTrimmedSurface.cxx b/sr
      {
        throw Standard_ConstructionError("Geom_RectangularTrimmedSurface::V1==V2");
 diff --git a/src/ModelingData/TKG3d/Geom/Geom_TrimmedCurve.cxx b/src/ModelingData/TKG3d/Geom/Geom_TrimmedCurve.cxx
+index 71887240899de68bb58c603c8e60efded5500e10..6e6e43a38a3226795a9bab2ce0f12f3208e2f4e2 100644
 --- a/src/ModelingData/TKG3d/Geom/Geom_TrimmedCurve.cxx
 +++ b/src/ModelingData/TKG3d/Geom/Geom_TrimmedCurve.cxx
-@@ -31,6 +31,8 @@
+@@ -40,6 +40,8 @@
  #include <Standard_RangeError.hxx>
  #include <Standard_Type.hxx>
  
@@ -97,7 +102,7 @@ diff --git a/src/ModelingData/TKG3d/Geom/Geom_TrimmedCurve.cxx b/src/ModelingDat
 +
  IMPLEMENT_STANDARD_RTTIEXT(Geom_TrimmedCurve, Geom_BoundedCurve)
  
- typedef Geom_TrimmedCurve TrimmedCurve;
+ //=================================================================================================
 @@ -98,6 +100,10 @@ void Geom_TrimmedCurve::SetTrim(const double U1,
                                  const bool   theAdjustPeriodic)
  {

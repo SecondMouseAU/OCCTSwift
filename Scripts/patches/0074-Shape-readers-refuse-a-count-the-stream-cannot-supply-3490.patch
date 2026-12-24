@@ -53,12 +53,14 @@ triangulation it is attached to does not have, are refused.
 Tracked as SecondMouseAU/OCCTSwift#3490, follow-up to #3487, #3489 and the patch that stops the
 text readers at a failed stream.
 
+Rebased onto OCCT master bac8398664: one context line in BinTools_LocationSet::Location (the
+static identity is now const); otherwise context only.
 ---
 diff --git a/src/FoundationClasses/TKMath/Poly/Poly.cxx b/src/FoundationClasses/TKMath/Poly/Poly.cxx
-index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54c3838abe 100644
+index b9ad3a37fe4c6c544e94204629b61f8de873b292..91c5a5c55e582215442b6d608acd9f096ae695c0 100644
 --- a/src/FoundationClasses/TKMath/Poly/Poly.cxx
 +++ b/src/FoundationClasses/TKMath/Poly/Poly.cxx
-@@ -368,6 +368,12 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
+@@ -377,6 +377,12 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
    double d;
    IS >> d;
  
@@ -71,7 +73,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
    // read the 3d nodes
    double                       x, y, z;
    int                          i;
-@@ -377,6 +383,10 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
+@@ -386,6 +392,10 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
    for (i = 1; i <= nbNodes; i++)
    {
      IS >> x >> y >> z;
@@ -82,7 +84,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
      Nodes(i).SetCoord(x, y, z);
    }
  
-@@ -387,6 +397,10 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
+@@ -396,6 +406,10 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
      for (i = 1; i <= nbNodes; i++)
      {
        IS >> x >> y;
@@ -93,7 +95,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
        UVNodes(i).SetCoord(x, y);
      }
    }
-@@ -397,6 +411,11 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
+@@ -406,6 +420,11 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
    for (i = 1; i <= nbTriangles; i++)
    {
      IS >> n1 >> n2 >> n3;
@@ -105,7 +107,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
      Triangles(i).Set(n1, n2, n3);
    }
  
-@@ -442,6 +461,12 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
+@@ -451,6 +470,12 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
    double d;
    IS >> d;
  
@@ -118,7 +120,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
    // read the nodes
    double                     x, y, z;
    int                        i;
-@@ -450,6 +475,10 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
+@@ -459,6 +484,10 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
    for (i = 1; i <= nbNodes; i++)
    {
      IS >> x >> y >> z;
@@ -129,7 +131,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
      Nodes(i).SetCoord(x, y, z);
    }
  
-@@ -459,6 +488,10 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
+@@ -468,6 +497,10 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
      for (i = 1; i <= nbNodes; i++)
      {
        IS >> Param(i);
@@ -140,7 +142,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
      }
    }
  
-@@ -500,6 +533,12 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
+@@ -509,6 +542,12 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
    double d;
    IS >> d;
  
@@ -153,7 +155,7 @@ index e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112..cd733ce5eb5e5c7794359569eb480a54
    // read the nodes
    double                       x, y;
    int                          i;
-@@ -508,6 +547,10 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
+@@ -517,6 +556,10 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
    for (i = 1; i <= nbNodes; i++)
    {
      IS >> x >> y;
@@ -215,10 +217,10 @@ index 1b6cc7df6ebadd51ce4cc77b7c4b814b4828b7be..fb384252db4e7800f7b9783da93ed2f8
 +
  #endif
 diff --git a/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx b/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
-index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161f36787c7 100644
+index 4bacedfd16f3b80d7f1e249854918bbc39216b2c..34e08a74085b3f37e82bfabe1caedf13bed4caf5 100644
 --- a/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
 +++ b/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
-@@ -788,6 +788,25 @@ void BRepTools_ShapeSet::WriteGeometry(const TopoDS_Shape& S, Standard_OStream&
+@@ -794,6 +794,25 @@ void BRepTools_ShapeSet::WriteGeometry(const TopoDS_Shape& S, Standard_OStream&
  
  //=================================================================================================
  
@@ -244,7 +246,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
  static GeomAbs_Shape ReadRegularity(Standard_IStream& IS)
  {
    char buffer[255];
-@@ -1149,7 +1168,13 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
+@@ -1154,7 +1173,13 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
                if (closed)
                {
                  if (t > 0 && t <= myTriangulations.Extent() && pt > 0 && pt <= myNodes.Extent()
@@ -259,7 +261,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
                  {
                    myBuilder.UpdateEdge(E,
                                         occ::down_cast<Poly_PolygonOnTriangulation>(myNodes(pt)),
-@@ -1160,7 +1185,10 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
+@@ -1165,7 +1190,10 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
                }
                else
                {
@@ -271,7 +273,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
                  {
                    myBuilder.UpdateEdge(E,
                                         occ::down_cast<Poly_PolygonOnTriangulation>(myNodes(pt)),
-@@ -1220,7 +1248,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
+@@ -1225,7 +1253,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
        {
          // only triangulation
          IS >> s;
@@ -284,7 +286,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
        }
        //    else pos = IS.tellg();
  
-@@ -1417,11 +1449,22 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
+@@ -1421,11 +1453,22 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
    occ::handle<NCollection_HArray1<double>> Param;
    occ::handle<Poly_PolygonOnTriangulation> Poly;
    IS >> nbpol;
@@ -307,7 +309,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
      NCollection_Array1<int> Nodes(1, nbnodes);
      for (j = 1; j <= nbnodes; j++)
      {
-@@ -1450,10 +1493,19 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
+@@ -1453,10 +1496,19 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
          }
          Param1(j) = par;
        }
@@ -327,7 +329,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
        Poly = new Poly_PolygonOnTriangulation(Nodes);
      }
      Poly->Deflection(def);
-@@ -1592,12 +1644,23 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
+@@ -1594,12 +1646,23 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
    }
    occ::handle<Poly_Polygon3D> P;
    IS >> nbpol;
@@ -351,7 +353,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
      NCollection_Array1<gp_Pnt> Nodes(1, nbnodes);
      GeomTools::GetReal(IS, d);
      if (IS.fail())
-@@ -1626,10 +1689,19 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
+@@ -1628,10 +1691,19 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
            return;
          }
        }
@@ -371,7 +373,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
        P = new Poly_Polygon3D(Nodes);
      }
      P->Deflection(d);
-@@ -1863,6 +1935,12 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1864,6 +1936,12 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
    }
  
    IS >> nbtri;
@@ -384,7 +386,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
    // OCC19559
    Message_ProgressScope aPS(theProgress, "Triangulations", nbtri);
    for (i = 1; i <= nbtri && aPS.More() && !IS.fail(); i++, aPS.Next())
-@@ -1879,6 +1957,13 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1880,6 +1958,13 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
        return;
      }
  
@@ -398,7 +400,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
      T = new Poly_Triangulation(nbNodes, nbTriangles, hasUV, hasNormals);
  
      for (j = 1; j <= nbNodes; j++)
-@@ -1912,6 +1997,12 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1913,6 +1998,12 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
      for (j = 1; j <= nbTriangles; j++)
      {
        IS >> n1 >> n2 >> n3;
@@ -411,7 +413,7 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
        T->SetTriangle(j, Poly_Triangle(n1, n2, n3));
      }
  
-@@ -1931,6 +2022,11 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1932,6 +2023,11 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
        }
      }
  
@@ -424,10 +426,10 @@ index 0837615a741496920171e21882015a0bd60377c0..d1fe2fc7463d10445a3e564177471161
      myTriangulations.Add(T, hasNormals);
    }
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_Curve2dSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_Curve2dSet.cxx
-index 1c6a505aef213e7d6406ac58c709c32d390afd34..86688c63faf0f5cc20c21a7852530405ac3474d4 100644
+index 43eef499d421cb8e10da3cba401f633e36aff493..3d52c4a6846a9909fa195e11cb75bb6756f74f6f 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_Curve2dSet.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_Curve2dSet.cxx
-@@ -74,6 +74,10 @@ int BinTools_Curve2dSet::Add(const occ::handle<Geom2d_Curve>& S)
+@@ -83,6 +83,10 @@ int BinTools_Curve2dSet::Add(const occ::handle<Geom2d_Curve>& S)
  
  occ::handle<Geom2d_Curve> BinTools_Curve2dSet::Curve2d(const int I) const
  {
@@ -438,7 +440,7 @@ index 1c6a505aef213e7d6406ac58c709c32d390afd34..86688c63faf0f5cc20c21a7852530405
    return occ::down_cast<Geom2d_Curve>(myMap(I));
  }
  
-@@ -470,6 +474,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
+@@ -479,6 +483,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
  
    BinTools::GetInteger(IS, nbknots);
  
@@ -452,10 +454,10 @@ index 1c6a505aef213e7d6406ac58c709c32d390afd34..86688c63faf0f5cc20c21a7852530405
    NCollection_Array1<double>   weights(1, nbpoles);
  
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_CurveSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_CurveSet.cxx
-index 6582c7b12315aadd8cc256f6e16f3c095e8e5df4..cde4bfbfdb9308087859a5e1b63be592e69ce63c 100644
+index 4db1f7dcd72b747bb14ee1604bc676d21101ea71..51d7b4ec894c73e96dc7a08f70dcbad54d1a080a 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_CurveSet.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_CurveSet.cxx
-@@ -70,7 +70,7 @@ int BinTools_CurveSet::Add(const occ::handle<Geom_Curve>& C)
+@@ -79,7 +79,7 @@ int BinTools_CurveSet::Add(const occ::handle<Geom_Curve>& C)
  
  occ::handle<Geom_Curve> BinTools_CurveSet::Curve(const int I) const
  {
@@ -464,7 +466,7 @@ index 6582c7b12315aadd8cc256f6e16f3c095e8e5df4..cde4bfbfdb9308087859a5e1b63be592
    {
      occ::handle<Geom_Curve> dummy;
      return dummy;
-@@ -480,6 +480,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -489,6 +489,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
  
    BinTools::GetInteger(IS, nbknots);
  
@@ -478,19 +480,19 @@ index 6582c7b12315aadd8cc256f6e16f3c095e8e5df4..cde4bfbfdb9308087859a5e1b63be592
    NCollection_Array1<double> weights(1, nbpoles);
  
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_LocationSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_LocationSet.cxx
-index 985e9132bc20b1e373f4c2387fda59b0e4885bf0..7d1087f7c21b087df9cdd3784e1c7e1255562bf9 100644
+index b711d0d38c63ad8570fca4439c0c2507f3734ac5..baed46a49edfad07786e004f647d71d1ba7c1d55 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_LocationSet.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_LocationSet.cxx
-@@ -113,7 +113,7 @@ int BinTools_LocationSet::Add(const TopLoc_Location& L)
+@@ -122,7 +122,7 @@ int BinTools_LocationSet::Add(const TopLoc_Location& L)
  const TopLoc_Location& BinTools_LocationSet::Location(const int I) const
  {
-   static TopLoc_Location identity;
+   static const TopLoc_Location identity;
 -  if (I == 0)
 +  if (I <= 0 || I > myMap.Extent())
    {
      return identity;
    }
-@@ -238,8 +238,18 @@ void BinTools_LocationSet::Read(Standard_IStream& IS)
+@@ -246,8 +246,18 @@ void BinTools_LocationSet::Read(Standard_IStream& IS)
          while (l1 != 0)
          {
            BinTools::GetInteger(IS, p);
@@ -511,10 +513,10 @@ index 985e9132bc20b1e373f4c2387fda59b0e4885bf0..7d1087f7c21b087df9cdd3784e1c7e12
          }
        }
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
-index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df59353fa35b32 100644
+index f2ffa938dbbbd6cc136fda93bc9b5ba4ece2aa3d..a329f181cef6889ce76f85f1fde1718fc42fe91b 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
-@@ -23,6 +23,25 @@
+@@ -32,6 +32,25 @@
  #include <Standard_ErrorHandler.hxx>
  #include <TopoDS.hxx>
  
@@ -540,7 +542,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
  //=================================================================================================
  
  BinTools_ShapeReader::BinTools_ShapeReader() = default;
-@@ -253,11 +272,16 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
+@@ -262,11 +281,16 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
                }
                occ::handle<Poly_Triangulation> aTriangulation = ReadTriangulation(theStream);
                const TopLoc_Location*          aLoc           = ReadLocation(theStream);
@@ -559,7 +561,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
                {
                  aBuilder.UpdateEdge(aE, aPoly1, aTriangulation, *aLoc);
                }
-@@ -378,7 +402,13 @@ const TopLoc_Location* BinTools_ShapeReader::ReadLocation(BinTools_IStream& theS
+@@ -387,7 +411,13 @@ const TopLoc_Location* BinTools_ShapeReader::ReadLocation(BinTools_IStream& theS
      for (const TopLoc_Location* aNextLoc = ReadLocation(theStream); !aNextLoc->IsIdentity();
           aNextLoc                        = ReadLocation(theStream))
      {
@@ -574,7 +576,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
      }
    }
    myLocationPos.Bind(aPosition, aLoc);
-@@ -496,7 +526,13 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
+@@ -505,7 +535,13 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
    { // read from the stream
      int  aNbNodes       = theStream.ReadInteger();
      bool aHasParameters = theStream.ReadBool();
@@ -589,7 +591,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
      aResult->Deflection(theStream.ReadReal());
      NCollection_Array1<gp_Pnt>& aNodes = aResult->ChangeNodes();
      for (int aNodeIter = 1; aNodeIter <= aNbNodes; ++aNodeIter)
-@@ -540,7 +576,12 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
+@@ -549,7 +585,12 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
    else if (theStream.LastType() == BinTools_ObjectType_PolygonOnTriangulation)
    { // read from the stream
      int aNbNodes = theStream.ReadInteger();
@@ -603,7 +605,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
      for (int aNodeIter = 1; aNodeIter <= aNbNodes; ++aNodeIter)
      {
        aResult->SetNode(aNodeIter, theStream.ReadInteger());
-@@ -587,7 +628,14 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
+@@ -596,7 +637,14 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
      int  aNbTriangles = theStream.ReadInteger();
      bool aHasUV       = theStream.ReadBool();
      bool aHasNormals  = theStream.ReadBool();
@@ -619,7 +621,7 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
      aResult->Deflection(theStream.ReadReal());
      for (int aNodeIter = 1; aNodeIter <= aNbNodes; ++aNodeIter)
      {
-@@ -610,6 +658,13 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
+@@ -619,6 +667,13 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
        theStream >> aTriangle.ChangeValue(1);
        theStream >> aTriangle.ChangeValue(2);
        theStream >> aTriangle.ChangeValue(3);
@@ -634,12 +636,12 @@ index 4237225dd175ba717bc64557e48e1e02dad54b39..9f273c5b76ea4ba2a2fb2f5f21df5935
      }
      if (aHasNormals)
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
-index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af59d8e6f3 100644
+index ec2b2c0614a13945d5b4601d73cac8ff162ad609..3a51ad9324549a0b28df514af2da2c78d415424b 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
-@@ -49,6 +49,25 @@
- 
+@@ -58,6 +58,25 @@
  #include <cstring>
+ #include <iomanip>
  
 +//! Tells whether a polygon's nodes are all nodes of the triangulation it is attached to.
 +static bool IsPolygonOfTriangulation(const occ::handle<Poly_PolygonOnTriangulation>& thePolygon,
@@ -663,7 +665,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
  //=================================================================================================
  
  BinTools_ShapeSet::BinTools_ShapeSet()
-@@ -536,6 +555,12 @@ void BinTools_ShapeSet::ReadSubs(TopoDS_Shape& S, Standard_IStream& IS, const in
+@@ -541,6 +560,12 @@ void BinTools_ShapeSet::ReadSubs(TopoDS_Shape& S, Standard_IStream& IS, const in
      anOrient = (TopAbs_Orientation)aChar;
      int anIndx;
      BinTools::GetInteger(IS, anIndx);
@@ -676,7 +678,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
      S = Shape(nbshapes - anIndx + 1);
      S.Orientation(anOrient);
  
-@@ -1130,7 +1155,11 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
+@@ -1135,7 +1160,11 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
                  BinTools::GetInteger(IS, c);
                  BinTools::GetInteger(IS, l);
                  //??? Bug?  myBuilder.UpdateEdge(E,myPolygons3D(c));
@@ -689,7 +691,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
                  break;
  
                case 6: // -6- Polygon on triangulation
-@@ -1144,6 +1173,15 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
+@@ -1149,6 +1178,15 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
  
                  BinTools::GetInteger(IS, t);
                  BinTools::GetInteger(IS, l);
@@ -705,7 +707,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
                  if (closed)
                  {
                    myBuilder.UpdateEdge(E,
-@@ -1202,7 +1240,11 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
+@@ -1207,7 +1245,11 @@ void BinTools_ShapeSet::ReadShape(const TopAbs_ShapeEnum T, Standard_IStream& IS
          if (aByte == 2)
          {
            BinTools::GetInteger(IS, s);
@@ -718,7 +720,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
          }
        }
        break;
-@@ -1328,6 +1370,12 @@ void BinTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
+@@ -1332,6 +1374,12 @@ void BinTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
    int aNbPol = 0;
    IS >> aNbPol;
    IS.get(); // remove LF
@@ -731,7 +733,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
    try
    {
      OCC_CATCH_SIGNALS
-@@ -1336,6 +1384,11 @@ void BinTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
+@@ -1340,6 +1388,11 @@ void BinTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
      {
        int aNbNodes = 0;
        BinTools::GetInteger(IS, aNbNodes);
@@ -743,7 +745,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
        occ::handle<Poly_PolygonOnTriangulation> aPoly =
          new Poly_PolygonOnTriangulation(aNbNodes, false);
        for (int aNodeIter = 1; aNodeIter <= aNbNodes; ++aNodeIter)
-@@ -1440,6 +1493,11 @@ void BinTools_ShapeSet::ReadPolygon3D(Standard_IStream& IS, const Message_Progre
+@@ -1443,6 +1496,11 @@ void BinTools_ShapeSet::ReadPolygon3D(Standard_IStream& IS, const Message_Progre
    int aNbPol = 0;
    IS >> aNbPol;
    IS.get(); // remove LF
@@ -755,7 +757,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
    try
    {
      OCC_CATCH_SIGNALS
-@@ -1453,6 +1511,11 @@ void BinTools_ShapeSet::ReadPolygon3D(Standard_IStream& IS, const Message_Progre
+@@ -1456,6 +1514,11 @@ void BinTools_ShapeSet::ReadPolygon3D(Standard_IStream& IS, const Message_Progre
        BinTools::GetBool(IS, hasParameters);
        BinTools::GetReal(IS, aDefl);
  
@@ -767,7 +769,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
        occ::handle<Poly_Polygon3D> aPoly = new Poly_Polygon3D(aNbNodes, hasParameters);
        aPoly->Deflection(aDefl);
  
-@@ -1581,6 +1644,12 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1583,6 +1646,12 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
    int aNbTriangulations = 0;
    IS >> aNbTriangulations;
    IS.get(); // remove LF
@@ -780,7 +782,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
  
    try
    {
-@@ -1601,6 +1670,12 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1603,6 +1672,12 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
          BinTools::GetBool(IS, hasNormals);
        }
        BinTools::GetReal(IS, aDefl); // deflection
@@ -793,7 +795,7 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
        occ::handle<Poly_Triangulation> aTriangulation =
          new Poly_Triangulation(aNbNodes, aNbTriangles, hasUV, hasNormals);
        aTriangulation->Deflection(aDefl);
-@@ -1632,6 +1707,13 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1634,6 +1709,13 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
          BinTools::GetInteger(IS, aTriNodes[0]);
          BinTools::GetInteger(IS, aTriNodes[1]);
          BinTools::GetInteger(IS, aTriNodes[2]);
@@ -808,10 +810,10 @@ index 93dcc0043f9cde433cfd17836cf8e7832f4b5d98..0afea2cd3c03ab9b5ff340c770d614af
                                      Poly_Triangle(aTriNodes[0], aTriNodes[1], aTriNodes[2]));
        }
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_SurfaceSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_SurfaceSet.cxx
-index 93c43e838df3bcb8dcdab624111584d0916635a4..66a77831d2cbe3c60250f905f4234522a8566c31 100644
+index cfbce6933d116dc369ddb6952f8776426604ada5..96e421daab39b2ba9ba3c0e7eb29c3469d98c88f 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_SurfaceSet.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_SurfaceSet.cxx
-@@ -75,6 +75,10 @@ int BinTools_SurfaceSet::Add(const occ::handle<Geom_Surface>& S)
+@@ -84,6 +84,10 @@ int BinTools_SurfaceSet::Add(const occ::handle<Geom_Surface>& S)
  
  occ::handle<Geom_Surface> BinTools_SurfaceSet::Surface(const int I) const
  {
@@ -822,7 +824,7 @@ index 93c43e838df3bcb8dcdab624111584d0916635a4..66a77831d2cbe3c60250f905f4234522
    return occ::down_cast<Geom_Surface>(myMap(I));
  }
  
-@@ -548,6 +552,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
+@@ -557,6 +561,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
    vdegree = (int)aVal;
    //  std::cout << "\ttudegree  = " << udegree << ", vdegree = " << vdegree << std::endl;
  
@@ -835,7 +837,7 @@ index 93c43e838df3bcb8dcdab624111584d0916635a4..66a77831d2cbe3c60250f905f4234522
    NCollection_Array2<gp_Pnt> poles(1, udegree + 1, 1, vdegree + 1);
    NCollection_Array2<double> weights(1, udegree + 1, 1, vdegree + 1);
  
-@@ -598,6 +608,14 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -607,6 +617,14 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
    BinTools::GetInteger(IS, nbuknots);
    BinTools::GetInteger(IS, nbvknots);
  
@@ -851,10 +853,10 @@ index 93c43e838df3bcb8dcdab624111584d0916635a4..66a77831d2cbe3c60250f905f4234522
    NCollection_Array2<double> weights(1, nbupoles, 1, nbvpoles);
  
 diff --git a/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx b/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
-index 6e9aaa2a7379e45b8aa814c904870654e85f0140..0c1387a023f744a2e10b32c31f33a98325801569 100644
+index e51c4e166435e204ccb5855b340c655bc73b4071..6396171d6d428a03c888988ae8ee9318d6b93dd3 100644
 --- a/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
 +++ b/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
-@@ -303,7 +303,12 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -311,7 +311,12 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
            throw Standard_Failure("TopTools_LocationSet::Read: Not a location of the table");
          }
          TopLoc_Location L1 = myMap(l1);
@@ -869,10 +871,10 @@ index 6e9aaa2a7379e45b8aa814c904870654e85f0140..0c1387a023f744a2e10b32c31f33a983
        }
      }
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
-index 9fd6b42a757888d2dda0441eb91863a3c8406ca1..1172905dbed75807bae835d24de295b27cc0beb2 100644
+index f0667878c53d6473e9eebb2a777ee632b8d0f15f..8b0228123b811977c0e0446371778f3bc6ad4875 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
-@@ -762,6 +762,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Bez
+@@ -772,6 +772,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Bez
    int i = 0, degree = 0;
    IS >> degree;
  
@@ -886,7 +888,7 @@ index 9fd6b42a757888d2dda0441eb91863a3c8406ca1..1172905dbed75807bae835d24de295b2
    NCollection_Array1<gp_Pnt2d> poles(1, degree + 1);
    NCollection_Array1<double>   weights(1, degree + 1);
  
-@@ -778,6 +785,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Bez
+@@ -788,6 +795,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Bez
      }
    }
  
@@ -899,7 +901,7 @@ index 9fd6b42a757888d2dda0441eb91863a3c8406ca1..1172905dbed75807bae835d24de295b2
    if (rational)
    {
      B = new Geom2d_BezierCurve(poles, weights);
-@@ -801,6 +814,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
+@@ -811,6 +824,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
    int i = 0, degree = 0, nbpoles = 0, nbknots = 0;
    IS >> degree >> nbpoles >> nbknots;
  
@@ -913,7 +915,7 @@ index 9fd6b42a757888d2dda0441eb91863a3c8406ca1..1172905dbed75807bae835d24de295b2
    NCollection_Array1<gp_Pnt2d> poles(1, nbpoles);
    NCollection_Array1<double>   weights(1, nbpoles);
  
-@@ -1013,6 +1033,12 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -1022,6 +1042,12 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
  
    int i, nbcurve;
    IS >> nbcurve;
@@ -927,10 +929,10 @@ index 9fd6b42a757888d2dda0441eb91863a3c8406ca1..1172905dbed75807bae835d24de295b2
    for (i = 1; i <= nbcurve && aPS.More() && !IS.fail(); i++, aPS.Next())
    {
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
-index bc83a1695a69ba58c447763a53aa2c2c3832aaf8..fcc4f616fe6adc744a89305186e26b8cbbd99721 100644
+index c5597b63d17c0ab92bb68b24658e07de688abb5d..aa7ade4afbae730632870f0c06d1f21bb75531ca 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
-@@ -789,6 +789,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
+@@ -798,6 +798,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
    int i = 0, degree = 0;
    IS >> degree;
  
@@ -944,7 +946,7 @@ index bc83a1695a69ba58c447763a53aa2c2c3832aaf8..fcc4f616fe6adc744a89305186e26b8c
    NCollection_Array1<gp_Pnt> poles(1, degree + 1);
    NCollection_Array1<double> weights(1, degree + 1);
  
-@@ -805,6 +812,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
+@@ -814,6 +821,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
      }
    }
  
@@ -957,7 +959,7 @@ index bc83a1695a69ba58c447763a53aa2c2c3832aaf8..fcc4f616fe6adc744a89305186e26b8c
    if (rational)
    {
      B = new Geom_BezierCurve(poles, weights);
-@@ -829,6 +842,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -838,6 +851,13 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
    int i = 0, degree = 0, nbpoles = 0, nbknots = 0;
    IS >> degree >> nbpoles >> nbknots;
  
@@ -971,7 +973,7 @@ index bc83a1695a69ba58c447763a53aa2c2c3832aaf8..fcc4f616fe6adc744a89305186e26b8c
    NCollection_Array1<gp_Pnt> poles(1, nbpoles);
    NCollection_Array1<double> weights(1, nbpoles);
  
-@@ -1046,6 +1066,12 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
+@@ -1054,6 +1074,12 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
  
    int i, nbcurve;
    IS >> nbcurve;
@@ -985,10 +987,10 @@ index bc83a1695a69ba58c447763a53aa2c2c3832aaf8..fcc4f616fe6adc744a89305186e26b8c
    for (i = 1; i <= nbcurve && aPS.More() && !IS.fail(); i++, aPS.Next())
    {
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
-index a06a05eac0f947c5d81b69ef20b42a3b70556227..4b016195e3306a1abbc0aa4856b01c6d629d497c 100644
+index 803180388d6b9d2ed3348192617f8f70f3531d58..513f85d2c67dc42a0a54736d3702f2f4a68e0598 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
-@@ -1012,6 +1012,14 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
+@@ -1021,6 +1021,14 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
    IS >> urational >> vrational;
    int udegree = 0, vdegree = 0;
    IS >> udegree >> vdegree;
@@ -1003,7 +1005,7 @@ index a06a05eac0f947c5d81b69ef20b42a3b70556227..4b016195e3306a1abbc0aa4856b01c6d
    NCollection_Array2<gp_Pnt> poles(1, udegree + 1, 1, vdegree + 1);
    NCollection_Array2<double> weights(1, udegree + 1, 1, vdegree + 1);
  
-@@ -1032,6 +1040,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
+@@ -1041,6 +1049,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Bezie
      }
    }
  
@@ -1016,7 +1018,7 @@ index a06a05eac0f947c5d81b69ef20b42a3b70556227..4b016195e3306a1abbc0aa4856b01c6d
    if (urational || vrational)
    {
      S = new Geom_BezierSurface(poles, weights);
-@@ -1055,6 +1069,15 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -1064,6 +1078,15 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
    IS >> nbupoles >> nbvpoles;
    IS >> nbuknots >> nbvknots;
  
@@ -1032,7 +1034,7 @@ index a06a05eac0f947c5d81b69ef20b42a3b70556227..4b016195e3306a1abbc0aa4856b01c6d
    NCollection_Array2<gp_Pnt> poles(1, nbupoles, 1, nbvpoles);
    NCollection_Array2<double> weights(1, nbupoles, 1, nbvpoles);
  
-@@ -1315,6 +1338,12 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -1323,6 +1346,12 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
  
    int i, nbsurf;
    IS >> nbsurf;

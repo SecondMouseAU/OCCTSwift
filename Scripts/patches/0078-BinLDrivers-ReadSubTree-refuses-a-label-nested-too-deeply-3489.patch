@@ -19,14 +19,15 @@ which a 512 KB worker holds; a thread with a smaller stack can still overflow be
 
 Tracked as SecondMouseAU/OCCTSwift#3489, follow-up to #3486.
 
+Rebased onto OCCT master bac8398664: context only.
 ---
 diff --git a/src/ApplicationFramework/TKBinL/BinLDrivers/BinLDrivers_DocumentRetrievalDriver.cxx b/src/ApplicationFramework/TKBinL/BinLDrivers/BinLDrivers_DocumentRetrievalDriver.cxx
-index 50750ccd..1b9b5493 100644
+index 4e817a181d27497bd8ff504a099a6642743521cb..4af96e90156364ef1823b63277c5f53a68c9c715 100644
 --- a/src/ApplicationFramework/TKBinL/BinLDrivers/BinLDrivers_DocumentRetrievalDriver.cxx
 +++ b/src/ApplicationFramework/TKBinL/BinLDrivers/BinLDrivers_DocumentRetrievalDriver.cxx
-@@ -45,6 +45,29 @@
- #include <Message_ProgressScope.hxx>
- #include <PCDM_ReaderFilter.hxx>
+@@ -57,6 +57,29 @@
+ #include <iostream>
+ #include <limits>
  
 +namespace
 +{
@@ -54,7 +55,7 @@ index 50750ccd..1b9b5493 100644
  IMPLEMENT_STANDARD_RTTIEXT(BinLDrivers_DocumentRetrievalDriver, PCDM_RetrievalDriver)
  
  #define SHAPESECTION_POS "SHAPE_SECTION_POS:"
-@@ -438,6 +461,14 @@ int BinLDrivers_DocumentRetrievalDriver::ReadSubTree(
+@@ -695,6 +718,14 @@ int BinLDrivers_DocumentRetrievalDriver::ReadSubTree(
    int                        nbRead = 0;
    TCollection_ExtendedString aMethStr("BinLDrivers_DocumentRetrievalDriver: ");
  

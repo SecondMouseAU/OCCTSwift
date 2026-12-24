@@ -24,7 +24,9 @@ adaptor per worker, so the lock it added is not needed).
 Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 0043, 0044, 0045, 0048, 0052,
 0054, 0064; seven absorbed unchanged, two replaced by upstream's own form, one doc-only), and rebased three
 (0053, 0073, 0074).
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0080.
+Moving the base to upstream master `bac8398664` on 2026-12-24 retired four (0023, 0053, 0059, 0072)
+and rebased the rest where they needed it, which each rebased file's header records.
+The carried sequence now reads 0010–0012, 0014–0018, 0020–0022, 0024–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0055–0058, 0065–0066, 0068–0071, 0073–0081.
 The gaps are the retirements, not missing files:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
@@ -397,82 +399,6 @@ patch, since a caller on the currently-pinned kernel (which does not carry this 
 rebuild ships it) still needs it. See [`Scripts/repro/705-chamfer2d-duplicate-pair/`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/705-chamfer2d-duplicate-pair)
 for the reproducers. Filed upstream as [Open-Cascade-SAS/OCCT#1431](https://github.com/Open-Cascade-SAS/OCCT/issues/1431)
 (repro) / [OCCT#1432](https://github.com/Open-Cascade-SAS/OCCT/pull/1432) (fix).
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0023-GeomTools_Curve2dSet-SurfaceSet-null-handle-643.patch
-
-**Fixes the upstream OCCT defect behind [#643](https://github.com/SecondMouseAU/OCCTSwift/issues/643)**,
-found while fixing #618 (PR #641) and confirmed as part of Cluster C's null-handle census (#666,
-PR #711): `GeomTools_Curve2dSet::Add`/`GeomTools_SurfaceSet::Add` accept a null handle silently and
-defer the crash to `Write()`, where `GeomTools_CurveSet::Add` (the third copy of the same writer)
-already drops it.
-
-`GeomTools_CurveSet::Add` (`GeomTools_CurveSet.cxx:70`) reads `return (C.IsNull()) ? 0 :
-myMap.Add(C);`. `GeomTools_Curve2dSet::Add` and `GeomTools_SurfaceSet::Add` read `return
-myMap.Add(S);`, with no guard. A null handle is accepted and bound at index 1, so the caller gets no
-signal at `Add()` time at all; the crash only surfaces later, inside `Write()`
-(`Curve2dSet::Write` → `PrintCurve2d` → `C->DynamicType()`, `SurfaceSet::Write` → `PrintSurface` →
-`S->DynamicType()`). The same asymmetry repeats one function down in `Index()`: `CurveSet::Index`
-guards, the two siblings do not; this one does not crash (`NCollection_IndexedMap::FindIndex`
-never dereferences its argument), but it silently returns a bogus non-zero index for a handle that
-was never validly bound, where `CurveSet::Index` correctly answers 0.
-
-**Measured directly against the pinned kernel** (`v2.0.0-kernel.1`, OCCT `V8_0_1` + the ten carried
-patches), fork-per-probe so a crash is reported rather than ending the run:
-
-```
-  -- Add() alone --
-  GeomTools_CurveSet::Add(null)                  Add returned 0    returned normally
-  GeomTools_Curve2dSet::Add(null)                Add returned 1    returned normally
-  GeomTools_SurfaceSet::Add(null)                Add returned 1    returned normally
-
-  -- Add() then Write(), which is what the bridge does --
-  GeomTools_CurveSet::Add(null) + Write          returned normally
-  GeomTools_Curve2dSet::Add(null) + Write        SIGSEGV (uncatchable)
-  GeomTools_SurfaceSet::Add(null) + Write        SIGSEGV (uncatchable)
-```
-
-Byte-identical between our `V8_0_1` pin and upstream `master`, so this is not fixed further up
-either.
-
-**Not reachable through OCCTSwift today.** `OCCTGeomToolsCurve2dSetWrite`/
-`OCCTGeomToolsSurfaceSetWrite` (`Sources/OCCTBridge/src/OCCTBridge_IO.mm`) already guard every array
-element before calling `Add()` (`if (!c || c->curve.IsNull()) return nullptr;`, the #618
-"array element through a cast" shape), and these two bridge functions are the only call sites of
-`GeomTools_Curve2dSet`/`GeomTools_SurfaceSet` in the whole tree. Confirmed by override-linking the
-real `OCCTBridge_IO.mm` against a genuinely null-handle-wrapping `OCCTCurve2D`/`OCCTSurface`: both
-functions return `nullptr` rather than crashing, for a null-only array and for a mixed valid+null
-array. Removing the bridge guard (injected, then restored) reproduces the SIGSEGV through the real
-bridge function, confirming the guard is load-bearing, not incidental. This is a kernel-only fix;
-no bridge change is needed or made.
-
-**Fix:** the same one-line guard `GeomTools_CurveSet::Add`/`Index` already have, applied to both
-methods on both sibling classes:
-
-```cpp
-int GeomTools_Curve2dSet::Add(const occ::handle<Geom2d_Curve>& S)
-{
-  return (S.IsNull()) ? 0 : myMap.Add(S);
-}
-int GeomTools_Curve2dSet::Index(const occ::handle<Geom2d_Curve>& S) const
-{
-  return (S.IsNull()) ? 0 : myMap.FindIndex(S);
-}
-// and the same pair on GeomTools_SurfaceSet
-```
-
-**Validation** (override-link, no full rebuild, see the `#0001` entry above for the technique):
-compiled the two patched `.cxx` files standalone and linked them ahead of the OCCT static archive.
-Before the patch, `Curve2dSet`/`SurfaceSet::Add(null)` both return 1 and `Write()` SIGSEGVs; after,
-all three classes' `Add()` return 0 and `Write()` completes normally. `Index()` before the patch
-returns the same bogus 1 for the two siblings after adding a null handle; after, all three classes'
-`Index()` return 0, matching `CurveSet::Index`. A populated, all-valid-handle set is unaffected in
-either direction.
-
-See [`Scripts/repro/643-geomtools-null-write/`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/643-geomtools-null-write)
-for the reproducer. Filed upstream as [Open-Cascade-SAS/OCCT#1434](https://github.com/Open-Cascade-SAS/OCCT/issues/1434)
-(repro) / [OCCT#1435](https://github.com/Open-Cascade-SAS/OCCT/pull/1435) (fix).
 
 **Retire** once the bundled OCCT includes this fix.
 
@@ -1992,119 +1918,6 @@ not `0044`'s. Filed upstream with `0050` as one PR,
 
 **Retire** once the bundled OCCT includes this fix.
 
-## 0053-BRepOffset_MakeOffset-arc-join-roots-in-binding-order-3003.patch
-
-**An arc-join offset returns its faces in an order set by allocation addresses**
-([#3003](https://github.com/SecondMouseAU/OCCTSwift/issues/3003)). `BRepOffset_MakeOffset::BuildOffsetByArc`
-keeps one `BRepOffset_Offset` per face, per convex edge (a tube) and per vertex (a sphere) in
-
-```cpp
-NCollection_DataMap<TopoDS_Shape, BRepOffset_Offset, TopTools_ShapeMapHasher> MapSF;   // :1911
-```
-
-and walks it (`:2092`) to register each offset face as a root of `myInitOffsetFace` and of
-`myImageOffset`. `MakeShells` (`:3691`) passes `myImageOffset.Roots()` to `BRepTools_Quilt`, which
-keeps the faces in the order it is given them. `std::hash<TopoDS_Shape>` is the address of the
-`TShape` (`TopoDS_Shape.hxx:332-341`), so the faces of every arc-join result come out in an order
-the allocator decided. `BRepGProp` sums a volume over the faces in the order the shape holds them,
-so the last digits of the volume move with it: the 4e-16 to 9e-16 on three lines of two #766 probes
-that #2965 allowed for with a `tolerance` key.
-
-**It is none of the three things the issue named.** One thread, `BOPAlgo_Options::GetParallelMode()`
-false, no shared state, no uninitialised read: with the walk fixed the same inputs give the same
-bits in every process and every build. The fourth cause is a traversal in the order of a hash of
-pointer values.
-
-The fix records the order the entries are bound in (the faces as `MakeOffsetFaces` binds them, which
-is `BRepLib::SortFaces` over `myFaceComp` and then the faces `BRepOffset_Analyse` added; then the
-tubes; then the spheres) in an `NCollection_IndexedMap` and walks that, looking each entry up in
-`MapSF`, from which `ToContext` may have removed it. About thirty-five changed lines in one
-function, no signature change. `NCollection_OrderedDataMap`, which 8.0.0 added for exactly this, is
-the idiomatic spelling and is not used because `MapSF`'s type is a parameter of
-`BRepOffset_Inter3d::ConnexIntByInt` and `ContextIntByInt`, in another header and translation unit,
-and `BiTgte_Blend` holds a member of the same type.
-
-### Measured, macOS arm64, before and after
-
-`Scripts/repro/3003-offset-roots-hash-order/`, against the pinned `v4.0.0-kernel.4` macOS slice,
-the unmodified file recompiled with the kernel's own flags as the control, and the patched file
-override-linked. Sixty fresh processes per row; "dumps" is the number of distinct hashes of the
-bit-exact `BinTools` dump of the result.
-
-| request | volumes before / after | dumps before / after |
-|---|---|---|
-| 10-box, offset +1, `GeomAbs_Arc` | 7 / **1** | 60 / **1** |
-| 20-box, thick solid 2.0, top face open | 3 / **1** | 60 / **1** |
-| 20-box, thick solid 2.0, nothing open | 6 / **1** | 60 / **1** |
-| 10-box, offset -1, `GeomAbs_Arc` | 1 / 1 | 55 / **1** |
-| cylinder, offset +1, `GeomAbs_Arc` | 1 / 1 | 24 / **1** |
-| 10-box, offset +1, `GeomAbs_Intersection` | 1 / 1 | 1 / 1 |
-
-The control reproduces the drift (7, 1, 1, 1, 3, 5 volumes), so the override toolchain is not the
-variable. In one process, 32 builds of the first row with a different amount of heap held before
-each give **11 to 32** distinct face orders per process unpatched (20 processes) and **1** patched in every one. Over a 72-request battery (nine
-shapes, eight requests each, twenty processes) 29 requests returned more than one distinct result
-unpatched, 26 of them only in sub-shape order, and none patched; 69 of the 72 return the same
-outcome unpatched and patched.
-
-### What the fix does for one kind of input
-
-For an input whose success depends on the order the roots arrive in, the patched kernel gives the
-same answer every time, which may be the failing one. The fuse of two boxes (`BRepAlgoAPI_Fuse`,
-coplanar faces left split) returns a solid from arc-join `offset(+1)` in 11 of 20 processes
-(7 and 8 of 20 in two earlier censuses) and reports `IsDone()` with a **null shape** in the rest.
-Binding order, the order chosen, is one of the failing ones, so patched it fails in all 20. The
-outcome flipping with nothing but the heap different shows it is a property of the intersection
-stage that follows, and its own defect. Taking this patch turns that input from "about two runs in
-five" into "never". Binding order is what an insertion-ordered map gives and so what upstream would
-choose; nothing was tuned to this input, and a different fixed order could favour it at the price of
-an arbitrary choice that another input might fail.
-
-### Compiled, three slices
-
-`BRepOffset_MakeOffset.cxx` compiled for all three xcframework slices, `-std=c++17 -O3 -DNDEBUG
--DNo_Exception -arch arm64` against each slice's own SDK and the pinned headers
-(`arm64-apple-macos12`, `arm64-apple-ios15`, `arm64-apple-ios15-simulator`), and the GTest file for
-the host. Four compiles, no warnings in the changed ranges and no errors. The log is
-`Scripts/repro/3003-offset-roots-hash-order/compile-log.txt`.
-
-### The GTest
-
-`ArcJoin_FaceOrderDoesNotDependOnAddresses` in `BRepOffset_MakeOffset_Test.cxx`: 32 builds of the
-offset of a freshly made box (one box offset repeatedly does not show the defect, the map is also
-keyed on the input's own sub-shapes) with a different amount of heap held before each, comparing every face's centre and the
-volume's bits with build 0. Against the override-linked unmodified file it **fails**, 15 of 15 runs
-(812 failed expectations in one, the first from build 1); against the patched file it passes, 15 of
-15 (462 ms), and the other 19 tests in the file pass on both.
-
-### CI coverage, and the pin
-
-**Carried, and pinned from `v4.0.0-kernel.5`.** Until that repin no required check exercised it,
-because `build-and-test` resolved an asset without it. `Issue3003OffsetOrderTests` was gated on
-`OCCTSWIFT_LOCAL=1` for that reason and ran in `kernel-integration.yml`, which builds the patch from
-source. **The two `tolerance` declarations in
-`766-modeling-evidence-fix/reproduce.json` and `766-modeling-issue568-index-skip/reproduce-evidence-fix.json`
-stayed until it was pinned**, because against the earlier asset those three lines still drifted; they
-came out, and the three transcripts were recaptured, with that repin. The patched
-`offsetArc` value is `1698.436569847848`, one value out of the unpatched distribution and not the
-transcript's `...475`.
-
-Nothing is exposed to a Swift caller that a bridge guard could cover. The consequence is a face
-order and the last digits of a sum, and `OCCTShapeOffsetByJoin` hands back whatever the builder
-returns.
-
-**Retargeting risk at 8.0.2.** `IR` and `master` carry the same `MapSF` walk, at `:2061` on `IR`; the
-`BuildOffsetByArc` hunks apply to both with `git apply --check`, and `IR` differs from `V8_0_1` in
-this file by removed debug code and one `Image(E).First()` to `FirstImage(E)` change. Re-run the
-apply check at the repin rather than assuming it.
-
-Filed upstream as [OCCT#1600](https://github.com/Open-Cascade-SAS/OCCT/pull/1600) against `IR` (the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07). The PR discloses that it makes the two-box-fuse arc offset fail deterministically, 20 of 20, instead of intermittently, an intersection-stage order dependence it does not address. Upstream was
-checked on 2026-10-03 and has no report and no PR about the order of an offset's faces; the draft is
-this patch's own message.
-
-**Retire** once the bundled OCCT includes this fix.
-
-
 ## 0055-GProp_SelGProps-GProp_VelGProps-cone-matrix-of-inertia-3010.patch
 
 **`GProp_SelGProps::Perform(gp_Cone)` and `GProp_VelGProps::Perform(gp_Cone)` compute the matrix of
@@ -2574,20 +2387,6 @@ prism, faces 0 and 2) and the contract above stated in its description.
 
 **Retire** once the bundled OCCT includes this fix.
 
-## 0059-ChFi3d-Builder-fillets-that-meet-exactly-are-built-not-refused-3207.patch
-
-**Two fillets that meet exactly are built instead of refused** ([#3207](https://github.com/SecondMouseAU/OCCTSwift/issues/3207), upstream [OCCT#1177](https://github.com/Open-Cascade-SAS/OCCT/issues/1177) and `tests/bugs/modalg_7/bug25478_1`), `src/ModelingAlgorithms/TKFillet/ChFi3d/` in the pinned tree. **Upstream `IR` has an equivalent, in a different form** (checked 2026-11-25): `ChFi3d_HasCompleteCoincidence` and `ChFi3d_HasTransversalIntersection` from [OCCT#1293](https://github.com/Open-Cascade-SAS/OCCT/pull/1293) and [OCCT#1449](https://github.com/Open-Cascade-SAS/OCCT/pull/1449), merged 2026-08-09 after `V8_0_2` was cut, with GTests named `Issue1177_*`. Nothing here is to be filed; this patch retires at the first kernel built from a release that holds them.
-
-On a 4 x 10 x 6 box, fillets on the two top edges along Y give `IsDone() == false` at r = 2 (half the 4 wide face) and valid solids up to 1.99999999. The refusal is the OCC119 guard against intersecting fillets, in two places that both throw `StdFail_NotDone("... fillets have too big radiuses")`: `PerformOneCorner` (the end caps on the end face touch at a point) and `ChFi3d_StripeEdgeInter` (the two contact curves on the top face coincide). With both lifted, r = 2 builds, but the top face between the stripes is left with no width and the result is BRepCheck-invalid (8 faces, one of area 0).
-
-The change lets exactly that through: `ChFi3d_IsEndContact` (the caps only touch end to end, and the first end is not past the second's), a `ChFi3d_StripeEdgeInter` that returns true when one segment spans both curves, then `ShapeFix_FixSmallFace::FixStripFace` on the result and a `BRepCheck_Analyzer` guard that turns a not-valid answer back into "not done". The two quarter cylinders end up sharing one edge: a semicircle.
-
-**What it does not do.** A radius above half the width is refused as before. The fillet surfaces cross, and the stripe builder only knows how to cut a face with a stripe, not how to trim two stripes at the curve where they cross: with the checks lifted for r = 2.2 the result is "done" with volume 330 for a 240 box. The right construction is the intersection of the single-edge fillets (`BRepAlgoAPI_Common`), which matches the analytic volume on 2.0 to 3.99999 in `Scripts/repro/fillet-exact-meeting-fix/`; it is a different algorithm and is not carried here.
-
-Known limits: `Modified()`/`Generated()` return the faces from before `FixStripFace`; a meeting exact only up to rounding noise (random rotations of the box) fails cleanly 18 times in 40; `BRepFilletAPI_MakeChamfer` at d = w/2 is still refused; `Generated` history for the removed top face reads as deleted.
-
-Measured against the `v4.0.0-kernel.5` asset with the three changed files override-linked (`Scripts/repro/fillet-exact-meeting-fix/README.md`): 715 box cases before and after, none regressed and none newly invalid; 16 `IsDone` false now valid with the analytic volume.
-
 ## 0065-BRepBlend_Walking-Perform-reports-not-done-for-a-non-finite-range-3350.patch
 
 **A chamfer with parallel spine tangents is declined instead of killing the process, and a chamfer that is not a valid solid is not returned** ([#3350](https://github.com/SecondMouseAU/OCCTSwift/issues/3350), upstream [OCCT#1576](https://github.com/Open-Cascade-SAS/OCCT/issues/1576) and FreeCAD#21369), `src/ModelingAlgorithms/TKFillet/` (`BRepBlend/BRepBlend_Walking.cxx`, `ChFi3d/ChFi3d_ChBuilder.cxx`, `BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx`). **Upstream: [OCCT#1576](https://github.com/Open-Cascade-SAS/OCCT/issues/1576) (open) reports the same crash and no PR exists** (checked 2026-11-25). A comment on it with the `ExtentSpineOnCommonFace` cause is drafted. The number is 0065: 0060 to 0063 are held by fillet branches that are not merged yet and 0064 is #3335's (#3460).
@@ -2714,18 +2513,6 @@ The status is ok in every row: a failed `Paste` is a `failure reading attribute`
 Each driver now asks `HasItems` (`0070`) whether the declared count fits in the bytes left in the record, using the smallest size one element can occupy in it (4 and 8 for the numeric arrays, 1 for bytes and references, 2 for an extended string, whose terminator is a `char16_t`, and a bit per Boolean element), and returns `false` before it allocates. The check divides, so on a 32-bit `size_t` nothing overflows: the product `count * sizeof(T)` is never formed in this code. With the patch every row above requests nothing and returns in 0.0 s; a document saved with one attribute of every kind (`probe roundtrip`) reads back unchanged.
 
 **Upstream checked 2026-10-18:** the driver files are unchanged on master apart from cleanups. **Not yet filed upstream.** It depends on `0070`'s `HasItems`, so upstream would take the two together.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0072-BinTools-Set-Read-cuts-the-table-name-token-at-the-buffer-3489.patch
-
-**A table name longer than the reader's buffer is cut, not written past it** ([#3489](https://github.com/SecondMouseAU/OCCTSwift/issues/3489)).
-
-`BinTools_ShapeSet`, `LocationSet`, `Curve2dSet`, `CurveSet` and `SurfaceSet` each start their `Read` with `char buffer[255]; IS >> buffer;` and compare the token with the name of the table. The unbounded formatted read writes the whole token. A TOC entry named `SHAPE_SECTION_POS:` sends `BinLDrivers_DocumentRetrievalDriver` to the offset it names, in any file whose type list names `TNaming_NamedShape` (the shape section is read only through that attribute's driver). Measured on the `v4.0.0-kernel.7` macOS slice: a 300 byte token overwrites the stack and the load reports ok, a 4 KB token as the name of any of the five tables terminates the process (SIGTRAP), and a 1 MiB token as the first name does not return in 60 s. The read now carries the buffer's size (`std::setw`), so a longer token is cut, is then not the name of the table, and each `Read` already throws `Standard_Failure` for that, which `BinDrivers_DocumentRetrievalDriver::ReadShapeSection` reports as a `Message_Fail` line. With the patch all of those return at once.
-
-The binary documents this project saves do not contain a `SHAPE_SECTION_POS` entry, so no file the project produces reads through these tables; the patch bounds a crafted one. The sibling text readers behind `.brep` files (`BRepTools_ShapeSet`, `TopTools_ShapeSet`, the `GeomTools_*Set` classes) use the same `char buffer[255]; IS >> buffer;` and are fixed by `0073`.
-
-**Upstream checked 2026-10-18:** `BinTools_*Set.cxx` are unchanged on master apart from clang-tidy passes. **Not yet filed upstream.**
 
 **Retire** once the bundled OCCT includes this fix.
 
@@ -3067,6 +2854,228 @@ this depth; read them as history, not as a description of anything the build sti
 Before each file was deleted its hunks were checked against the as-merged upstream form in the
 pinned tag, because review can change a patch between submission and merge, and for `0001` it did.
 Each section opens with that verdict.
+
+## 0023-GeomTools_Curve2dSet-SurfaceSet-null-handle-643.patch
+
+**RETIRED 2026-12-24, on the move of the carry kernel's base to upstream master `bac8398664`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1435](https://github.com/Open-Cascade-SAS/OCCT/pull/1435) (`f71304e1dd`, merged 2026-12-20); relation to this patch: identical, the patch reverse-applies to `bac8398664`. `GeomTools_Curve2dSet` and `GeomTools_SurfaceSet` now read `return (S.IsNull()) ? 0 : myMap.Add(S);` and the matching `FindIndex` line.
+
+**Fixes the upstream OCCT defect behind [#643](https://github.com/SecondMouseAU/OCCTSwift/issues/643)**,
+found while fixing #618 (PR #641) and confirmed as part of Cluster C's null-handle census (#666,
+PR #711): `GeomTools_Curve2dSet::Add`/`GeomTools_SurfaceSet::Add` accept a null handle silently and
+defer the crash to `Write()`, where `GeomTools_CurveSet::Add` (the third copy of the same writer)
+already drops it.
+
+`GeomTools_CurveSet::Add` (`GeomTools_CurveSet.cxx:70`) reads `return (C.IsNull()) ? 0 :
+myMap.Add(C);`. `GeomTools_Curve2dSet::Add` and `GeomTools_SurfaceSet::Add` read `return
+myMap.Add(S);`, with no guard. A null handle is accepted and bound at index 1, so the caller gets no
+signal at `Add()` time at all; the crash only surfaces later, inside `Write()`
+(`Curve2dSet::Write` → `PrintCurve2d` → `C->DynamicType()`, `SurfaceSet::Write` → `PrintSurface` →
+`S->DynamicType()`). The same asymmetry repeats one function down in `Index()`: `CurveSet::Index`
+guards, the two siblings do not; this one does not crash (`NCollection_IndexedMap::FindIndex`
+never dereferences its argument), but it silently returns a bogus non-zero index for a handle that
+was never validly bound, where `CurveSet::Index` correctly answers 0.
+
+**Measured directly against the pinned kernel** (`v2.0.0-kernel.1`, OCCT `V8_0_1` + the ten carried
+patches), fork-per-probe so a crash is reported rather than ending the run:
+
+```
+  -- Add() alone --
+  GeomTools_CurveSet::Add(null)                  Add returned 0    returned normally
+  GeomTools_Curve2dSet::Add(null)                Add returned 1    returned normally
+  GeomTools_SurfaceSet::Add(null)                Add returned 1    returned normally
+
+  -- Add() then Write(), which is what the bridge does --
+  GeomTools_CurveSet::Add(null) + Write          returned normally
+  GeomTools_Curve2dSet::Add(null) + Write        SIGSEGV (uncatchable)
+  GeomTools_SurfaceSet::Add(null) + Write        SIGSEGV (uncatchable)
+```
+
+Byte-identical between our `V8_0_1` pin and upstream `master`, so this is not fixed further up
+either.
+
+**Not reachable through OCCTSwift today.** `OCCTGeomToolsCurve2dSetWrite`/
+`OCCTGeomToolsSurfaceSetWrite` (`Sources/OCCTBridge/src/OCCTBridge_IO.mm`) already guard every array
+element before calling `Add()` (`if (!c || c->curve.IsNull()) return nullptr;`, the #618
+"array element through a cast" shape), and these two bridge functions are the only call sites of
+`GeomTools_Curve2dSet`/`GeomTools_SurfaceSet` in the whole tree. Confirmed by override-linking the
+real `OCCTBridge_IO.mm` against a genuinely null-handle-wrapping `OCCTCurve2D`/`OCCTSurface`: both
+functions return `nullptr` rather than crashing, for a null-only array and for a mixed valid+null
+array. Removing the bridge guard (injected, then restored) reproduces the SIGSEGV through the real
+bridge function, confirming the guard is load-bearing, not incidental. This is a kernel-only fix;
+no bridge change is needed or made.
+
+**Fix:** the same one-line guard `GeomTools_CurveSet::Add`/`Index` already have, applied to both
+methods on both sibling classes:
+
+```cpp
+int GeomTools_Curve2dSet::Add(const occ::handle<Geom2d_Curve>& S)
+{
+  return (S.IsNull()) ? 0 : myMap.Add(S);
+}
+int GeomTools_Curve2dSet::Index(const occ::handle<Geom2d_Curve>& S) const
+{
+  return (S.IsNull()) ? 0 : myMap.FindIndex(S);
+}
+// and the same pair on GeomTools_SurfaceSet
+```
+
+**Validation** (override-link, no full rebuild, see the `#0001` entry above for the technique):
+compiled the two patched `.cxx` files standalone and linked them ahead of the OCCT static archive.
+Before the patch, `Curve2dSet`/`SurfaceSet::Add(null)` both return 1 and `Write()` SIGSEGVs; after,
+all three classes' `Add()` return 0 and `Write()` completes normally. `Index()` before the patch
+returns the same bogus 1 for the two siblings after adding a null handle; after, all three classes'
+`Index()` return 0, matching `CurveSet::Index`. A populated, all-valid-handle set is unaffected in
+either direction.
+
+See [`Scripts/repro/643-geomtools-null-write/`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/643-geomtools-null-write)
+for the reproducer. Filed upstream as [Open-Cascade-SAS/OCCT#1434](https://github.com/Open-Cascade-SAS/OCCT/issues/1434)
+(repro) / [OCCT#1435](https://github.com/Open-Cascade-SAS/OCCT/pull/1435) (fix).
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0053-BRepOffset_MakeOffset-arc-join-roots-in-binding-order-3003.patch
+
+**RETIRED 2026-12-24, on the move of the carry kernel's base to upstream master `bac8398664`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1916](https://github.com/Open-Cascade-SAS/OCCT/pull/1916) (`fb5861c815`), in another form than ours and than our open [OCCT#1600](https://github.com/Open-Cascade-SAS/OCCT/pull/1600): `MapSF` itself is now an `NCollection_OrderedDataMap`, through `MakeOffsetFaces`, `ToContext`, `BRepOffset_Inter3d` and `BuildOffsetByArc`, so the walk that registers the roots (`BRepOffset_MakeOffset.cxx`, `BuildOffsetByArc`) visits the entries in insertion order, which is the order this patch recorded by hand. Read from source, not measured on a built kernel.
+
+**An arc-join offset returns its faces in an order set by allocation addresses**
+([#3003](https://github.com/SecondMouseAU/OCCTSwift/issues/3003)). `BRepOffset_MakeOffset::BuildOffsetByArc`
+keeps one `BRepOffset_Offset` per face, per convex edge (a tube) and per vertex (a sphere) in
+
+```cpp
+NCollection_DataMap<TopoDS_Shape, BRepOffset_Offset, TopTools_ShapeMapHasher> MapSF;   // :1911
+```
+
+and walks it (`:2092`) to register each offset face as a root of `myInitOffsetFace` and of
+`myImageOffset`. `MakeShells` (`:3691`) passes `myImageOffset.Roots()` to `BRepTools_Quilt`, which
+keeps the faces in the order it is given them. `std::hash<TopoDS_Shape>` is the address of the
+`TShape` (`TopoDS_Shape.hxx:332-341`), so the faces of every arc-join result come out in an order
+the allocator decided. `BRepGProp` sums a volume over the faces in the order the shape holds them,
+so the last digits of the volume move with it: the 4e-16 to 9e-16 on three lines of two #766 probes
+that #2965 allowed for with a `tolerance` key.
+
+**It is none of the three things the issue named.** One thread, `BOPAlgo_Options::GetParallelMode()`
+false, no shared state, no uninitialised read: with the walk fixed the same inputs give the same
+bits in every process and every build. The fourth cause is a traversal in the order of a hash of
+pointer values.
+
+The fix records the order the entries are bound in (the faces as `MakeOffsetFaces` binds them, which
+is `BRepLib::SortFaces` over `myFaceComp` and then the faces `BRepOffset_Analyse` added; then the
+tubes; then the spheres) in an `NCollection_IndexedMap` and walks that, looking each entry up in
+`MapSF`, from which `ToContext` may have removed it. About thirty-five changed lines in one
+function, no signature change. `NCollection_OrderedDataMap`, which 8.0.0 added for exactly this, is
+the idiomatic spelling and is not used because `MapSF`'s type is a parameter of
+`BRepOffset_Inter3d::ConnexIntByInt` and `ContextIntByInt`, in another header and translation unit,
+and `BiTgte_Blend` holds a member of the same type.
+
+### Measured, macOS arm64, before and after
+
+`Scripts/repro/3003-offset-roots-hash-order/`, against the pinned `v4.0.0-kernel.4` macOS slice,
+the unmodified file recompiled with the kernel's own flags as the control, and the patched file
+override-linked. Sixty fresh processes per row; "dumps" is the number of distinct hashes of the
+bit-exact `BinTools` dump of the result.
+
+| request | volumes before / after | dumps before / after |
+|---|---|---|
+| 10-box, offset +1, `GeomAbs_Arc` | 7 / **1** | 60 / **1** |
+| 20-box, thick solid 2.0, top face open | 3 / **1** | 60 / **1** |
+| 20-box, thick solid 2.0, nothing open | 6 / **1** | 60 / **1** |
+| 10-box, offset -1, `GeomAbs_Arc` | 1 / 1 | 55 / **1** |
+| cylinder, offset +1, `GeomAbs_Arc` | 1 / 1 | 24 / **1** |
+| 10-box, offset +1, `GeomAbs_Intersection` | 1 / 1 | 1 / 1 |
+
+The control reproduces the drift (7, 1, 1, 1, 3, 5 volumes), so the override toolchain is not the
+variable. In one process, 32 builds of the first row with a different amount of heap held before
+each give **11 to 32** distinct face orders per process unpatched (20 processes) and **1** patched in every one. Over a 72-request battery (nine
+shapes, eight requests each, twenty processes) 29 requests returned more than one distinct result
+unpatched, 26 of them only in sub-shape order, and none patched; 69 of the 72 return the same
+outcome unpatched and patched.
+
+### What the fix does for one kind of input
+
+For an input whose success depends on the order the roots arrive in, the patched kernel gives the
+same answer every time, which may be the failing one. The fuse of two boxes (`BRepAlgoAPI_Fuse`,
+coplanar faces left split) returns a solid from arc-join `offset(+1)` in 11 of 20 processes
+(7 and 8 of 20 in two earlier censuses) and reports `IsDone()` with a **null shape** in the rest.
+Binding order, the order chosen, is one of the failing ones, so patched it fails in all 20. The
+outcome flipping with nothing but the heap different shows it is a property of the intersection
+stage that follows, and its own defect. Taking this patch turns that input from "about two runs in
+five" into "never". Binding order is what an insertion-ordered map gives and so what upstream would
+choose; nothing was tuned to this input, and a different fixed order could favour it at the price of
+an arbitrary choice that another input might fail.
+
+### Compiled, three slices
+
+`BRepOffset_MakeOffset.cxx` compiled for all three xcframework slices, `-std=c++17 -O3 -DNDEBUG
+-DNo_Exception -arch arm64` against each slice's own SDK and the pinned headers
+(`arm64-apple-macos12`, `arm64-apple-ios15`, `arm64-apple-ios15-simulator`), and the GTest file for
+the host. Four compiles, no warnings in the changed ranges and no errors. The log is
+`Scripts/repro/3003-offset-roots-hash-order/compile-log.txt`.
+
+### The GTest
+
+`ArcJoin_FaceOrderDoesNotDependOnAddresses` in `BRepOffset_MakeOffset_Test.cxx`: 32 builds of the
+offset of a freshly made box (one box offset repeatedly does not show the defect, the map is also
+keyed on the input's own sub-shapes) with a different amount of heap held before each, comparing every face's centre and the
+volume's bits with build 0. Against the override-linked unmodified file it **fails**, 15 of 15 runs
+(812 failed expectations in one, the first from build 1); against the patched file it passes, 15 of
+15 (462 ms), and the other 19 tests in the file pass on both.
+
+### CI coverage, and the pin
+
+**Carried, and pinned from `v4.0.0-kernel.5`.** Until that repin no required check exercised it,
+because `build-and-test` resolved an asset without it. `Issue3003OffsetOrderTests` was gated on
+`OCCTSWIFT_LOCAL=1` for that reason and ran in `kernel-integration.yml`, which builds the patch from
+source. **The two `tolerance` declarations in
+`766-modeling-evidence-fix/reproduce.json` and `766-modeling-issue568-index-skip/reproduce-evidence-fix.json`
+stayed until it was pinned**, because against the earlier asset those three lines still drifted; they
+came out, and the three transcripts were recaptured, with that repin. The patched
+`offsetArc` value is `1698.436569847848`, one value out of the unpatched distribution and not the
+transcript's `...475`.
+
+Nothing is exposed to a Swift caller that a bridge guard could cover. The consequence is a face
+order and the last digits of a sum, and `OCCTShapeOffsetByJoin` hands back whatever the builder
+returns.
+
+**Retargeting risk at 8.0.2.** `IR` and `master` carry the same `MapSF` walk, at `:2061` on `IR`; the
+`BuildOffsetByArc` hunks apply to both with `git apply --check`, and `IR` differs from `V8_0_1` in
+this file by removed debug code and one `Image(E).First()` to `FirstImage(E)` change. Re-run the
+apply check at the repin rather than assuming it.
+
+Filed upstream as [OCCT#1600](https://github.com/Open-Cascade-SAS/OCCT/pull/1600) against `IR` (the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07). The PR discloses that it makes the two-box-fuse arc offset fail deterministically, 20 of 20, instead of intermittently, an intersection-stage order dependence it does not address. Upstream was
+checked on 2026-10-03 and has no report and no PR about the order of an offset's faces; the draft is
+this patch's own message.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0059-ChFi3d-Builder-fillets-that-meet-exactly-are-built-not-refused-3207.patch
+
+**RETIRED 2026-12-24, on the move of the carry kernel's base to upstream master `bac8398664`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1293](https://github.com/Open-Cascade-SAS/OCCT/pull/1293) (`cbca11e975`) and [OCCT#1449](https://github.com/Open-Cascade-SAS/OCCT/pull/1449) (`f713b1305f`), as this entry expected, in a different form: `ChFi3d_StripeEdgeInter` merges curves that coincide over their whole length (`ChFi3d_HasCompleteCoincidence`, `MergeEquivalentCurves`) and both it and `PerformOneCorner` throw only for a transversal intersection (`ChFi3d_HasTransversalIntersection`), with common end points merged. Upstream's `Issue1177_*` GTests cover the meeting cases. Read from source, not measured on a built kernel: `FilletMeetingTests` and `Scripts/repro/fillet-exact-meeting-fix/` are the check to run on it, and face counts or history may differ from what this patch produced.
+
+**Two fillets that meet exactly are built instead of refused** ([#3207](https://github.com/SecondMouseAU/OCCTSwift/issues/3207), upstream [OCCT#1177](https://github.com/Open-Cascade-SAS/OCCT/issues/1177) and `tests/bugs/modalg_7/bug25478_1`), `src/ModelingAlgorithms/TKFillet/ChFi3d/` in the pinned tree. **Upstream `IR` has an equivalent, in a different form** (checked 2026-11-25): `ChFi3d_HasCompleteCoincidence` and `ChFi3d_HasTransversalIntersection` from [OCCT#1293](https://github.com/Open-Cascade-SAS/OCCT/pull/1293) and [OCCT#1449](https://github.com/Open-Cascade-SAS/OCCT/pull/1449), merged 2026-08-09 after `V8_0_2` was cut, with GTests named `Issue1177_*`. Nothing here is to be filed; this patch retires at the first kernel built from a release that holds them.
+
+On a 4 x 10 x 6 box, fillets on the two top edges along Y give `IsDone() == false` at r = 2 (half the 4 wide face) and valid solids up to 1.99999999. The refusal is the OCC119 guard against intersecting fillets, in two places that both throw `StdFail_NotDone("... fillets have too big radiuses")`: `PerformOneCorner` (the end caps on the end face touch at a point) and `ChFi3d_StripeEdgeInter` (the two contact curves on the top face coincide). With both lifted, r = 2 builds, but the top face between the stripes is left with no width and the result is BRepCheck-invalid (8 faces, one of area 0).
+
+The change lets exactly that through: `ChFi3d_IsEndContact` (the caps only touch end to end, and the first end is not past the second's), a `ChFi3d_StripeEdgeInter` that returns true when one segment spans both curves, then `ShapeFix_FixSmallFace::FixStripFace` on the result and a `BRepCheck_Analyzer` guard that turns a not-valid answer back into "not done". The two quarter cylinders end up sharing one edge: a semicircle.
+
+**What it does not do.** A radius above half the width is refused as before. The fillet surfaces cross, and the stripe builder only knows how to cut a face with a stripe, not how to trim two stripes at the curve where they cross: with the checks lifted for r = 2.2 the result is "done" with volume 330 for a 240 box. The right construction is the intersection of the single-edge fillets (`BRepAlgoAPI_Common`), which matches the analytic volume on 2.0 to 3.99999 in `Scripts/repro/fillet-exact-meeting-fix/`; it is a different algorithm and is not carried here.
+
+Known limits: `Modified()`/`Generated()` return the faces from before `FixStripFace`; a meeting exact only up to rounding noise (random rotations of the box) fails cleanly 18 times in 40; `BRepFilletAPI_MakeChamfer` at d = w/2 is still refused; `Generated` history for the removed top face reads as deleted.
+
+Measured against the `v4.0.0-kernel.5` asset with the three changed files override-linked (`Scripts/repro/fillet-exact-meeting-fix/README.md`): 715 box cases before and after, none regressed and none newly invalid; 16 `IsDone` false now valid with the analytic volume.
+
+## 0072-BinTools-Set-Read-cuts-the-table-name-token-at-the-buffer-3489.patch
+
+**RETIRED 2026-12-24, on the move of the carry kernel's base to upstream master `bac8398664`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by our [OCCT#1847](https://github.com/Open-Cascade-SAS/OCCT/pull/1847) (`f46ce1f7db`): the five `BinTools_*Set::Read` table-name reads are each `IS >> std::setw(sizeof(buffer)) >> buffer;` with `<iomanip>` included.
+
+**A table name longer than the reader's buffer is cut, not written past it** ([#3489](https://github.com/SecondMouseAU/OCCTSwift/issues/3489)).
+
+`BinTools_ShapeSet`, `LocationSet`, `Curve2dSet`, `CurveSet` and `SurfaceSet` each start their `Read` with `char buffer[255]; IS >> buffer;` and compare the token with the name of the table. The unbounded formatted read writes the whole token. A TOC entry named `SHAPE_SECTION_POS:` sends `BinLDrivers_DocumentRetrievalDriver` to the offset it names, in any file whose type list names `TNaming_NamedShape` (the shape section is read only through that attribute's driver). Measured on the `v4.0.0-kernel.7` macOS slice: a 300 byte token overwrites the stack and the load reports ok, a 4 KB token as the name of any of the five tables terminates the process (SIGTRAP), and a 1 MiB token as the first name does not return in 60 s. The read now carries the buffer's size (`std::setw`), so a longer token is cut, is then not the name of the table, and each `Read` already throws `Standard_Failure` for that, which `BinDrivers_DocumentRetrievalDriver::ReadShapeSection` reports as a `Message_Fail` line. With the patch all of those return at once.
+
+The binary documents this project saves do not contain a `SHAPE_SECTION_POS` entry, so no file the project produces reads through these tables; the patch bounds a crafted one. The sibling text readers behind `.brep` files (`BRepTools_ShapeSet`, `TopTools_ShapeSet`, the `GeomTools_*Set` classes) use the same `char buffer[255]; IS >> buffer;` and are fixed by `0073`.
+
+**Upstream checked 2026-10-18:** `BinTools_*Set.cxx` are unchanged on master apart from clang-tidy passes. **Not yet filed upstream.**
+
+**Retire** once the bundled OCCT includes this fix.
 
 ## 0019-AdvApp2Var-jacobi-max-wrong-workspace-slot-522.patch
 

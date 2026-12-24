@@ -1,8 +1,10 @@
+Rebased onto OCCT master bac8398664: context only (upstream's new license header).
+
 diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
-index dd1a5746..b7e1cc91 100644
+index 4e46e71080c2ba2c87b64f1d5cf9fbcd0cf70c26..b6ac9b75fa22592da21fa8802952797b13d3b6f1 100644
 --- a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
 +++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
-@@ -26,13 +26,13 @@
+@@ -35,13 +35,13 @@
  #include <Adaptor2d_Curve2d.hxx>
  #include <Adaptor3d_Curve.hxx>
  #include <CPnts_AbscissaPoint.hxx>
@@ -17,7 +19,7 @@ index dd1a5746..b7e1cc91 100644
  #include <Precision.hxx>
  #include <Standard_ConstructionError.hxx>
  #include <StdFail_NotDone.hxx>
-@@ -134,13 +134,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C, const double U1, co
+@@ -143,13 +143,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C, const double U1, co
    // POP pout WNT
    CPnts_RealFunction rf = f3d;
    FG.Init(rf, (void*)&C);
@@ -34,7 +36,7 @@ index dd1a5746..b7e1cc91 100644
  }
  
  //=================================================================================================
-@@ -151,13 +150,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double U1,
+@@ -160,13 +159,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double U1,
    // POP pout WNT
    CPnts_RealFunction rf = f2d;
    FG.Init(rf, (void*)&C);
@@ -51,7 +53,7 @@ index dd1a5746..b7e1cc91 100644
  }
  
  //=======================================================================
-@@ -174,13 +172,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C,
+@@ -183,13 +181,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C,
    // POP pout WNT
    CPnts_RealFunction rf = f3d;
    FG.Init(rf, (void*)&C);
@@ -68,7 +70,7 @@ index dd1a5746..b7e1cc91 100644
  }
  
  //=======================================================================
-@@ -197,13 +194,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C,
+@@ -206,13 +203,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C,
    // POP pout WNT
    CPnts_RealFunction rf = f2d;
    FG.Init(rf, (void*)&C);
@@ -87,7 +89,7 @@ index dd1a5746..b7e1cc91 100644
  //=================================================================================================
 diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx
 new file mode 100644
-index 00000000..a381b268
+index 0000000000000000000000000000000000000000..a381b268dd817ab07b55c1ef6754a53a77a82664
 --- /dev/null
 +++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx
 @@ -0,0 +1,95 @@
@@ -187,11 +189,11 @@ index 00000000..a381b268
 +
 +#endif // _CPnts_AdaptiveIntegration_HeaderFile
 diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
-index 6fe78c1d..e3ccb125 100644
+index 3f521ef59955581abb610a0cfcd558d8fb085bf9..e263984e973aa01564cdde6c68b9059c8c2a2dc7 100644
 --- a/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
 +++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
-@@ -13,7 +13,7 @@
- // commercial license or contractual agreement.
+@@ -22,7 +22,7 @@
+ // code is involved and which license requirement needs to be resolved.
  
  #include <CPnts_MyRootFunction.hxx>
 -#include <math_GaussSingleIntegration.hxx>
@@ -199,7 +201,7 @@ index 6fe78c1d..e3ccb125 100644
  #include <Standard_DomainError.hxx>
  
  void CPnts_MyRootFunction::Init(const CPnts_RealFunction& F, void* const D, const int Order)
-@@ -38,26 +38,15 @@ void CPnts_MyRootFunction::Init(const double X0, const double L, const double To
+@@ -47,26 +47,15 @@ void CPnts_MyRootFunction::Init(const double X0, const double L, const double To
  
  bool CPnts_MyRootFunction::Value(const double X, double& F)
  {
@@ -232,7 +234,7 @@ index 6fe78c1d..e3ccb125 100644
  }
  
  bool CPnts_MyRootFunction::Derivative(const double X, double& Df)
-@@ -67,24 +56,11 @@ bool CPnts_MyRootFunction::Derivative(const double X, double& Df)
+@@ -76,24 +65,11 @@ bool CPnts_MyRootFunction::Derivative(const double X, double& Df)
  
  bool CPnts_MyRootFunction::Values(const double X, double& F, double& Df)
  {
@@ -262,7 +264,7 @@ index 6fe78c1d..e3ccb125 100644
 +  return myFunction.Value(X, Df);
  }
 diff --git a/src/ModelingData/TKGeomBase/CPnts/FILES.cmake b/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
-index 4fb123cd..f426f3af 100644
+index 4fb123cd6dc26f1ff43c8df2849d8f9f6d72f58d..f426f3af06ad48482caa1cf74329ab5e1b7050a6 100644
 --- a/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
 +++ b/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
 @@ -5,6 +5,7 @@ set(OCCT_CPnts_FILES

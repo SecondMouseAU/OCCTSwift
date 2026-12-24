@@ -36,10 +36,13 @@ including edge 15, which was a done chamfer of volume -775000 that BRepCheck rej
 
 Tracked as SecondMouseAU/OCCTSwift#3350.
 
+Rebased onto OCCT master bac8398664: context only.
+
 diff --git a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx b/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
+index ba2510dbc887b9903c4db061d5ca7ee76e3721d8..0212c88a625cd0ec2c57fb2729ab436fb1598bce 100644
 --- a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
-@@ -44,6 +44,7 @@
+@@ -52,6 +52,7 @@
  #include <NCollection_Array2.hxx>
  #include <gce_MakePln.hxx>
  #include <gp_Pnt2d.hxx>
@@ -47,7 +50,7 @@ diff --git a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx b/s
  #include <math_FunctionSetRoot.hxx>
  #include <math_Gauss.hxx>
  
-@@ -196,6 +197,12 @@
+@@ -138,6 +139,12 @@ void BRepBlend_Walking::Perform(Blend_Function&    Func,
      line->Clear();
      doextremities = false;
    }
@@ -61,10 +64,11 @@ diff --git a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx b/s
    tolgui     = std::abs(TolGuide);
    fleche     = std::abs(Fleche);
 diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
+index e3cff38eacacc14651127849042a7322599f4c79..9bcbce8c15a39650a9536da906b3f61f60bc7ac4 100644
 --- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
-@@ -15,6 +15,10 @@
- // commercial license or contractual agreement.
+@@ -24,6 +24,10 @@
+ // code is involved and which license requirement needs to be resolved.
  
  #include <BRepFilletAPI_MakeChamfer.hxx>
 +#include <BRepBuilderAPI_Copy.hxx>
@@ -72,13 +76,12 @@ diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeCha
 +#include <BRepLib.hxx>
 +#include <Precision.hxx>
  #include <ChFiDS_Spine.hxx>
- #include <TopExp_Explorer.hxx>
- #include <TopoDS_Edge.hxx>
-@@ -271,11 +275,27 @@
- }
+ #include <TopAbs_State.hxx>
+ #include <TopExp.hxx>
+@@ -282,10 +286,26 @@ occ::handle<TopOpeBRepBuild_HBuilder> BRepFilletAPI_MakeChamfer::Builder() const
  
  //=================================================================================================
-+
+ 
 +namespace
 +{
 +//! True if the shape is valid, or becomes valid under the SameParameter pass callers apply next.
@@ -93,7 +96,7 @@ diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeCha
 +  return BRepCheck_Analyzer(aCopy.Shape()).IsValid();
 +}
 +} // namespace
- 
++
  void BRepFilletAPI_MakeChamfer::Build(const Message_ProgressRange& /*theRange*/)
  {
    myBuilder.Compute();
@@ -104,9 +107,10 @@ diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeCha
      Done();
      myShape = myBuilder.Shape();
 diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
+index c5722becac6c12388132f49b1b6d0e3e9157c329..67670851384f471f8b9b144e1bc689d71fbcbc2b 100644
 --- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
-@@ -29,6 +29,7 @@
+@@ -38,6 +38,7 @@
  #include <ChFi3d.hxx>
  #include <ChFi3d_Builder_0.hxx>
  #include <ChFi3d_ChBuilder.hxx>
@@ -114,22 +118,21 @@ diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx b/src/M
  #include <ChFiDS_ChamfSpine.hxx>
  #include <ChFiDS_CircSection.hxx>
  #include <ChFiDS_SurfData.hxx>
-@@ -149,7 +150,18 @@
-   {
-     tga2   = sinalpha / temp;
+@@ -156,6 +157,17 @@ void ExtentSpineOnCommonFace(occ::handle<ChFiDS_Spine>& Spine1,
      d2plus = dis2 / tga2;
-+  }
-+
+   }
+ 
 +  // Parallel tangents (sinalpha = 0) have no crossing point: tga is 0 and the extension
 +  // dis / tga is infinite. A non-finite extension is no extension.
 +  if (!std::isfinite(d1plus))
 +  {
 +    d1plus = 0.;
-   }
++  }
 +  if (!std::isfinite(d2plus))
 +  {
 +    d2plus = 0.;
 +  }
- 
++
    // extension by the calculated distance
    if (d1plus > 0.)
+   {

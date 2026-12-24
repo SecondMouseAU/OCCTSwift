@@ -44,12 +44,17 @@ curve or surface from the Geom readers.
 Tracked as SecondMouseAU/OCCTSwift#3490, follow-up to #3487 and #3489. Upstream: OCCT#1560,
 OCCT#1608.
 
+Rebased onto OCCT master bac8398664: upstream OCCT#1847 (f46ce1f7db) now bounds the buffered
+reads with std::setw outside Poly.cxx, so those hunks (all of BinTools_ShapeSet.cxx among
+them) are dropped; the Poly.cxx reads and every failed-stream, range and null-basis check
+remain. Geom_TrimmedCurve is now built with master's argument list, and OCCT#1786's own
+failed-stream returns sit beside these checks.
 ---
 diff --git a/src/FoundationClasses/TKMath/Poly/Poly.cxx b/src/FoundationClasses/TKMath/Poly/Poly.cxx
-index 67f7b720a6233eaac665b3b9199d39727b2416aa..e4ec8d1c79fee3fc2569db1eb87d2aa17c6aa112 100644
+index 3b2e9b3330cb69e00510d0e0d71e44a803d4c13c..b9ad3a37fe4c6c544e94204629b61f8de873b292 100644
 --- a/src/FoundationClasses/TKMath/Poly/Poly.cxx
 +++ b/src/FoundationClasses/TKMath/Poly/Poly.cxx
-@@ -351,7 +351,8 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
+@@ -360,7 +360,8 @@ occ::handle<Poly_Triangulation> Poly::ReadTriangulation(Standard_IStream& IS)
    // Read a triangulation
  
    char line[100];
@@ -59,7 +64,7 @@ index 67f7b720a6233eaac665b3b9199d39727b2416aa..e4ec8d1c79fee3fc2569db1eb87d2aa1
    if (strcmp(line, "Poly_Triangulation"))
    {
  #ifdef OCCT_DEBUG
-@@ -422,7 +423,8 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
+@@ -431,7 +432,8 @@ occ::handle<Poly_Polygon3D> Poly::ReadPolygon3D(Standard_IStream& IS)
    // Read a 3d polygon
  
    char line[100];
@@ -69,7 +74,7 @@ index 67f7b720a6233eaac665b3b9199d39727b2416aa..e4ec8d1c79fee3fc2569db1eb87d2aa1
    if (strcmp(line, "Poly_Polygon3D"))
    {
  #ifdef OCCT_DEBUG
-@@ -482,7 +484,8 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
+@@ -491,7 +493,8 @@ occ::handle<Poly_Polygon2D> Poly::ReadPolygon2D(Standard_IStream& IS)
    // Read a 2d polygon
  
    char line[100];
@@ -80,28 +85,18 @@ index 67f7b720a6233eaac665b3b9199d39727b2416aa..e4ec8d1c79fee3fc2569db1eb87d2aa1
    {
  #ifdef OCCT_DEBUG
 diff --git a/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx b/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
-index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0bd60377c0 100644
+index 5e3b1d92d99083198297459e92fa9ed8e734d274..4bacedfd16f3b80d7f1e249854918bbc39216b2c 100644
 --- a/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
 +++ b/src/ModelingData/TKBRep/BRepTools/BRepTools_ShapeSet.cxx
-@@ -40,6 +40,7 @@
+@@ -47,6 +47,7 @@
+ #include <Poly_PolygonOnTriangulation.hxx>
+ #include <Poly_Triangulation.hxx>
  #include <Standard_Macro.hxx>
- #include <iostream>
- #include <iomanip>
 +#include <Standard_Failure.hxx>
- #include <fstream>
  #include <Standard_Integer.hxx>
  #include <NCollection_Array1.hxx>
-@@ -790,7 +791,8 @@ void BRepTools_ShapeSet::WriteGeometry(const TopoDS_Shape& S, Standard_OStream&
- static GeomAbs_Shape ReadRegularity(Standard_IStream& IS)
- {
-   char buffer[255];
--  IS >> buffer;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
-   switch (buffer[0])
-   {
- 
-@@ -877,6 +879,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
+ #include <NCollection_HArray1.hxx>
+@@ -883,6 +884,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
            return;
          }
          IS >> val;
@@ -113,7 +108,7 @@ index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0b
  
          occ::handle<BRep_PointRepresentation> PR;
          switch (val)
-@@ -976,6 +983,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
+@@ -982,6 +988,11 @@ void BRepTools_ShapeSet::ReadGeometry(const TopAbs_ShapeEnum T,
          do
          {
            IS >> val;
@@ -125,19 +120,16 @@ index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0b
            switch (val)
            {
  
-@@ -1393,8 +1405,9 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
-                                                     const Message_ProgressRange& theProgress)
+@@ -1400,7 +1411,7 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
  {
    char buffer[255];
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strstr(buffer, "PolygonOnTriangulations") == nullptr)
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strstr(buffer, "PolygonOnTriangulations") == nullptr)
    {
      return;
    }
-@@ -1406,7 +1419,7 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
+@@ -1412,7 +1423,7 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
    IS >> nbpol;
    // OCC19559
    Message_ProgressScope aPS(theProgress, "Polygons On Triangulation", nbpol);
@@ -146,29 +138,16 @@ index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0b
    {
      IS >> nbnodes;
      NCollection_Array1<int> Nodes(1, nbnodes);
-@@ -1415,7 +1428,8 @@ void BRepTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
-       IS >> val;
-       Nodes(j) = val;
-     }
--    IS >> buffer;
-+    // a token longer than the buffer is cut, not written past it
-+    IS >> std::setw(sizeof(buffer)) >> buffer;
-     //      if (!strcasecmp(buffer, "p")) {
-     double def;
-     GeomTools::GetReal(IS, def);
-@@ -1570,8 +1584,9 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
-   int    i, j, p, nbpol = 0, nbnodes = 0, hasparameters = false;
+@@ -1577,7 +1588,7 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
    double d, x, y, z;
  
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strstr(buffer, "Polygon3D") == nullptr)
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strstr(buffer, "Polygon3D") == nullptr)
    {
      return;
    }
-@@ -1579,7 +1594,7 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
+@@ -1585,7 +1596,7 @@ void BRepTools_ShapeSet::ReadPolygon3D(Standard_IStream&            IS,
    IS >> nbpol;
    // OCC19559
    Message_ProgressScope aPS(theProgress, "3D Polygons", nbpol);
@@ -177,19 +156,16 @@ index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0b
    {
      IS >> nbnodes;
      IS >> hasparameters;
-@@ -1840,8 +1855,9 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
- 
+@@ -1847,7 +1858,7 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
    occ::handle<Poly_Triangulation> T;
  
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strstr(buffer, "Triangulations") == nullptr)
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strstr(buffer, "Triangulations") == nullptr)
    {
      return;
    }
-@@ -1849,7 +1865,7 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
+@@ -1855,7 +1866,7 @@ void BRepTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
    IS >> nbtri;
    // OCC19559
    Message_ProgressScope aPS(theProgress, "Triangulations", nbtri);
@@ -198,45 +174,11 @@ index f7abcb602e3b22b7445d158efac0c1ea49999aa3..0837615a741496920171e21882015a0b
    {
  
      IS >> nbNodes >> nbTriangles >> hasUV;
-diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
-index 33dd92aef74e5f66d34cb8506cb12b1b186b78bd..93dcc0043f9cde433cfd17836cf8e7832f4b5d98 100644
---- a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
-+++ b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeSet.cxx
-@@ -1317,7 +1317,8 @@ void BinTools_ShapeSet::ReadPolygonOnTriangulation(Standard_IStream&
-                                                    const Message_ProgressRange& theRange)
- {
-   char aHeader[255];
--  IS >> aHeader;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(aHeader)) >> aHeader;
-   if (IS.fail() || (strstr(aHeader, "PolygonOnTriangulations") == nullptr))
-   {
-     throw Standard_Failure(
-@@ -1425,7 +1426,8 @@ void BinTools_ShapeSet::WritePolygon3D(Standard_OStream&            OS,
- void BinTools_ShapeSet::ReadPolygon3D(Standard_IStream& IS, const Message_ProgressRange& theRange)
- {
-   char aHeader[255];
--  IS >> aHeader;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(aHeader)) >> aHeader;
- 
-   if (IS.fail() || strstr(aHeader, "Polygon3D") == nullptr)
-   {
-@@ -1569,7 +1571,8 @@ void BinTools_ShapeSet::ReadTriangulation(Standard_IStream&            IS,
-                                           const Message_ProgressRange& theRange)
- {
-   char aHeader[255];
--  IS >> aHeader;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(aHeader)) >> aHeader;
-   if (IS.fail() || (strstr(aHeader, "Triangulations") == nullptr))
-   {
-     throw Standard_Failure("BinTools_ShapeSet::Triangulation: Not a Triangulation section");
 diff --git a/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx b/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
-index 042df7d81439df33218175c7953435ff6041ff9b..6e9aaa2a7379e45b8aa814c904870654e85f0140 100644
+index 4c060e897f57757eec01230cefb8cf9ef26a887b..e51c4e166435e204ccb5855b340c655bc73b4071 100644
 --- a/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
 +++ b/src/ModelingData/TKBRep/TopTools/TopTools_LocationSet.cxx
-@@ -19,6 +19,7 @@
+@@ -28,6 +28,7 @@
  #include <Standard_Macro.hxx>
  #include <iostream>
  #include <iomanip>
@@ -244,19 +186,16 @@ index 042df7d81439df33218175c7953435ff6041ff9b..6e9aaa2a7379e45b8aa814c904870654
  #include <fstream>
  #include <Message_ProgressScope.hxx>
  #include <TopTools_LocationSet.hxx>
-@@ -259,8 +260,9 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
-   char buffer[255];
+@@ -269,7 +270,7 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
    int  l1, p;
  
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strcmp(buffer, "Locations"))
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strcmp(buffer, "Locations"))
    {
      std::cout << "Not a location table " << '\n';
      return;
-@@ -274,7 +276,7 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -283,7 +284,7 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
  
    // OCC19559
    Message_ProgressScope PS(theProgress, "Locations", nbLoc);
@@ -265,7 +204,7 @@ index 042df7d81439df33218175c7953435ff6041ff9b..6e9aaa2a7379e45b8aa814c904870654
    {
      int typLoc;
      IS >> typLoc;
-@@ -295,6 +297,11 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -304,6 +305,11 @@ void TopTools_LocationSet::Read(Standard_IStream& IS, const Message_ProgressRang
        while (l1 != 0)
        {
          IS >> p;
@@ -278,10 +217,10 @@ index 042df7d81439df33218175c7953435ff6041ff9b..6e9aaa2a7379e45b8aa814c904870654
          L                  = L1.Powered(p) * L;
          IS >> l1;
 diff --git a/src/ModelingData/TKBRep/TopTools/TopTools_ShapeSet.cxx b/src/ModelingData/TKBRep/TopTools/TopTools_ShapeSet.cxx
-index f4d3360ea4a118836712d8a05716815ac3a28491..eda2530aff2d287de3c874a66a1ff57846f7e2e0 100644
+index b875e34d9819dc06b80ce1f6a49d48181bbeb67a..b25914b67aef24e09ad36f3032bd3d02f99b6143 100644
 --- a/src/ModelingData/TKBRep/TopTools/TopTools_ShapeSet.cxx
 +++ b/src/ModelingData/TKBRep/TopTools/TopTools_ShapeSet.cxx
-@@ -22,6 +22,8 @@
+@@ -31,6 +31,8 @@
  //                authentication we cut last '\r' in the line (which will
  //                be present if file is in DOS coding)
  
@@ -290,13 +229,10 @@ index f4d3360ea4a118836712d8a05716815ac3a28491..eda2530aff2d287de3c874a66a1ff578
  #include <Message_ProgressScope.hxx>
  #include <TCollection_AsciiString.hxx>
  #include <TopoDS_Iterator.hxx>
-@@ -609,7 +611,12 @@ void TopTools_ShapeSet::Write(Standard_OStream& OS, const Message_ProgressRange&
- static TopAbs_ShapeEnum ReadShapeEnum(Standard_IStream& IS)
+@@ -620,6 +622,10 @@ static TopAbs_ShapeEnum ReadShapeEnum(Standard_IStream& IS)
  {
    char buffer[255];
--  IS >> buffer;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail())
 +  {
 +    throw Standard_Failure("TopTools_ShapeSet::Read: The stream ended inside the shape table");
@@ -304,35 +240,19 @@ index f4d3360ea4a118836712d8a05716815ac3a28491..eda2530aff2d287de3c874a66a1ff578
  
    switch (buffer[0])
    {
-@@ -745,8 +752,9 @@ void TopTools_ShapeSet::Read(Standard_IStream& IS, const Message_ProgressRange&
-   //-----------------------------------------
+@@ -756,7 +762,7 @@ void TopTools_ShapeSet::Read(Standard_IStream& IS, const Message_ProgressRange&
  
    char buffer[255];
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strcmp(buffer, "TShapes"))
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strcmp(buffer, "TShapes"))
    {
      std::cout << "Not a TShape table" << '\n';
      // restore LC_NUMERIC to the previous value
-@@ -774,7 +782,8 @@ void TopTools_ShapeSet::Read(Standard_IStream& IS, const Message_ProgressRange&
-     }
- 
-     // Set the flags
--    IS >> buffer;
-+    // a token longer than the buffer is cut, not written past it
-+    IS >> std::setw(sizeof(buffer)) >> buffer;
- 
-     // sub-shapes
-     TopoDS_Shape SS;
-@@ -868,14 +877,25 @@ void TopTools_ShapeSet::Read(TopoDS_Shape& S, Standard_IStream& IS, const int nb
-     return;
+@@ -879,13 +885,23 @@ void TopTools_ShapeSet::Read(TopoDS_Shape& S, Standard_IStream& IS, const int nb
    }
    char buffer[255];
--  IS >> buffer;
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 +  // after a failed extraction the buffer holds what an earlier one left
 +  if (IS.fail())
 +  {
@@ -354,7 +274,7 @@ index f4d3360ea4a118836712d8a05716815ac3a28491..eda2530aff2d287de3c874a66a1ff578
      switch (buffer[0])
      {
  
-@@ -898,6 +918,10 @@ void TopTools_ShapeSet::Read(TopoDS_Shape& S, Standard_IStream& IS, const int nb
+@@ -908,6 +924,10 @@ void TopTools_ShapeSet::Read(TopoDS_Shape& S, Standard_IStream& IS, const int nb
  
      int l;
      IS >> l;
@@ -366,10 +286,10 @@ index f4d3360ea4a118836712d8a05716815ac3a28491..eda2530aff2d287de3c874a66a1ff578
    }
  }
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
-index a10f6b1914674db20ebb209ecf5ea4984a943c00..9fd6b42a757888d2dda0441eb91863a3c8406ca1 100644
+index 9720d820832cb4812a08f5b0c499d4b7144aef1f..f0667878c53d6473e9eebb2a777ee632b8d0f15f 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_Curve2dSet.cxx
-@@ -830,6 +830,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
+@@ -840,6 +840,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_BSp
      }
    }
  
@@ -382,7 +302,7 @@ index a10f6b1914674db20ebb209ecf5ea4984a943c00..9fd6b42a757888d2dda0441eb91863a3
    if (rational)
    {
      B = new Geom2d_BSplineCurve(poles, weights, knots, mults, degree, periodic);
-@@ -854,6 +860,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Tri
+@@ -864,6 +870,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Tri
    {
      return IS;
    }
@@ -395,7 +315,7 @@ index a10f6b1914674db20ebb209ecf5ea4984a943c00..9fd6b42a757888d2dda0441eb91863a3
    C = new Geom2d_TrimmedCurve(BC, p1, p2, true, false);
    return IS;
  }
-@@ -869,6 +881,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Off
+@@ -879,6 +891,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom2d_Off
    {
      return IS;
    }
@@ -408,19 +328,16 @@ index a10f6b1914674db20ebb209ecf5ea4984a943c00..9fd6b42a757888d2dda0441eb91863a3
    C = new Geom2d_OffsetCurve(BC, p);
    return IS;
  }
-@@ -985,8 +1003,9 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
-     return;
+@@ -996,7 +1014,7 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
    }
    char buffer[255];
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strcmp(buffer, "Curve2ds"))
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strcmp(buffer, "Curve2ds"))
    {
      std::cout << "Not a Curve2d table" << '\n';
      return;
-@@ -995,7 +1014,7 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -1005,7 +1023,7 @@ void GeomTools_Curve2dSet::Read(Standard_IStream& IS, const Message_ProgressRang
    int i, nbcurve;
    IS >> nbcurve;
    Message_ProgressScope aPS(theProgress, "2D Curves", nbcurve);
@@ -430,10 +347,10 @@ index a10f6b1914674db20ebb209ecf5ea4984a943c00..9fd6b42a757888d2dda0441eb91863a3
      occ::handle<Geom2d_Curve> C = GeomTools_Curve2dSet::ReadCurve2d(IS);
      if (IS.fail())
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
-index 58c9cf4b5199a392a4e155bc12e2230a116edb62..bc83a1695a69ba58c447763a53aa2c2c3832aaf8 100644
+index 77f6572a221dd18bc1ecafd44cba296410a7f23a..c5597b63d17c0ab92bb68b24658e07de688abb5d 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_CurveSet.cxx
-@@ -858,6 +858,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -867,6 +867,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
      }
    }
  
@@ -446,7 +363,7 @@ index 58c9cf4b5199a392a4e155bc12e2230a116edb62..bc83a1695a69ba58c447763a53aa2c2c
    if (rational)
    {
      B = new Geom_BSplineCurve(poles, weights, knots, mults, degree, periodic);
-@@ -882,6 +888,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Trimm
+@@ -891,6 +897,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Trimm
    {
      return IS;
    }
@@ -456,10 +373,10 @@ index 58c9cf4b5199a392a4e155bc12e2230a116edb62..bc83a1695a69ba58c447763a53aa2c2c
 +    IS.setstate(std::ios::failbit);
 +    return IS;
 +  }
-   C = new Geom_TrimmedCurve(BC, p1, p2, true, false);
+   C = new Geom_TrimmedCurve(BC, p1, p2);
    return IS;
  }
-@@ -903,6 +915,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Offse
+@@ -912,6 +924,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Offse
    {
      return IS;
    }
@@ -472,19 +389,16 @@ index 58c9cf4b5199a392a4e155bc12e2230a116edb62..bc83a1695a69ba58c447763a53aa2c2c
    C = new Geom_OffsetCurve(BC, p, D);
    return IS;
  }
-@@ -1018,8 +1036,9 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
-     return;
+@@ -1028,7 +1046,7 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
    }
    char buffer[255];
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strcmp(buffer, "Curves"))
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strcmp(buffer, "Curves"))
    {
      std::cout << "Not a Curve table" << '\n';
      return;
-@@ -1028,7 +1047,7 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
+@@ -1037,7 +1055,7 @@ void GeomTools_CurveSet::Read(Standard_IStream& IS, const Message_ProgressRange&
    int i, nbcurve;
    IS >> nbcurve;
    Message_ProgressScope aPS(theProgress, "3D Curves", nbcurve);
@@ -494,10 +408,10 @@ index 58c9cf4b5199a392a4e155bc12e2230a116edb62..bc83a1695a69ba58c447763a53aa2c2c
      occ::handle<Geom_Curve> C = GeomTools_CurveSet::ReadCurve(IS);
      if (IS.fail())
 diff --git a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
-index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b70556227 100644
+index 42387a40aa9cab4f11fd1b205a052ea5b8bd19d5..803180388d6b9d2ed3348192617f8f70f3531d58 100644
 --- a/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
 +++ b/src/ModelingData/TKGeomBase/GeomTools/GeomTools_SurfaceSet.cxx
-@@ -972,6 +972,12 @@ static Standard_IStream& operator>>(Standard_IStream&
+@@ -981,6 +981,12 @@ static Standard_IStream& operator>>(Standard_IStream&
    {
      return IS;
    }
@@ -510,7 +424,7 @@ index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b
    S = new Geom_SurfaceOfLinearExtrusion(C, D);
    return IS;
  }
-@@ -988,6 +994,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Surfa
+@@ -997,6 +1003,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Surfa
    {
      return IS;
    }
@@ -523,7 +437,7 @@ index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b
    S = new Geom_SurfaceOfRevolution(C, gp_Ax1(P, D));
    return IS;
  }
-@@ -1087,6 +1099,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
+@@ -1096,6 +1108,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_BSpli
      }
    }
  
@@ -536,7 +450,7 @@ index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b
    if (urational || vrational)
    {
      S = new Geom_BSplineSurface(poles,
-@@ -1130,6 +1148,12 @@ static Standard_IStream& operator>>(Standard_IStream&
+@@ -1139,6 +1157,12 @@ static Standard_IStream& operator>>(Standard_IStream&
    {
      return IS;
    }
@@ -549,7 +463,7 @@ index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b
    S = new Geom_RectangularTrimmedSurface(BS, U1, U2, V1, V2);
    return IS;
  }
-@@ -1145,6 +1169,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Offse
+@@ -1154,6 +1178,12 @@ static Standard_IStream& operator>>(Standard_IStream& IS, occ::handle<Geom_Offse
    {
      return IS;
    }
@@ -562,19 +476,16 @@ index b2b484c99e7f00b885f0133f63572b6506214b33..a06a05eac0f947c5d81b69ef20b42a3b
    S = new Geom_OffsetSurface(BS, O, true);
    return IS;
  }
-@@ -1275,8 +1305,9 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
-     return;
+@@ -1285,7 +1315,7 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
    }
    char buffer[255];
--  IS >> buffer;
+   IS >> std::setw(sizeof(buffer)) >> buffer;
 -  if (strcmp(buffer, "Surfaces"))
-+  // a token longer than the buffer is cut, not written past it
-+  IS >> std::setw(sizeof(buffer)) >> buffer;
 +  if (IS.fail() || strcmp(buffer, "Surfaces"))
    {
      std::cout << "Not a surface table" << '\n';
      return;
-@@ -1285,7 +1316,7 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
+@@ -1294,7 +1324,7 @@ void GeomTools_SurfaceSet::Read(Standard_IStream& IS, const Message_ProgressRang
    int i, nbsurf;
    IS >> nbsurf;
    Message_ProgressScope aPS(theProgress, "Surfaces", nbsurf);

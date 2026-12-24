@@ -41,25 +41,30 @@ bridge catches.
 
 Tracked as SecondMouseAU/OCCTSwift#3495, follow-up to #3490 and carried patch 0074.
 
+Rebased onto OCCT master bac8398664: upstream OCCT#1883 (9ef12cfb36) rewrote ReadReference
+around the position of the type byte and dropped aCurrentPos, so the added test reads aDelta
+> aTypePosition, which refuses the same values as aDelta >= aCurrentPos did.
 ---
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_IStream.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_IStream.cxx
+index 527f283cf5011730d5815fe1d3ac45954ac748e1..40ebc8f38fe21ccdab8a061270d1bebd5b65d492 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_IStream.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_IStream.cxx
-@@ -85,7 +85,9 @@ uint64_t BinTools_IStream::ReadReference()
+@@ -94,7 +94,9 @@ uint64_t BinTools_IStream::ReadReference()
      default:
        break;
    }
 -  if (aDelta == 0)
 +  // a reference names a record before itself: a delta of zero, or one that reaches past the start
 +  // of the stream, is damage, and the unsigned subtraction below would wrap to a huge position
-+  if (aDelta == 0 || aDelta >= aCurrentPos)
++  if (aDelta == 0 || aDelta > aTypePosition)
    {
      Standard_SStream aMsg;
      aMsg << "BinTools_IStream::ReadReference: invalid reference " << (char)myLastType << '\n';
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
+index a329f181cef6889ce76f85f1fde1718fc42fe91b..50e4e25bc70c02e6bd96281e9021c7f8603df290 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx
-@@ -42,6 +42,64 @@ static bool IsPolygonOfTriangulation(const occ::handle<Poly_PolygonOnTriangulati
+@@ -51,6 +51,64 @@ static bool IsPolygonOfTriangulation(const occ::handle<Poly_PolygonOnTriangulati
    return true;
  }
  
@@ -124,7 +129,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
  //=================================================================================================
  
  BinTools_ShapeReader::BinTools_ShapeReader() = default;
-@@ -63,6 +121,7 @@ void BinTools_ShapeReader::Clear()
+@@ -72,6 +130,7 @@ void BinTools_ShapeReader::Clear()
    myPolygon3dPos.Clear();
    myPolygonPos.Clear();
    myTriangulationPos.Clear();
@@ -132,7 +137,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
  }
  
  //=================================================================================================
-@@ -96,14 +155,20 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
+@@ -105,14 +164,20 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
      else
      {
        uint64_t aCurrent = theStream.Position();
@@ -155,7 +160,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    // read the shape
    TopAbs_ShapeEnum       aShapeType        = theStream.ShapeType();
    TopAbs_Orientation     aShapeOrientation = theStream.ShapeOrientation();
-@@ -219,7 +284,7 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
+@@ -228,7 +293,7 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
                if (aClosed)
                {
                  aCurve2d_2 = ReadCurve2d(theStream);
@@ -164,7 +169,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
                }
                occ::handle<Geom_Surface> aSurface = ReadSurface(theStream);
                const TopLoc_Location*    aLoc     = ReadLocation(theStream);
-@@ -243,7 +308,7 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
+@@ -252,7 +317,7 @@ TopoDS_Shape BinTools_ShapeReader::ReadShape(BinTools_IStream& theStream)
              }
              case 4: // -4- Regularity
              {
@@ -173,7 +178,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
                occ::handle<Geom_Surface> aSurface1 = ReadSurface(theStream);
                const TopLoc_Location*    aLoc1     = ReadLocation(theStream);
                occ::handle<Geom_Surface> aSurface2 = ReadSurface(theStream);
-@@ -384,12 +449,17 @@ const TopLoc_Location* BinTools_ShapeReader::ReadLocation(BinTools_IStream& theS
+@@ -393,12 +458,17 @@ const TopLoc_Location* BinTools_ShapeReader::ReadLocation(BinTools_IStream& theS
        return aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -193,7 +198,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    TopLoc_Location aLoc;
    if (aType == BinTools_ObjectType_SimpleLocation)
    {
-@@ -431,7 +501,7 @@ occ::handle<Geom_Curve> BinTools_ShapeReader::ReadCurve(BinTools_IStream& theStr
+@@ -440,7 +510,7 @@ occ::handle<Geom_Curve> BinTools_ShapeReader::ReadCurve(BinTools_IStream& theStr
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -202,7 +207,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadCurve(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -441,6 +511,10 @@ occ::handle<Geom_Curve> BinTools_ShapeReader::ReadCurve(BinTools_IStream& theStr
+@@ -450,6 +520,10 @@ occ::handle<Geom_Curve> BinTools_ShapeReader::ReadCurve(BinTools_IStream& theStr
      theStream.UpdatePosition();
      myCurvePos.Bind(aPosition, aResult);
    }
@@ -213,7 +218,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
  
-@@ -460,7 +534,7 @@ occ::handle<Geom2d_Curve> BinTools_ShapeReader::ReadCurve2d(BinTools_IStream& th
+@@ -469,7 +543,7 @@ occ::handle<Geom2d_Curve> BinTools_ShapeReader::ReadCurve2d(BinTools_IStream& th
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -222,7 +227,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadCurve2d(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -470,6 +544,10 @@ occ::handle<Geom2d_Curve> BinTools_ShapeReader::ReadCurve2d(BinTools_IStream& th
+@@ -479,6 +553,10 @@ occ::handle<Geom2d_Curve> BinTools_ShapeReader::ReadCurve2d(BinTools_IStream& th
      theStream.UpdatePosition();
      myCurve2dPos.Bind(aPosition, aResult);
    }
@@ -233,7 +238,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
  
-@@ -489,7 +567,7 @@ occ::handle<Geom_Surface> BinTools_ShapeReader::ReadSurface(BinTools_IStream& th
+@@ -498,7 +576,7 @@ occ::handle<Geom_Surface> BinTools_ShapeReader::ReadSurface(BinTools_IStream& th
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -242,7 +247,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadSurface(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -499,6 +577,10 @@ occ::handle<Geom_Surface> BinTools_ShapeReader::ReadSurface(BinTools_IStream& th
+@@ -508,6 +586,10 @@ occ::handle<Geom_Surface> BinTools_ShapeReader::ReadSurface(BinTools_IStream& th
      theStream.UpdatePosition();
      mySurfacePos.Bind(aPosition, aResult);
    }
@@ -253,7 +258,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
  
-@@ -518,7 +600,7 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
+@@ -527,7 +609,7 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -262,7 +267,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadPolygon3d(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -549,6 +631,10 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
+@@ -558,6 +640,10 @@ occ::handle<Poly_Polygon3D> BinTools_ShapeReader::ReadPolygon3d(BinTools_IStream
      }
      myPolygon3dPos.Bind(aPosition, aResult);
    }
@@ -273,7 +278,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
  
-@@ -569,7 +655,7 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
+@@ -578,7 +664,7 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -282,7 +287,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadPolygon(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -599,6 +685,11 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
+@@ -608,6 +694,11 @@ occ::handle<Poly_PolygonOnTriangulation> BinTools_ShapeReader::ReadPolygon(
      }
      myPolygonPos.Bind(aPosition, aResult);
    }
@@ -294,7 +299,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
  
-@@ -618,7 +709,7 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
+@@ -627,7 +718,7 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
        return *aFound;
      }
      uint64_t aCurrent = theStream.Position();
@@ -303,7 +308,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
      aResult = ReadTriangulation(theStream);
      theStream.GoTo(aCurrent); // returns to the current position
    }
-@@ -681,5 +772,10 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
+@@ -690,5 +781,10 @@ occ::handle<Poly_Triangulation> BinTools_ShapeReader::ReadTriangulation(BinTools
  
      myTriangulationPos.Bind(aPosition, aResult);
    }
@@ -315,6 +320,7 @@ diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.cxx b/src/Mod
    return aResult;
  }
 diff --git a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.hxx b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.hxx
+index 200581111ef02f367dccbf401c3bda8c3471b638..333e0aa0b15a8a48790fa788f5f01cb926175c69 100644
 --- a/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.hxx
 +++ b/src/ModelingData/TKBRep/BinTools/BinTools_ShapeReader.hxx
 @@ -17,6 +17,7 @@

@@ -63,26 +63,21 @@ approximation criterion, which is a separate behavioural question from the
 uninitialised read fixed here.
 
 SecondMouseAU/OCCTSwift#1018.
+
+Rebased onto OCCT master bac8398664: upstream OCCT#1620 now does the in-class initialisers
+and the reset at the top of Perform(), so those hunks are dropped; what remains is the
+point-only branch assigning the VerifPoints() deviations and VerifPoints() taking maxima.
+OCCT#1620 documents zero as the answer for a point-only build and tests it, which this
+remainder contradicts.
 ---
- .../TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx     | 30 +++++++++++++++-------
- .../TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.hxx     |  6 ++---
- 2 files changed, 24 insertions(+), 12 deletions(-)
+ .../TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx          | 27 ++++++++++++++++++---------
+ 1 file changed, 18 insertions(+), 9 deletions(-)
 
 diff --git a/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx b/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx
-index e431ffbac..913210a67 100644
+index 1040fb41ff482a3225184d860729cf04dee5a0a5..b8ea3da5a05e2dcfb6c2359d9373da3c6e531e6c 100644
 --- a/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx
 +++ b/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.cxx
-@@ -438,6 +438,9 @@ void GeomPlate_BuildPlateSurface::Add(const occ::handle<GeomPlate_PointConstrain
- void GeomPlate_BuildPlateSurface::Perform(const Message_ProgressRange& theProgress)
- {
-   myGeomPlateSurface.Nullify();
-+  // Cleared with the result they describe, so a build that returns early does not report the
-+  // previous one's deviations.
-+  myG0Error = myG1Error = myG2Error = 0.;
- 
- #ifdef OCCT_DEBUG
-   // Timing
-@@ -724,6 +727,11 @@ void GeomPlate_BuildPlateSurface::Perform(const Message_ProgressRange& theProgre
+@@ -730,6 +730,11 @@ void GeomPlate_BuildPlateSurface::Perform(const Message_ProgressRange& theProgre
        Fini = true;
        double di, an, cu;
        VerifPoints(di, an, cu);
@@ -94,7 +89,7 @@ index e431ffbac..913210a67 100644
      }
    } while (!Fini); // End loop for better surface
  #ifdef OCCT_DEBUG
-@@ -2740,9 +2748,12 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
+@@ -2721,9 +2726,12 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
    gp_Pnt   Pi, Pf;
    gp_Pnt2d P2d;
    gp_Vec   v1i, v1f, v2i, v2f, v3i, v3f;
@@ -108,7 +103,7 @@ index e431ffbac..913210a67 100644
    for (int i = 1; i <= NTPntCont; i++)
    {
      PntCont = myPntCont->Value(i);
-@@ -2752,20 +2763,21 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
+@@ -2733,20 +2741,21 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
          P2d = PntCont->Pnt2dOnSurf();
          PntCont->D0(Pi);
          myGeomPlateSurface->D0(P2d.Coord(1), P2d.Coord(2), Pf);
@@ -135,7 +130,7 @@ index e431ffbac..913210a67 100644
          break;
        case 2:
          occ::handle<Geom_Surface>       Splate(myGeomPlateSurface);
-@@ -2773,9 +2785,9 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
+@@ -2754,9 +2763,9 @@ void GeomPlate_BuildPlateSurface::VerifPoints(double& Dist, double& Ang, double&
          P2d = PntCont->Pnt2dOnSurf();
          GeomLProp_SLProps Prop(Splate, P2d.Coord(1), P2d.Coord(2), 2, 0.001);
          CG2.ComputeAnalysis(Prop, PntCont->LPropSurf(), GeomAbs_G2);
@@ -148,20 +143,3 @@ index e431ffbac..913210a67 100644
          break;
      }
    }
-diff --git a/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.hxx b/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.hxx
-index f8c707c39..02f463e10 100644
---- a/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.hxx
-+++ b/src/ModelingAlgorithms/TKGeomAlgo/GeomPlate/GeomPlate_BuildPlateSurface.hxx
-@@ -258,9 +258,9 @@ private:
-   occ::handle<NCollection_HArray1<int>>                                      mySense;
-   int                                                                        myDegree;
-   occ::handle<NCollection_HArray1<int>>                                      myInitOrder;
--  double                                                                     myG0Error;
--  double                                                                     myG1Error;
--  double                                                                     myG2Error;
-+  double                                                                     myG0Error = 0.0;
-+  double                                                                     myG1Error = 0.0;
-+  double                                                                     myG2Error = 0.0;
-   int                                                                        myNbPtsOnCur;
-   bool                                                                       mySurfInitIsGive;
-   int                                                                        myNbIter;
