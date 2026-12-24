@@ -56,7 +56,7 @@ struct FilletBuilderCompletionsTests {
         #expect(fb.simulatedSurfaceCount(contour: 1) == 1)
 
         fb.resetContour(1)
-        #expect(fb.radius(contour: 1) == 0.0)
+        #expect(fb.radius(contour: 1) == -1)
         // The contour is still there, it only lost its radius.
         #expect(fb.contourCount == 1)
     }

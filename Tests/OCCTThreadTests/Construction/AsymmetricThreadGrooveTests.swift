@@ -220,12 +220,15 @@ struct AsymmetricThreadGrooveTests {
         #expect(
             abs(holePD - shaftPD) < 0.02 * pitch,
             "hole pitch diameter \(holePD), shaft \(shaftPD); the hole was 0.27 P below before")
-        // The figure DIN 513 gives for the pitch diameter, d2 = d - 0.75 P, as quoted in the issue
-        // (the standard itself was not available to check it). The repo's profile puts d2 at
-        // d - 0.7636 P, 0.0136 P lower, and the shaft sits there.
+        // DIN 513 gives the pitch diameter as d2 = d - 0.75 P. Both solids are measured against it,
+        // so the two cannot agree with each other at the wrong diameter.
+        let d2 = diameter - 0.75 * pitch
         #expect(
-            abs(holePD - (diameter - 0.75 * pitch)) < 0.03 * pitch,
-            "hole pitch diameter \(holePD) against d - 0.75 P = \(diameter - 0.75 * pitch)")
+            abs(holePD - d2) < 0.002 * pitch,
+            "hole pitch diameter \(holePD) against d - 0.75 P = \(d2)")
+        #expect(
+            abs(shaftPD - d2) < 0.002 * pitch,
+            "shaft pitch diameter \(shaftPD) against d - 0.75 P = \(d2)")
     }
 
     // MARK: Knuckle
@@ -310,16 +313,17 @@ struct AsymmetricThreadGrooveTests {
         let tooth = try #require(profile.grooveOutline(internal: true))
         #expect(tooth.map(\.depth) == [1, 0, 0, 1])
         #expect(
-            abs((tooth[3].axial - tooth[0].axial) - 0.8064) < 1e-9, "tooth 0.8064 P at the root")
-        #expect(abs((tooth[2].axial - tooth[1].axial) - 0.26) < 1e-9, "crest flat 0.26 P")
+            abs((tooth[3].axial - tooth[0].axial) - 0.810326) < 1e-6,
+            "tooth 0.81033 P at the root")
+        #expect(abs((tooth[2].axial - tooth[1].axial) - 0.263841) < 1e-6, "crest flat 0.26384 P")
 
         // External: the space between two teeth, from the end of one crest down the 30 degree
         // flank, across the root and up the 3 degree flank to the next crest.
         let space = try #require(profile.grooveOutline(internal: false))
         #expect(space.first?.depth == 0 && space.last?.depth == 0)
         #expect(
-            abs(((space.last?.axial ?? 0) - (space.first?.axial ?? 0)) - 0.74) < 1e-9,
-            "the space is the pitch less the 0.26 P crest at the crest line")
+            abs(((space.last?.axial ?? 0) - (space.first?.axial ?? 0)) - 0.736159) < 1e-6,
+            "the space is the pitch less the 0.26384 P crest at the crest line")
         #expect(space.map(\.axial) == space.map(\.axial).sorted())
     }
 

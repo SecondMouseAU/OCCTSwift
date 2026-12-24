@@ -288,14 +288,25 @@ public struct ThreadProfile: Sendable, Hashable, Codable {
     /// run at all, so they classify as `wall` rather than `flank`. The six vertices are bit-for-bit
     /// the ones this constant used to spell out as a literal list.
     public static let square = trapezoid(crestFlatFraction: 0.5, rootFlatFraction: 0.5)
-    /// Buttress (DIN 513), asymmetric 3° load flank / 30° clearance flank (33° total), `cutDepth = 0.86777·P`.
+    /// Buttress (DIN 513), asymmetric 3° load / 30° clearance flank (33° total), `cutDepth = 0.86777·P`.
     ///
     /// (Bolt core d3 = d − 2·0.86777·P, verified against the DIN 513 table, e.g. S 10×2 → d3 = 6.528.)
     /// The near-radial load flank rises steeply to the crest; the 30° clearance flank falls back to the root.
-    /// The off-centre crest is what makes the two flanks differ: crest 0.1422…0.4022, root flat
-    /// 0…0.0968 and 0.9032…1, bit-for-bit the vertices this constant used to spell out.
-    public static let buttress = trapezoid(
-        crestFlatFraction: 0.26, rootFlatFraction: 0.1936, crestCentreFraction: 0.2722)
+    ///
+    /// The pitch diameter is DIN 513's `d2 = d − 0.75·P`: the tooth is `P/2` wide 0.375·P below the
+    /// crest (#3734). With both flank angles exact that fixes the crest flat at
+    /// `0.5 − 0.375·(tan 3° + tan 30°) = 0.26384·P`, and the root flat takes what the pitch has left,
+    /// 0.18967·P. The off-centre crest is what makes the two flanks differ.
+    public static let buttress: ThreadProfile = {
+        let load = tan(3 * Double.pi / 180)
+        let clearance = tan(30 * Double.pi / 180)
+        let depth = ThreadSpec.buttressDepthPerPitch
+        let crest = 0.5 - 0.375 * (load + clearance)  // P/2 wide at d2, 0.375 P below the crest
+        let root = 1 - crest - depth * (load + clearance)
+        return trapezoid(
+            crestFlatFraction: crest, rootFlatFraction: root,
+            crestCentreFraction: root / 2 + depth * load + crest / 2)
+    }()
     /// Knuckle / round thread (DIN 405): 30°-included (15° per side) flanks with circular-arc rounded
     /// crest and root, at the standard depth `0.55·P` (bolt minor d3 = d − 1.1·P, verified against the
     /// DIN 405 dimension table).
@@ -535,6 +546,10 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
         }
     }
 
+    /// DIN 513's external thread depth `h3` as a fraction of the pitch, shared with
+    /// ``ThreadProfile/buttress``, whose flank runs are measured over it.
+    static let buttressDepthPerPitch = 0.86777
+
     /// Practical radial thread depth (crest → root), form-dependent. `customCutDepth` overrides.
     public var cutDepth: Double {
         if let c = customCutDepth { return c }
@@ -543,7 +558,7 @@ public struct ThreadSpec: Sendable, Hashable, Codable {
         case .whitworth, .bspParallel, .bsptTapered: return 0.640327 * pitch
         case .acme, .trapezoidal, .square: return 0.5 * pitch
         case .knuckle: return 0.55 * pitch  // DIN 405: d3 = d − 1.1·P
-        case .buttress: return 0.86777 * pitch  // DIN 513: d3 = d − 2·0.86777·P
+        case .buttress: return Self.buttressDepthPerPitch * pitch  // DIN 513: d3 = d − 2·h3
         case .custom: return 0.5 * pitch
         }
     }
@@ -791,8 +806,9 @@ extension Shape {
     ///     about the axis, so the groove profile, and the volume removed per mm of depth, are those
     ///     of a single-start thread of the same pitch; only the helix is steeper.
     ///   - runout: How the thread terminates at its ends.
-    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, and for a custom
-    ///   profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
+    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, for a result with
+    ///   no readable ``volume`` (which includes any shape that encloses none, such as loose faces),
+    ///   and for a custom profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
     ///   tooth here is an excursion of the profile from the root line (depth 1), so a bump on the
     ///   root floor counts as one.
     public func threadedHole(
@@ -841,6 +857,7 @@ extension Shape {
     ///     falling back to the faceted cut path only for non-cylinder / rounded / tapered cases.
     ///     See ``ThreadBuild``.
     /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails. The cut path
+    ///   returns nil for a result with no readable ``volume``, and it
     ///   also returns nil for a custom profile with more than one groove per pitch (an excursion
     ///   from the crest line, depth 0), which it cannot describe (#3669). The direct build, which
     ///   follows the profile segment by segment, is not affected.
@@ -1388,11 +1405,12 @@ extension Shape {
                 cut.min.z >= blank.min.z - tol, cut.max.x <= blank.max.x + tol,
                 cut.max.y <= blank.max.y + tol, cut.max.z <= blank.max.z + tol
             else { return false }
-            if let vb = blankVolume, let vt = r.volume {
-                // removed some, not garbage (deep forms remove more)
-                return vt < vb * 0.999 && vt > vb * 0.3
-            }
-            return true
+            // No volume to read (an open or inside-out result) is no evidence of a cut, so the
+            // candidate is unsound and the next one is tried (#3735). A blank with no volume of its
+            // own yields such results only.
+            guard let vb = blankVolume, let vt = r.volume else { return false }
+            // removed some, not garbage (deep forms remove more)
+            return vt < vb * 0.999 && vt > vb * 0.3
         }
 
         // The analytic (smooth helicoid) bridge cutter is hardcoded to the 60° V, only attempt it

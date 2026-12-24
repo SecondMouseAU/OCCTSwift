@@ -587,6 +587,11 @@ public static func revolve(
   infinite angle never returned from `BRepSweep_Revol`, a NaN one built an invalid shell (#3100),
   and an unusable axis answered a shape (#3113). Any angle within that bound, `0` and `2 * .pi` included, and
   any axis of length `1e-6` to `1e6`, is passed to OCCT as before.
+- **Horn torus:** an arc that starts on the axis and whose circle touches it sweeps a horn torus.
+  OCCT writes both meridians of that face at the same parameter, so at some bearings the face had no
+  area, or the area of a whole turn. The meridian is moved to its own parameter before the shape is
+  returned, here and in both `revolved` overloads (#3702). The `BRepFeat` revolved features are not
+  covered.
 - **OCCT:** `BRepPrimAPI_MakeRevol`.
 - **Example:**
   ```swift

@@ -40,7 +40,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`: the plain thread is never returned in its place.
   - `build`: construction path selector; `.auto` (default) and `.direct` use the smooth direct build for single-start coaxial cylinders. `.boolean` was **removed** as a case in v2.0.0, having been deprecated in #254; a legacy `"boolean"` JSON key still decodes, resolving to `.direct`. See `ThreadBuild`.
 - **Meshed blank:** meshing `self` before the call does not change the result, because the blank's extent is read from its geometry and not from a triangulation (#3633).
-- **Returns:** Threaded shape, or `nil` on sweep / boolean failure. Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
+- **Returns:** Threaded shape, or `nil` on sweep / boolean failure, or when the cut path's result has no readable `volume` (#3735). Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
 - **OCCT:** Pure-Swift direct path: `Shape.loft`, `Wire.arc`, `Wire.interpolate`, `Wire.join`, `Shape.face(from:)`, `Shape.sew`, `Shape.solidFromShell`, no boolean. Fallback cut path: `OCCTShapeBuildThreadCutter` (bridge: analytic helicoid cutter), `Shape.screwSweptThreadCutter`, `Shape.subtracting`.
 - **Example:**
   ```swift
@@ -80,7 +80,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
   - `depth`: axial length of the threaded region in mm (default: `2 * spec.nominalDiameter`).
   - `starts`: number of thread starts. The lead is `starts * spec.pitch`, the starts sit `360 / starts` degrees apart about the axis, and every start is checked to have been cut (#3622); a hole whose starts the boolean cannot all cut answers `nil`. Each groove keeps the profile's own width, so the volume removed per mm of depth is that of a single-start thread of the same pitch.
   - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`.
-- **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure.
+- **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure, or when the result has no readable `volume`, which includes any `self` that encloses none, such as loose faces (#3735).
 - **OCCT:** `OCCTShapeBuildThreadCutter` (analytic helicoid bridge, ISO-68/Unified only), `Shape.screwSweptThreadCutter` (fallback), `Shape.subtracting`.
 - **Example:**
   ```swift
@@ -698,15 +698,12 @@ public static let buttress: ThreadProfile
 
 The near-radial (3°) load flank rises steeply to the crest; the 30° clearance flank falls back to the root. Verified against the DIN 513 table (e.g. S 10×2 → d3 = 6.528).
 
-Built by the same truncated-trapezoid construction as the symmetric forms, with the crest flat
-(`0.26 × P`) centred at `0.2722 × P` rather than at mid-pitch; the off-centre crest is what makes
-the two flanks differ. Root flat = `0.1936 × P` (#988).
+Built by the same truncated-trapezoid construction as the symmetric forms, with an off-centre crest, which is what makes the two flanks differ (#988). The pitch diameter is DIN 513's `d2 = d − 0.75 × P`: with both flank angles exact, that fixes the crest flat at `0.5 − 0.375 × (tan 3° + tan 30°) = 0.26384 × P`, and the root flat is the rest of the pitch, `0.18967 × P` (#3734).
 
 The cut path (`threadedHole`, and any non-cylinder target) cuts this profile's own outline, not a
-symmetric trapezoid: the groove of a tapped hole is the bolt's tooth (flanks 3° and 30°, `0.26 × P`
-across the crest line, `0.8064 × P` across the root line), so a hole and a shaft built from one
-`ThreadSpec` mate (#3624). The pitch diameter of this profile is `d − 0.7636 × P`; DIN 513's
-`d2 = d − 0.75 × P` is 0.0136 `P` above it.
+symmetric trapezoid: the groove of a tapped hole is the bolt's tooth (flanks 3° and 30°, `0.26384 × P`
+across the crest line, `0.81033 × P` across the root line), so a hole and a shaft built from one
+`ThreadSpec` mate (#3624).
 
 ---
 

@@ -21,7 +21,7 @@ struct Issue991ThreadProfileFlatWidthTests {
             ("whitworth55", ThreadProfile.whitworth55, 1.0 / 6, 1.0 / 6),
             ("acme29", ThreadProfile.acme29, 0.3707, 0.3707),
             ("square", ThreadProfile.square, 0.5, 0.5),
-            ("buttress", ThreadProfile.buttress, 0.26, 0.1936),
+            ("buttress", ThreadProfile.buttress, 0.263840731823, 0.189674126454),
             // Knuckle is the case a `first(where:)` implementation would get wrong: its crest land
             // is two segments meeting at the tooth centre, and its root land is split across the
             // two ends of the pitch. Both halves have to be summed.
