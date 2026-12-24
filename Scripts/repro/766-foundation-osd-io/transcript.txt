@@ -1,6 +1,6 @@
 == OSD_Host (OCCTHostName / OCCTSystemVersion / OCCTInternetAddress) ==
 HostName() == gethostname(): 1; HostName() ends with '.': 0; first DNS labels equal: 1
-SystemVersion() = "Darwin 27.0.0", uname sysname+release = "Darwin 27.0.0"
+SystemVersion() == uname sysname+release: 1
 InternetAddress() parses as an IPv4 dotted quad: 1
 == OSD_PerfMeter (OCCTPerfMeterCreate / Stop / Elapsed) ==
 Elapsed() after Start, 50 ms sleep, Stop = 0.0000 s
