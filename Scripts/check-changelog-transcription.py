@@ -43,6 +43,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import git_fixture_env  # noqa: E402
+
 CHANGELOG = "docs/CHANGELOG.md"
 
 # The policy's own file. default_since() anchors to the commit that introduced it, because the
@@ -476,6 +479,7 @@ def _write(cwd, path, text):
 
 def _build_fixture(root):
     """A repo with one merge of each shape, plus a non-merge control."""
+    git_fixture_env.isolate()
     _run(["init", "-q", "-b", "main"], root)
     _run(["config", "user.email", "t@example.com"], root)
     _run(["config", "user.name", "t"], root)
@@ -747,6 +751,11 @@ def self_test():
         ("the later merge that owns that entry is itself clean", "Merge i" not in got_reported),
         ("default_since() resolves without error", default_ok),
     ] + _verify_cases()
+    with tempfile.TemporaryDirectory() as root:
+        leak = git_fixture_env.decoy_failure(lambda: _build_fixture(root))
+    if leak:
+        print(f"  {leak}", file=sys.stderr)
+    cases.append(("a hook's GIT_DIR does not reach the fixture", leak is None))
     ok = sum(1 for _, passed in cases if passed)
     for label, passed in cases:
         if not passed:
