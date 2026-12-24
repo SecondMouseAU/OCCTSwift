@@ -1,7 +1,6 @@
 import Foundation
 import OCCTSwift
 import Testing
-import simd
 
 // OCCT placed each section of a multi-section sweep by arc length and ran between them in the
 // spine's curve parameter (BRepFill_Sweep), so a spine whose parameter is not its arc length
@@ -72,7 +71,7 @@ struct PipeShellSpineParameterTests {
         }
         func corners(_ u: Double) -> [SIMD3<Double>]? {
             guard let p = spine.point(at: u), let t = spine.tangent(at: u) else { return nil }
-            let side = simd_cross(SIMD3(0, 0, 1), simd_normalize(t))
+            let side = crossProduct(SIMD3(0, 0, 1), normalizedVector(t))
             let a = 2 * Double.pi * u
             return [(-1.0, -0.5), (1.0, -0.5), (1.0, 0.5), (-1.0, 0.5)].map { x, y in
                 p + side * (cos(a) * x - sin(a) * y) + SIMD3(0, 0, sin(a) * x + cos(a) * y)
