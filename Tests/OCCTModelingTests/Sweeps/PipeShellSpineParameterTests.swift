@@ -1,7 +1,7 @@
 import Foundation
 import OCCTSwift
-import simd
 import Testing
+import simd
 
 // OCCT placed each section of a multi-section sweep by arc length and ran between them in the
 // spine's curve parameter (BRepFill_Sweep), so a spine whose parameter is not its arc length
@@ -94,7 +94,8 @@ struct PipeShellSpineParameterTests {
         for index in [1, 13, 24, 35, 52, 60] {
             for corner in corners(Double(index) / Double(count)) ?? [] {
                 guard let vertex = Shape.vertex(at: corner),
-                    let nearest = solid.faces().compactMap({ vertex.distance(to: $0)?.distance }).min()
+                    let nearest = solid.faces().compactMap({ vertex.distance(to: $0)?.distance })
+                        .min()
                 else {
                     Issue.record("no distance")
                     return
