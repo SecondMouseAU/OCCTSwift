@@ -1,7 +1,6 @@
 import Foundation
 import OCCTSwift
 import Testing
-import simd
 
 /// The volume of a circle swept along a helix and cut by a plane through each end of the path.
 ///
@@ -21,7 +20,7 @@ struct HelicalSweepVolumeTests {
         let (origin, tangent) = curve.d1(at: curve.domain.lowerBound)
         guard
             let section = Wire.circle(
-                origin: origin, normal: simd_normalize(tangent), radius: sectionRadius),
+                origin: origin, normal: normalizedVector(tangent), radius: sectionRadius),
             let swept = Shape.pipeShell(spine: path, profile: section, mode: .frenet, solid: true),
             let blank = Shape.cylinder(
                 at: .zero, bottomZ: origin.z, radius: radius + 4 * sectionRadius,
@@ -30,10 +29,10 @@ struct HelicalSweepVolumeTests {
         return swept.intersection(blank)
     }
 
-    private static func expectedVolume(radius R: Double, pitch: Double, turns: Double) -> Double {
+    private static func expectedVolume(radius: Double, pitch: Double, turns: Double) -> Double {
         let r = sectionRadius
-        let full = Double.pi * r * r * turns * hypot(2 * .pi * R, pitch)
-        return full - 4 * R * r * r * r / (3 * pitch / (2 * .pi))
+        let full = Double.pi * r * r * turns * hypot(2 * .pi * radius, pitch)
+        return full - 4 * radius * r * r * r / (3 * pitch / (2 * .pi))
     }
 
     // Walked in one test: each case is a boolean, and the message carries the parameters.
