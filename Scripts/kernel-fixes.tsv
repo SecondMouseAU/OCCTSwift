@@ -95,3 +95,4 @@ F0077	hardening	BRepCheck_Edge InContext copes with a face without a surface and
 F0078	hardening	BinLDrivers ReadSubTree refuses a label nested too deeply	-	-	none
 F0079	hardening	IntCurve_IntConicConic brings an angle into a turn in one step	-	-	none
 F0080	hardening	IntTools_FaceFace Perform refuses a face without a surface	-	-	none
+F0081	wrong-answer	BRepFill_PipeShell places a section at the parameter the sweep gives it	-	-	none
