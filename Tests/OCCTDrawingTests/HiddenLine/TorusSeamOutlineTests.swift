@@ -1,7 +1,6 @@
 import Foundation
 import OCCTSwift
 import Testing
-import simd
 
 // OCCT's exact HLR gives the outline under a torus's seam meridian as hidden when that meridian
 // lies on the silhouette (#3639). Not fixed: these pin the limit, which `Drawing.project`
