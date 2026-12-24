@@ -27,6 +27,10 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Buttress threads have DIN 513's pitch diameter, d - 0.75 P (#3734)
+
+`ThreadProfile.buttress` had its pitch diameter at `d - 0.7623 P`. The crest flat is now `0.26384 P` (was `0.26 P`) and the root flat `0.18967 P` (was `0.1936 P`), so the pitch diameter is `d - 0.75 P` on shafts and tapped holes alike. Flank angles (3 and 30 degrees) and the core diameter are unchanged.
+
 ### FilletBuilder.radius(contour:) answers -1 where there is no single radius (#3554)
 
 It answered `0` for an evolving contour, for one whose radii differ, and for one emptied by `resetContour(_:)`, because OCCT throws there. It now answers `-1`, as it does for a contour that does not exist. Use `isConstant(contour:)` to ask first.
