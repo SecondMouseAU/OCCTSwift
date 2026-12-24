@@ -1,0 +1,29 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix rebuild of a fillet or chamfer returning the input
+
+Backport of Open-Cascade-SAS/OCCT#1891 (1178703dfd09bae628bfafd0e45aaf23dce18dec), merged
+upstream 2026-12-16.
+
+Upstream author: gsdali.
+
+Building a fillet or chamfer again after Reset() returns the input shape.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
+index f790063cc1..d0f36a38f8 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
+@@ -235,6 +235,9 @@ void ChFi3d_Builder::Compute()
+   done                             = true;
+   hasresult                        = false;
+ 
++  // The builder keeps the split state of the shapes of a run, so each run needs a new one.
++  myCoup = new TopOpeBRepBuild_HBuilder(myCoup->BuildTool());
++
+   // filling of myVDatatMap
+   NCollection_List<occ::handle<ChFiDS_Stripe>>::Iterator itel;
+ 

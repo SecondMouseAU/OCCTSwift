@@ -1,0 +1,1140 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Data Exchange - Harden malformed input handling
+
+Backport of Open-Cascade-SAS/OCCT#1514 (573b4be6515268eff5a7c2acac183237d5388f70), merged
+upstream 2026-09-01.
+
+Upstream author: Pasukhin Dmitry.
+
+OBJ, STL and VRML readers read past their data or accept inconsistent records from a malformed
+file, and a STEP oriented edge can redefine or cycle its ends.
+
+Applied whole relative to V8_0_2, which already holds part of this commit (its 6af2ae8505): all
+of StepToGeom.cxx and the iterative vertex resolution of StepShape_OrientedEdge.cxx, not
+repeated here. This patch is the rest: the OBJ, STL, VRML and Standard_ReadLineBuffer hunks as
+upstream wrote them, the StepShape_OrientedEdge.hxx comments, and the two
+SetEdgeStart/SetEdgeEnd hunks of StepShape_OrientedEdge.cxx (they now throw
+Standard_NotImplemented where V8_0_2 printed a line), written against V8_0_2's text with its
+<Standard_NotImplemented.hxx> include.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.cxx b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.cxx
+index 6dc7f00126..cb2d41b807 100644
+--- a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.cxx
++++ b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.cxx
+@@ -31,6 +31,7 @@
+ 
+ #include <algorithm>
+ #include <limits>
++#include <string_view>
+ 
+ #if defined(_WIN32)
+   #define ftell64(a) _ftelli64(a)
+@@ -47,6 +48,30 @@ namespace
+ // The length of buffer to read (in bytes)
+ static const size_t THE_BUFFER_SIZE = 4 * 1024;
+ 
++//! Parsed OBJ command and its possibly empty arguments.
++struct ObjCommand
++{
++  std::string_view Name;
++  std::string_view Arguments;
++};
++
++//! Split an OBJ line into a command name and its arguments.
++static ObjCommand splitCommand(const std::string_view theLine)
++{
++  const size_t aNameEnd = theLine.find_first_of(" \t");
++  if (aNameEnd == std::string_view::npos)
++  {
++    return {theLine, {}};
++  }
++
++  size_t anArgumentOffset = aNameEnd;
++  while (anArgumentOffset < theLine.size() && RWObj_Tools::isSpaceChar(theLine[anArgumentOffset]))
++  {
++    ++anArgumentOffset;
++  }
++  return {theLine.substr(0, aNameEnd), theLine.substr(anArgumentOffset)};
++}
++
+ //! Return TRUE if given polygon has clockwise node order.
+ static bool isClockwisePolygon(const occ::handle<BRepMesh_DataStructureOfDelaun>& theMesh,
+                                const IMeshData::VectorOfInteger&                  theIndexes)
+@@ -181,61 +206,63 @@ bool RWObj_Reader::read(std::istream&                  theStream,
+       continue;
+     }
+     isStart = false;
++    const std::string_view aLineView(aLine, aLineLen);
++    const ObjCommand       aCommand = splitCommand(aLineView);
+ 
+     if (theToProbe)
+     {
+-      if (::strncmp(aLine, "mtllib", 6) == 0)
++      if (aCommand.Name == "mtllib")
+       {
+-        readMaterialLib(IsSpace(aLine[6]) ? aLine + 7 : "");
++        readMaterialLib(aCommand.Arguments);
+       }
+-      else if (aLine[0] == 'v' && RWObj_Tools::isSpaceChar(aLine[1]))
++      else if (aCommand.Name == "v" && !aCommand.Arguments.empty())
+       {
+         ++myNbProbeNodes;
+       }
+-      else if (aLine[0] == 'f' && RWObj_Tools::isSpaceChar(aLine[1]))
++      else if (aCommand.Name == "f" && !aCommand.Arguments.empty())
+       {
+         ++myNbProbeElems;
+       }
+       continue;
+     }
+ 
+-    if (aLine[0] == 'v' && RWObj_Tools::isSpaceChar(aLine[1]))
++    if (aCommand.Name == "v" && !aCommand.Arguments.empty())
+     {
+       ++myNbProbeNodes;
+-      pushVertex(aLine + 2);
++      pushVertex(aCommand.Arguments.data());
+     }
+-    else if (aLine[0] == 'v' && aLine[1] == 'n' && RWObj_Tools::isSpaceChar(aLine[2]))
++    else if (aCommand.Name == "vn" && !aCommand.Arguments.empty())
+     {
+-      pushNormal(aLine + 3);
++      pushNormal(aCommand.Arguments.data());
+     }
+-    else if (aLine[0] == 'v' && aLine[1] == 't' && RWObj_Tools::isSpaceChar(aLine[2]))
++    else if (aCommand.Name == "vt" && !aCommand.Arguments.empty())
+     {
+-      pushTexel(aLine + 3);
++      pushTexel(aCommand.Arguments.data());
+     }
+-    else if (aLine[0] == 'f' && RWObj_Tools::isSpaceChar(aLine[1]))
++    else if (aCommand.Name == "f" && !aCommand.Arguments.empty())
+     {
+       ++myNbProbeElems;
+-      pushIndices(aLine + 2);
++      pushIndices(aCommand.Arguments.data());
+     }
+-    else if (aLine[0] == 'g' && IsSpace(aLine[1]))
++    else if (aCommand.Name == "g")
+     {
+-      pushGroup(aLine + 2);
++      pushGroup(aCommand.Arguments);
+     }
+-    else if (aLine[0] == 's' && IsSpace(aLine[1]))
++    else if (aCommand.Name == "s")
+     {
+-      pushSmoothGroup(aLine + 2);
++      pushSmoothGroup(aCommand.Arguments);
+     }
+-    else if (aLine[0] == 'o' && IsSpace(aLine[1]))
++    else if (aCommand.Name == "o")
+     {
+-      pushObject(aLine + 2);
++      pushObject(aCommand.Arguments);
+     }
+-    else if (::strncmp(aLine, "mtllib", 6) == 0)
++    else if (aCommand.Name == "mtllib")
+     {
+-      readMaterialLib(IsSpace(aLine[6]) ? aLine + 7 : "");
++      readMaterialLib(aCommand.Arguments);
+     }
+-    else if (::strncmp(aLine, "usemtl", 6) == 0)
++    else if (aCommand.Name == "usemtl")
+     {
+-      pushMaterial(IsSpace(aLine[6]) ? aLine + 7 : "");
++      pushMaterial(aCommand.Arguments);
+     }
+ 
+     if (!checkMemory())
+@@ -612,7 +639,7 @@ int RWObj_Reader::triangulatePolygon(const NCollection_Array1<int>& theIndices)
+ 
+ //=================================================================================================
+ 
+-void RWObj_Reader::pushObject(const char* theObjectName)
++void RWObj_Reader::pushObject(const std::string_view theObjectName)
+ {
+   TCollection_AsciiString aNewObject;
+   if (!RWObj_Tools::ReadName(theObjectName, aNewObject))
+@@ -628,7 +655,7 @@ void RWObj_Reader::pushObject(const char* theObjectName)
+ 
+ //=================================================================================================
+ 
+-void RWObj_Reader::pushGroup(const char* theGroupName)
++void RWObj_Reader::pushGroup(const std::string_view theGroupName)
+ {
+   TCollection_AsciiString aNewGroup;
+   if (!RWObj_Tools::ReadName(theGroupName, aNewGroup))
+@@ -644,7 +671,7 @@ void RWObj_Reader::pushGroup(const char* theGroupName)
+ 
+ //=================================================================================================
+ 
+-void RWObj_Reader::pushSmoothGroup(const char* theSmoothGroupIndex)
++void RWObj_Reader::pushSmoothGroup(const std::string_view theSmoothGroupIndex)
+ {
+   TCollection_AsciiString aNewSmoothGroup;
+   RWObj_Tools::ReadName(theSmoothGroupIndex, aNewSmoothGroup);
+@@ -669,7 +696,7 @@ void RWObj_Reader::pushSmoothGroup(const char* theSmoothGroupIndex)
+ 
+ //=================================================================================================
+ 
+-void RWObj_Reader::pushMaterial(const char* theMaterialName)
++void RWObj_Reader::pushMaterial(const std::string_view theMaterialName)
+ {
+   TCollection_AsciiString aNewMat;
+   if (!RWObj_Tools::ReadName(theMaterialName, aNewMat))
+@@ -697,7 +724,7 @@ void RWObj_Reader::pushMaterial(const char* theMaterialName)
+ 
+ //=================================================================================================
+ 
+-void RWObj_Reader::readMaterialLib(const char* theFileName)
++void RWObj_Reader::readMaterialLib(const std::string_view theFileName)
+ {
+   TCollection_AsciiString aMatPath;
+   if (!RWObj_Tools::ReadName(theFileName, aMatPath))
+diff --git a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.hxx b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.hxx
+index 7674cd7670..9f0d6ebeca 100644
+--- a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.hxx
++++ b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Reader.hxx
+@@ -32,6 +32,8 @@
+ #include <Standard_HashUtils.hxx>
+ #include <NCollection_LinearVector.hxx>
+ 
++#include <string_view>
++
+ //! An abstract class implementing procedure to read OBJ file.
+ //!
+ //! This class is not bound to particular data structure
+@@ -245,19 +247,19 @@ private:
+   int triangulatePolygon(const NCollection_Array1<int>& theIndices);
+ 
+   //! Handle "o ObjectName".
+-  void pushObject(const char* theObjectName);
++  void pushObject(const std::string_view theObjectName);
+ 
+   //! Handle "g GroupName".
+-  void pushGroup(const char* theGroupName);
++  void pushGroup(const std::string_view theGroupName);
+ 
+   //! Handle "s SmoothGroupIndex".
+-  void pushSmoothGroup(const char* theSmoothGroupIndex);
++  void pushSmoothGroup(const std::string_view theSmoothGroupIndex);
+ 
+   //! Handle "usemtl MaterialName".
+-  void pushMaterial(const char* theMaterialName);
++  void pushMaterial(const std::string_view theMaterialName);
+ 
+   //! Handle "mtllib FileName".
+-  void readMaterialLib(const char* theFileName);
++  void readMaterialLib(const std::string_view theFileName);
+ 
+   //! Check memory limits.
+   //! @return FALSE on out of memory
+diff --git a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Tools.hxx b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Tools.hxx
+index e6c83da176..3ba9536ab7 100644
+--- a/src/DataExchange/TKDEOBJ/RWObj/RWObj_Tools.hxx
++++ b/src/DataExchange/TKDEOBJ/RWObj/RWObj_Tools.hxx
+@@ -20,6 +20,8 @@
+ #include <Standard_TypeDef.hxx>
+ #include <TCollection_AsciiString.hxx>
+ 
++#include <string_view>
++
+ //! Auxiliary tools for OBJ format parser.
+ namespace RWObj_Tools
+ {
+@@ -48,30 +50,26 @@ inline bool ReadVec3(const char* thePos, char*& theNext, gp_XYZ& theVec)
+ }
+ 
+ //! Read string.
+-inline bool ReadName(const char* thePos, TCollection_AsciiString& theName)
++inline bool ReadName(std::string_view theValue, TCollection_AsciiString& theName)
+ {
+-  int aFrom = 0;
+-  int aTail = (int)std::strlen(thePos) - 1;
+-  if (aTail >= 0 && thePos[aTail] == '\n')
++  while (!theValue.empty() && (theValue.back() == '\n' || theValue.back() == '\r'))
+   {
+-    --aTail;
++    theValue.remove_suffix(1);
+   }
+-  if (aTail >= 0 && thePos[aTail] == '\r')
++  while (!theValue.empty() && IsSpace(theValue.back()))
+   {
+-    --aTail;
++    theValue.remove_suffix(1);
+   }
+-  for (; aTail >= 0 && IsSpace(thePos[aTail]); --aTail)
+-  {
+-  } // RightAdjust
+-  for (; aFrom < aTail && IsSpace(thePos[aFrom]); ++aFrom)
++  while (!theValue.empty() && IsSpace(theValue.front()))
+   {
+-  } // LeftAdjust
+-  if (aFrom > aTail)
++    theValue.remove_prefix(1);
++  }
++  if (theValue.empty())
+   {
+     theName.Clear();
+     return false;
+   }
+-  theName = TCollection_AsciiString(thePos + aFrom, aTail - aFrom + 1);
++  theName = theValue;
+   return true;
+ }
+ 
+diff --git a/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.cxx b/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.cxx
+index 6d4571f774..3564e8b100 100644
+--- a/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.cxx
++++ b/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.cxx
+@@ -13,6 +13,7 @@
+ 
+ #include <StepShape_OrientedEdge.hxx>
+ #include <StepShape_Vertex.hxx>
++#include <Standard_NotImplemented.hxx>
+ #include <TCollection_HAsciiString.hxx>
+ 
+ #include <NCollection_FlatMap.hxx>
+@@ -91,9 +92,8 @@ bool StepShape_OrientedEdge::Orientation() const
+ 
+ void StepShape_OrientedEdge::SetEdgeStart(const occ::handle<StepShape_Vertex>& /*aEdgeStart*/)
+ {
+-  // WARNING : the field is redefined.
+-  // field set up forbidden.
+-  std::cout << "Field is redefined, SetUp Forbidden" << '\n';
++  throw Standard_NotImplemented(
++    "StepShape_OrientedEdge::SetEdgeStart: redefined field cannot be set");
+ }
+ 
+ occ::handle<StepShape_Vertex> StepShape_OrientedEdge::EdgeStart() const
+@@ -103,9 +103,8 @@ occ::handle<StepShape_Vertex> StepShape_OrientedEdge::EdgeStart() const
+ 
+ void StepShape_OrientedEdge::SetEdgeEnd(const occ::handle<StepShape_Vertex>& /*aEdgeEnd*/)
+ {
+-  // WARNING : the field is redefined.
+-  // field set up forbidden.
+-  std::cout << "Field is redefined, SetUp Forbidden" << '\n';
++  throw Standard_NotImplemented(
++    "StepShape_OrientedEdge::SetEdgeEnd: redefined field cannot be set");
+ }
+ 
+ occ::handle<StepShape_Vertex> StepShape_OrientedEdge::EdgeEnd() const
+diff --git a/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.hxx b/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.hxx
+index 3bba980e2b..529da1c6f5 100644
+--- a/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.hxx
++++ b/src/DataExchange/TKDESTEP/StepShape/StepShape_OrientedEdge.hxx
+@@ -44,10 +44,12 @@ public:
+ 
+   Standard_EXPORT bool Orientation() const;
+ 
++  //! @throw Standard_NotImplemented because edge_start is redefined by the oriented edge.
+   Standard_EXPORT void SetEdgeStart(const occ::handle<StepShape_Vertex>& aEdgeStart) override;
+ 
+   Standard_EXPORT occ::handle<StepShape_Vertex> EdgeStart() const override;
+ 
++  //! @throw Standard_NotImplemented because edge_end is redefined by the oriented edge.
+   Standard_EXPORT void SetEdgeEnd(const occ::handle<StepShape_Vertex>& aEdgeEnd) override;
+ 
+   Standard_EXPORT occ::handle<StepShape_Vertex> EdgeEnd() const override;
+diff --git a/src/DataExchange/TKDESTL/RWStl/RWStl_Reader.cxx b/src/DataExchange/TKDESTL/RWStl/RWStl_Reader.cxx
+index b0b94544de..4e5823325e 100644
+--- a/src/DataExchange/TKDESTL/RWStl/RWStl_Reader.cxx
++++ b/src/DataExchange/TKDESTL/RWStl/RWStl_Reader.cxx
+@@ -27,7 +27,9 @@
+ #include <Standard_CLocaleSentry.hxx>
+ 
+ #include <algorithm>
++#include <cctype>
+ #include <limits>
++#include <string_view>
+ 
+ IMPLEMENT_STANDARD_RTTIEXT(RWStl_Reader, Standard_Transient)
+ 
+@@ -251,32 +253,57 @@ bool RWStl_Reader::IsAscii(Standard_IStream& theStream, const bool isSeekgAvaila
+   #define GETPOS(aPos) ((int64_t)aPos)
+ #endif
+ 
+-static inline bool str_starts_with(const char* theStr, const char* theWord, int theN)
++static bool startsWithKeywordIgnoreCase(const std::string_view theLine,
++                                        const std::string_view theKeyword)
+ {
+-  while (isspace(*theStr) && *theStr != '\0')
++  size_t anOffset = 0;
++  while (anOffset < theLine.size()
++         && std::isspace(static_cast<unsigned char>(theLine[anOffset])) != 0)
+   {
+-    theStr++;
++    ++anOffset;
+   }
+-  return !strncasecmp(theStr, theWord, theN);
++  if (theLine.size() - anOffset < theKeyword.size()
++      || strncasecmp(theLine.data() + anOffset, theKeyword.data(), theKeyword.size()) != 0)
++  {
++    return false;
++  }
++  const size_t anEndOffset = anOffset + theKeyword.size();
++  return anEndOffset == theLine.size()
++         || std::isspace(static_cast<unsigned char>(theLine[anEndOffset])) != 0;
+ }
+ 
+-static bool ReadVertex(const char* theStr, double& theX, double& theY, double& theZ)
++static bool readVertex(const std::string_view theLine, double& theX, double& theY, double& theZ)
+ {
+-  const char* aStr = theStr;
++  if (!startsWithKeywordIgnoreCase(theLine, "vertex"))
++  {
++    return false;
++  }
+ 
+-  // skip 'vertex'
+-  while (isspace((unsigned char)*aStr) || isalpha((unsigned char)*aStr))
++  const char* aPosition = theLine.data();
++
++  while (std::isspace(static_cast<unsigned char>(*aPosition)) != 0)
+   {
+-    ++aStr;
++    ++aPosition;
+   }
++  aPosition += sizeof("vertex") - 1;
+ 
+   // read values
+-  char* aEnd;
+-  theX = Strtod(aStr, &aEnd);
+-  theY = Strtod(aStr = aEnd, &aEnd);
+-  theZ = Strtod(aStr = aEnd, &aEnd);
++  char* aNextPosition;
++  theX = Strtod(aPosition, &aNextPosition);
++  if (aNextPosition == aPosition)
++  {
++    return false;
++  }
++  aPosition = aNextPosition;
++  theY      = Strtod(aPosition, &aNextPosition);
++  if (aNextPosition == aPosition)
++  {
++    return false;
++  }
++  aPosition = aNextPosition;
++  theZ      = Strtod(aPosition, &aNextPosition);
+ 
+-  return aEnd != aStr;
++  return aNextPosition != aPosition;
+ }
+ 
+ //=================================================================================================
+@@ -334,12 +361,12 @@ bool RWStl_Reader::ReadAscii(Standard_IStream&            theStream,
+       Message::SendFail("Error: premature end of file");
+       return false;
+     }
+-    if (str_starts_with(aLine, "endsolid", 8))
++    if (startsWithKeywordIgnoreCase(std::string_view(aLine, aLineLen), "endsolid"))
+     {
+       // end of STL code
+       break;
+     }
+-    if (!str_starts_with(aLine, "facet", 5))
++    if (!startsWithKeywordIgnoreCase(std::string_view(aLine, aLineLen), "facet"))
+     {
+       Message::SendFail(TCollection_AsciiString("Error: unexpected format of facet at line ")
+                         + (aNbLine + 1));
+@@ -347,7 +374,8 @@ bool RWStl_Reader::ReadAscii(Standard_IStream&            theStream,
+     }
+ 
+     aLine = theBuffer.ReadLine(theStream, aLineLen); // "outer loop"
+-    if (aLine == nullptr || !str_starts_with(aLine, "outer", 5))
++    if (aLine == nullptr
++        || !startsWithKeywordIgnoreCase(std::string_view(aLine, aLineLen), "outer"))
+     {
+       Message::SendFail(TCollection_AsciiString("Error: unexpected format of facet at line ")
+                         + (aNbLine + 1));
+@@ -365,7 +393,7 @@ bool RWStl_Reader::ReadAscii(Standard_IStream&            theStream,
+         break;
+       }
+       gp_XYZ aReadVertex;
+-      if (!ReadVertex(aLine,
++      if (!readVertex(std::string_view(aLine, aLineLen),
+                       aReadVertex.ChangeCoord(1),
+                       aReadVertex.ChangeCoord(2),
+                       aReadVertex.ChangeCoord(3)))
+@@ -377,21 +405,34 @@ bool RWStl_Reader::ReadAscii(Standard_IStream&            theStream,
+       aVertex[i] = aReadVertex;
+     }
+ 
+-    // stop reading if end of file is reached;
+-    // note that well-formatted file never ends by the vertex line
++    // A well-formed facet always contains all vertices and both closing records.
+     if (isEOF)
+     {
+-      break;
++      Message::SendFail("Error: premature end of file while reading facet vertices");
++      return false;
+     }
+ 
+     aNbLine += 5;
+ 
+-    // add triangle
+-    aMergeTool.AddTriangle(aVertex);
++    aLine = theBuffer.ReadLine(theStream, aLineLen); // "endloop"
++    if (aLine == nullptr
++        || !startsWithKeywordIgnoreCase(std::string_view(aLine, aLineLen), "endloop"))
++    {
++      Message::SendFail(TCollection_AsciiString("Error: expected endloop at line ")
++                        + (aNbLine + 1));
++      return false;
++    }
+ 
+-    theBuffer.ReadLine(theStream, aLineLen); // skip "endloop"
+-    theBuffer.ReadLine(theStream, aLineLen); // skip "endfacet"
++    aLine = theBuffer.ReadLine(theStream, aLineLen); // "endfacet"
++    if (aLine == nullptr
++        || !startsWithKeywordIgnoreCase(std::string_view(aLine, aLineLen), "endfacet"))
++    {
++      Message::SendFail(TCollection_AsciiString("Error: expected endfacet at line ")
++                        + (aNbLine + 2));
++      return false;
++    }
+ 
++    aMergeTool.AddTriangle(aVertex);
+     aNbLine += 2;
+   }
+ 
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Coordinate.hxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Coordinate.hxx
+index fe5523e822..56dda274af 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Coordinate.hxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Coordinate.hxx
+@@ -44,12 +44,12 @@ public:
+ 
+   /**
+    * Query one point
+-   * @param i
++   * @param theIndex
+    *   index in the array of points [0 .. N-1]
+    * @return
+    *   the coordinate for the index. If index irrelevant, returns (0., 0., 0.)
+    */
+-  inline const gp_XYZ& Coordinate(const int i) const { return Value(i); }
++  inline const gp_XYZ& Coordinate(const size_t theIndex) const { return Value(theIndex); }
+ 
+   /**
+    * Create a copy of this node.
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_InBuffer.hxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_InBuffer.hxx
+index 4af12c3cac..895d29f786 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_InBuffer.hxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_InBuffer.hxx
+@@ -18,19 +18,22 @@
+ 
+ #include <Standard_IStream.hxx>
+ 
++#include <array>
++
+ /**
+  * Structure passed to the methods dealing with input stream.
+  */
+ struct VrmlData_InBuffer
+ {
+-  Standard_IStream& Input;
+-  char              Line[8096];
+-  char*             LinePtr;
+-  bool              IsProcessed;
+-  int               LineCount;
++  Standard_IStream&      Input;
++  std::array<char, 8096> Line;
++  char*                  LinePtr;
++  bool                   IsProcessed;
++  int                    LineCount;
+   VrmlData_InBuffer(Standard_IStream& theStream)
+       : Input(theStream),
+-        LinePtr(&Line[0]),
++        Line{},
++        LinePtr(Line.data()),
+         IsProcessed(false),
+         LineCount(0) {};
+ 
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.cxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.cxx
+index 10e6d1beb6..782eda144c 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.cxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.cxx
+@@ -26,6 +26,7 @@
+ #include <Precision.hxx>
+ #include <NCollection_DynamicArray.hxx>
+ #include <NCollection_DataMap.hxx>
++#include <NCollection_FlatMap.hxx>
+ #include <Poly.hxx>
+ #include <Standard_ShortReal.hxx>
+ #include <NCollection_Array1.hxx>
+@@ -100,50 +101,58 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedFaceSet::TShape()
+     return myTShape;
+   }
+ 
+-  // list of nodes:
+-  const gp_XYZ* arrNodes = myCoords->Values();
+-  const int     nNodes   = (int)myCoords->Length();
++  if (myCoords.IsNull() || myArrPolygons == nullptr)
++  {
++    myTShape.Nullify();
++    return myTShape;
++  }
++
++  const size_t aNbNodes = myCoords->Length();
+ 
+-  NCollection_Map<int>                        mapNodeId;
+-  NCollection_Map<int>                        mapPolyId;
++  NCollection_FlatMap<size_t>                 aNodeIds;
++  NCollection_FlatMap<size_t>                 aPolygonIds;
+   NCollection_List<NCollection_Sequence<int>> aPolygons;
+   NCollection_List<gp_Dir>                    aNorms;
+-  int                                         i = 0;
+-  for (; i < (int)myNbPolygons; i++)
++  for (size_t aPolygonIdx = 0; aPolygonIdx < myNbPolygons; ++aPolygonIdx)
+   {
+-    const int* arrIndice = myArrPolygons[i];
+-    int        nn        = arrIndice[0];
+-    if (nn < 3)
++    const int* aPolygonData = myArrPolygons[aPolygonIdx];
++    if (aPolygonData == nullptr)
++    {
++      continue;
++    }
++    const int aNbPolygonNodes = aPolygonData[0];
++    if (aNbPolygonNodes < 3)
+     {
+       // bad polygon
+       continue;
+     }
+     NCollection_Sequence<int> aPolygon;
+-    int                       in = 1;
+-    for (; in <= nn; in++)
++    int                       aPolygonNodeIdx = 1;
++    for (; aPolygonNodeIdx <= aNbPolygonNodes; ++aPolygonNodeIdx)
+     {
+-      if (arrIndice[in] > nNodes)
++      const int aCoordIdx = aPolygonData[aPolygonNodeIdx];
++      if (aCoordIdx < 0 || static_cast<size_t>(aCoordIdx) >= aNbNodes)
+       {
+         break;
+       }
+-      aPolygon.Append(arrIndice[in]);
++      aPolygon.Append(aCoordIdx);
+     }
+-    if (in <= nn)
++    if (aPolygonNodeIdx <= aNbPolygonNodes)
+     {
+       // bad index of node in polygon
+       continue;
+     }
+     // calculate normal
+     gp_XYZ aSum;
+-    gp_XYZ aPrevP = arrNodes[aPolygon(1)];
+-    for (in = 2; in < aPolygon.Length(); in++)
++    gp_XYZ aPrevP = myCoords->Coordinate(static_cast<size_t>(aPolygon.First()));
++    for (int aNodeIdx = 2; aNodeIdx < aPolygon.Length(); ++aNodeIdx)
+     {
+-      gp_XYZ aP1 = arrNodes[aPolygon(in)];
+-      gp_XYZ aP2 = arrNodes[aPolygon(in + 1)];
+-      gp_XYZ aV1 = aP1 - aPrevP;
+-      gp_XYZ aV2 = aP2 - aPrevP;
+-      gp_XYZ S   = aV1.Crossed(aV2);
+-      aSum += S;
++      gp_XYZ aP1           = myCoords->Coordinate(static_cast<size_t>(aPolygon(aNodeIdx)));
++      gp_XYZ aP2           = myCoords->Coordinate(static_cast<size_t>(aPolygon(aNodeIdx + 1)));
++      gp_XYZ aV1           = aP1 - aPrevP;
++      gp_XYZ aV2           = aP2 - aPrevP;
++      gp_XYZ aCrossProduct = aV1.Crossed(aV2);
++      aSum += aCrossProduct;
+     }
+     if (aSum.Modulus() < Precision::Confusion())
+     {
+@@ -151,18 +160,17 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedFaceSet::TShape()
+       continue;
+     }
+     gp_Dir aNormal(aSum);
+-    mapPolyId.Add(i);
++    aPolygonIds.Add(aPolygonIdx);
+     aPolygons.Append(aPolygon);
+     aNorms.Append(aNormal);
+     // collect info about used indices
+-    for (in = 1; in <= aPolygon.Length(); in++)
++    for (int aNodeIdx = 1; aNodeIdx <= aPolygon.Length(); ++aNodeIdx)
+     {
+-      mapNodeId.Add(arrIndice[in]);
++      aNodeIds.Add(static_cast<size_t>(aPolygonData[aNodeIdx]));
+     }
+   }
+ 
+-  const int nbNodes(mapNodeId.Extent());
+-  if (!nbNodes)
++  if (aNodeIds.IsEmpty())
+   {
+     myIsModified = false;
+     myTShape.Nullify();
+@@ -170,38 +178,38 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedFaceSet::TShape()
+   }
+   // prepare vector of nodes
+   NCollection_DynamicArray<gp_XYZ> aNodes;
+-  NCollection_DataMap<int, int>    mapIdId;
+-  for (i = 0; i < nNodes; i++)
++  NCollection_DataMap<size_t, int> aNodeIdMap;
++  for (size_t aNodeIdx = 0; aNodeIdx < aNbNodes; ++aNodeIdx)
+   {
+-    if (mapNodeId.Contains(i))
++    if (aNodeIds.Contains(aNodeIdx))
+     {
+-      const gp_XYZ& aN1 = arrNodes[i];
+-      mapIdId.Bind(i, aNodes.Length());
+-      aNodes.Append(aN1);
++      aNodeIdMap.Bind(aNodeIdx, aNodes.Length());
++      aNodes.Append(myCoords->Coordinate(aNodeIdx));
+     }
+   }
+   // update polygon indices
+-  NCollection_List<NCollection_Sequence<int>>::Iterator itP(aPolygons);
+-  for (; itP.More(); itP.Next())
++  NCollection_List<NCollection_Sequence<int>>::Iterator aPolygonIter(aPolygons);
++  for (; aPolygonIter.More(); aPolygonIter.Next())
+   {
+-    NCollection_Sequence<int>& aPolygon = itP.ChangeValue();
+-    for (int in = 1; in <= aPolygon.Length(); in++)
++    NCollection_Sequence<int>& aPolygon = aPolygonIter.ChangeValue();
++    for (int aNodeIdx = 1; aNodeIdx <= aPolygon.Length(); ++aNodeIdx)
+     {
+-      int newIdx               = mapIdId.Find(aPolygon.Value(in));
+-      aPolygon.ChangeValue(in) = newIdx;
++      const int aNewNodeIdx = aNodeIdMap.Find(static_cast<size_t>(aPolygon.Value(aNodeIdx)));
++      aPolygon.ChangeValue(aNodeIdx) = aNewNodeIdx;
+     }
+   }
+   // calculate triangles
+   NCollection_List<Poly_Triangle> aTriangles;
+-  itP.Init(aPolygons);
+-  for (NCollection_List<gp_Dir>::Iterator itN(aNorms); itP.More(); itP.Next(), itN.Next())
++  aPolygonIter.Init(aPolygons);
++  for (NCollection_List<gp_Dir>::Iterator aNormalIter(aNorms); aPolygonIter.More();
++       aPolygonIter.Next(), aNormalIter.Next())
+   {
+     NCollection_List<Poly_Triangle> aTrias;
+     try
+     {
+       NCollection_List<NCollection_Sequence<int>> aPList;
+-      aPList.Append(itP.Value());
+-      BRepMesh_Triangulator aTriangulator(aNodes, aPList, itN.Value());
++      aPList.Append(aPolygonIter.Value());
++      BRepMesh_Triangulator aTriangulator(aNodes, aPList, aNormalIter.Value());
+       aTriangulator.Perform(aTrias);
+       aTriangles.Append(aTrias);
+     }
+@@ -219,15 +227,15 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedFaceSet::TShape()
+   occ::handle<Poly_Triangulation> aTriangulation =
+     new Poly_Triangulation(aNodes.Length(), aTriangles.Extent(), false);
+   // Copy the triangulation vertices
+-  for (i = 0; i < aNodes.Length(); i++)
++  for (int aNodeIdx = 0; aNodeIdx < aNodes.Length(); ++aNodeIdx)
+   {
+-    aTriangulation->SetNode(i + 1, gp_Pnt(aNodes(i)));
++    aTriangulation->SetNode(aNodeIdx + 1, gp_Pnt(aNodes(aNodeIdx)));
+   }
+   // Copy the triangles.
+-  NCollection_List<Poly_Triangle>::Iterator itT(aTriangles);
+-  for (i = 1; itT.More(); itT.Next(), i++)
++  NCollection_List<Poly_Triangle>::Iterator aTriangleIter(aTriangles);
++  for (int aTriangleIdx = 1; aTriangleIter.More(); aTriangleIter.Next(), ++aTriangleIdx)
+   {
+-    aTriangulation->SetTriangle(i, itT.Value());
++    aTriangulation->SetTriangle(aTriangleIdx, aTriangleIter.Value());
+   }
+ 
+   occ::handle<BRep_TFace> aFace = new BRep_TFace();
+@@ -244,29 +252,88 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedFaceSet::TShape()
+     // Copy the normals. Currently only normals-per-vertex are supported.
+     if (myNormalPerVertex)
+     {
+-      aTriangulation->AddNormals();
++      bool hasValidNormals = true;
+       if (myArrNormalInd == nullptr)
+       {
+-        for (i = 0; i < nbNodes; i++)
++        for (size_t aNodeIdx = 0; aNodeIdx < aNbNodes; ++aNodeIdx)
+         {
+-          const gp_XYZ& aNormal = myNormals->Normal(i);
+-          aTriangulation->SetNormal(i + 1, aNormal);
++          if (aNodeIdMap.IsBound(aNodeIdx) && aNodeIdx >= myNormals->Length())
++          {
++            hasValidNormals = false;
++            break;
++          }
++        }
++      }
++      else
++      {
++        for (size_t aPolygonIdx = 0; aPolygonIdx < myNbPolygons && hasValidNormals; ++aPolygonIdx)
++        {
++          if (!aPolygonIds.Contains(aPolygonIdx))
++          {
++            continue;
++          }
++          if (aPolygonIdx >= myNbNormals || myArrNormalInd[aPolygonIdx] == nullptr)
++          {
++            hasValidNormals = false;
++            break;
++          }
++          const int* aCoordIndices;
++          const int  aNbPolygonNodes = Polygon(aPolygonIdx, aCoordIndices);
++          const int* aNormalIndices;
++          const int  aNbNormalIndices = IndiceNormals(aPolygonIdx, aNormalIndices);
++          if (aNbNormalIndices != aNbPolygonNodes)
++          {
++            hasValidNormals = false;
++            break;
++          }
++          for (size_t aNodeIdx = 0; aNodeIdx < static_cast<size_t>(aNbNormalIndices); ++aNodeIdx)
++          {
++            const int aNormalIdx = aNormalIndices[aNodeIdx];
++            if (aNormalIdx < 0 || static_cast<size_t>(aNormalIdx) >= myNormals->Length())
++            {
++              hasValidNormals = false;
++              break;
++            }
++          }
+         }
+       }
++
++      if (!hasValidNormals)
++      {
++        Poly::ComputeNormals(aTriangulation);
++      }
+       else
+       {
+-        for (i = 0; i < (int)myNbPolygons; i++)
++        aTriangulation->AddNormals();
++        if (myArrNormalInd == nullptr)
++        {
++          for (size_t aNodeIdx = 0; aNodeIdx < aNbNodes; ++aNodeIdx)
++          {
++            if (aNodeIdMap.IsBound(aNodeIdx))
++            {
++              aTriangulation->SetNormal(aNodeIdMap.Find(aNodeIdx) + 1, myNormals->Normal(aNodeIdx));
++            }
++          }
++        }
++        else
+         {
+-          if (mapPolyId.Contains(i)) // check to avoid previously skipped faces
++          for (size_t aPolygonIdx = 0; aPolygonIdx < myNbPolygons; ++aPolygonIdx)
+           {
+-            const int* anArrNodes;
+-            Polygon(i, anArrNodes);
+-            const int* arrIndice;
+-            int        nbn = IndiceNormals(i, arrIndice);
+-            for (int j = 0; j < nbn; j++)
++            if (aPolygonIds.Contains(aPolygonIdx)) // check to avoid previously skipped faces
+             {
+-              const gp_XYZ& aNormal = myNormals->Normal(arrIndice[j]);
+-              aTriangulation->SetNormal(mapIdId(anArrNodes[j]) + 1, aNormal);
++              const int* aCoordIndices;
++              Polygon(aPolygonIdx, aCoordIndices);
++              const int* aNormalIndices;
++              const int  aNbNormalIndices = IndiceNormals(aPolygonIdx, aNormalIndices);
++              for (size_t aNodeIdx = 0; aNodeIdx < static_cast<size_t>(aNbNormalIndices);
++                   ++aNodeIdx)
++              {
++                const gp_XYZ& aNormal =
++                  myNormals->Normal(static_cast<size_t>(aNormalIndices[aNodeIdx]));
++                aTriangulation->SetNormal(aNodeIdMap(static_cast<size_t>(aCoordIndices[aNodeIdx]))
++                                            + 1,
++                                          aNormal);
++              }
+             }
+           }
+         }
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.hxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.hxx
+index 492049ad20..f2b277588e 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.hxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedFaceSet.hxx
+@@ -105,16 +105,16 @@ public:
+ 
+   /**
+    * Query one polygon.
+-   * @param iFace
++   * @param theFaceIndex
+    *   rank of the polygon [0 .. N-1]
+-   * @param outIndice
++   * @param theIndices
+    *   <tt>[out]</tt> array of vertex indice
+    * @return
+    *   number of vertice in the polygon - the dimension of outIndice array
+    */
+-  inline int Polygon(const int iFace, const int*& outIndice)
++  inline int Polygon(const size_t theFaceIndex, const int*& theIndices)
+   {
+-    return *(outIndice = myArrPolygons[iFace])++;
++    return *(theIndices = myArrPolygons[theFaceIndex])++;
+   }
+ 
+   /**
+@@ -153,16 +153,16 @@ public:
+   /**
+    * Query normals indice for one face. This method should be called after
+    * checking myArrNormalInd != NULL, otherwise exception will be thrown.
+-   * @param iFace
++   * @param theFaceIndex
+    *   rank of the face [0 .. N-1]
+-   * @param outIndice
++   * @param theIndices
+    *   <tt>[out]</tt> array of normals indice
+    * @return
+    *   number of indice in the array - the dimension of outIndice array
+    */
+-  inline int IndiceNormals(const int iFace, const int*& outIndice)
++  inline int IndiceNormals(const size_t theFaceIndex, const int*& theIndices)
+   {
+-    return *(outIndice = myArrNormalInd[iFace])++;
++    return *(theIndices = myArrNormalInd[theFaceIndex])++;
+   }
+ 
+   /**
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.cxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.cxx
+index ecbea2c1c7..133384c97c 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.cxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.cxx
+@@ -55,30 +55,69 @@ const occ::handle<TopoDS_TShape>& VrmlData_IndexedLineSet::TShape()
+   }
+   else if (myIsModified)
+   {
+-    int           i;
+-    BRep_Builder  aBuilder;
+-    const gp_XYZ* arrNodes = myCoords->Values();
++    if (myCoords.IsNull() || myArrPolygons == nullptr)
++    {
++      myTShape.Nullify();
++      return myTShape;
++    }
++
++    BRep_Builder aBuilder;
++    const size_t aNbCoords = myCoords->Length();
+ 
+     // Create the Wire
+     TopoDS_Wire aWire;
+     aBuilder.MakeWire(aWire);
+-    for (i = 0; i < (int)myNbPolygons; i++)
++    bool hasPolyline = false;
++    for (size_t aPolylineIdx = 0; aPolylineIdx < myNbPolygons; ++aPolylineIdx)
+     {
+-      const int*                 arrIndice;
+-      const int                  nNodes = Polygon(i, arrIndice);
+-      NCollection_Array1<gp_Pnt> arrPoint(1, nNodes);
+-      NCollection_Array1<double> arrParam(1, nNodes);
+-      for (int j = 0; j < nNodes; j++)
++      if (myArrPolygons[aPolylineIdx] == nullptr)
++      {
++        continue;
++      }
++      const int* aCoordIndices;
++      const int  aNbPolylineNodes = Polygon(aPolylineIdx, aCoordIndices);
++      if (aNbPolylineNodes < 2)
++      {
++        continue;
++      }
++
++      bool hasInvalidCoordIndex = false;
++      for (size_t aNodeIdx = 0; aNodeIdx < static_cast<size_t>(aNbPolylineNodes); ++aNodeIdx)
++      {
++        const int aCoordIdx = aCoordIndices[aNodeIdx];
++        if (aCoordIdx < 0 || static_cast<size_t>(aCoordIdx) >= aNbCoords)
++        {
++          hasInvalidCoordIndex = true;
++          break;
++        }
++      }
++      if (hasInvalidCoordIndex)
+       {
+-        arrPoint(j + 1).SetXYZ(arrNodes[arrIndice[j]]);
+-        arrParam(j + 1) = j;
++        continue;
+       }
+-      const occ::handle<Poly_Polygon3D> aPolyPolygon = new Poly_Polygon3D(arrPoint, arrParam);
++
++      NCollection_Array1<gp_Pnt> aPoints(static_cast<size_t>(aNbPolylineNodes));
++      NCollection_Array1<double> aParameters(static_cast<size_t>(aNbPolylineNodes));
++      for (size_t aNodeIdx = 0; aNodeIdx < static_cast<size_t>(aNbPolylineNodes); ++aNodeIdx)
++      {
++        aPoints.ChangeAt(aNodeIdx).SetXYZ(
++          myCoords->Coordinate(static_cast<size_t>(aCoordIndices[aNodeIdx])));
++        aParameters.ChangeAt(aNodeIdx) = static_cast<double>(aNodeIdx);
++      }
++      const occ::handle<Poly_Polygon3D> aPolyPolygon = new Poly_Polygon3D(aPoints, aParameters);
+       TopoDS_Edge                       anEdge;
+       aBuilder.MakeEdge(anEdge, aPolyPolygon);
+       aBuilder.Add(aWire, anEdge);
++      hasPolyline = true;
++    }
++    if (hasPolyline)
++    {
++      myTShape = aWire.TShape();
++    }
++    else
++    {
++      myTShape.Nullify();
+     }
+-    myTShape = aWire.TShape();
+   }
+   return myTShape;
+ }
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.hxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.hxx
+index 099ea6f678..8efeefa202 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.hxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_IndexedLineSet.hxx
+@@ -94,16 +94,16 @@ public:
+ 
+   /**
+    * Query one polygon.
+-   * @param iPolygon
++   * @param thePolygonIndex
+    *   rank of the polygon [0 .. N-1]
+-   * @param outIndice
++   * @param theIndices
+    *   <tt>[out]</tt> array of vertex indice
+    * @return
+    *   number of vertice in the polygon - the dimension of outIndice array
+    */
+-  inline int Polygon(const int iPolygon, const int*& outIndice)
++  inline int Polygon(const size_t thePolygonIndex, const int*& theIndices)
+   {
+-    return *(outIndice = myArrPolygons[iPolygon])++;
++    return *(theIndices = myArrPolygons[thePolygonIndex])++;
+   }
+ 
+   /**
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Normal.hxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Normal.hxx
+index 4a11cd078a..853fb3e899 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Normal.hxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Normal.hxx
+@@ -44,12 +44,12 @@ public:
+ 
+   /**
+    * Query one normal
+-   * @param i
++   * @param theIndex
+    *   index in the array of normals [0 .. N-1]
+    * @return
+    *   the normal value for the index. If index irrelevant, returns (0., 0., 0.)
+    */
+-  inline const gp_XYZ& Normal(const int i) const { return Value(i); }
++  inline const gp_XYZ& Normal(const size_t theIndex) const { return Value(theIndex); }
+ 
+   /**
+    * Create a copy of this node.
+diff --git a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Scene.cxx b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Scene.cxx
+index d2ff7d6f6a..ab86970ab7 100644
+--- a/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Scene.cxx
++++ b/src/DataExchange/TKDEVRML/VrmlData/VrmlData_Scene.cxx
+@@ -204,13 +204,15 @@ VrmlData_ErrorStatus VrmlData_Scene::readLine(VrmlData_InBuffer& theBuffer)
+     return VrmlData_EndOfFile;
+   }
+   // Read a line.
+-  theBuffer.Input.getline(theBuffer.Line, sizeof(theBuffer.Line));
++  theBuffer.Input.getline(theBuffer.Line.data(),
++                          static_cast<std::streamsize>(theBuffer.Line.size()));
+ 
+   // Check the number of read symbols.
+   // If maximum number is read, process the array of symbols separately
+   // rolling back the array to the last comma or space symbol.
+   std::streamsize aNbChars = theBuffer.Input.gcount();
+-  if (theBuffer.Input.rdstate() & std::ios::failbit && aNbChars == sizeof(theBuffer.Line) - 1)
++  if (theBuffer.Input.rdstate() & std::ios::failbit
++      && aNbChars == static_cast<std::streamsize>(theBuffer.Line.size() - 1))
+   {
+     // Clear the error.
+     // We will fix it here below.
+@@ -250,7 +252,7 @@ VrmlData_ErrorStatus VrmlData_Scene::readLine(VrmlData_InBuffer& theBuffer)
+       aStatus = VrmlData_GeneralError;
+     }
+   }
+-  theBuffer.LinePtr     = &theBuffer.Line[0];
++  theBuffer.LinePtr     = theBuffer.Line.data();
+   theBuffer.IsProcessed = false;
+   return aStatus;
+ }
+@@ -287,32 +289,36 @@ nonempty_line:
+   // Try to detect comment
+   if (!theBuffer.IsProcessed)
+   {
+-    bool  isQuoted(false);
+-    int   anOffset(0);
+-    char* ptr = theBuffer.LinePtr;
+-    for (; *ptr != '\0'; ptr++)
++    bool        isQuoted  = false;
++    const char* aReadPtr  = theBuffer.LinePtr;
++    char*       aWritePtr = theBuffer.LinePtr;
++    while (*aReadPtr != '\0')
+     {
+-      if (anOffset)
+-      {
+-        *ptr = ptr[anOffset];
+-      }
+-      if (*ptr == '\n' || *ptr == '\r' || *ptr == '#')
++      const char aChar = *aReadPtr++;
++      if (aChar == '\n' || aChar == '\r' || aChar == '#')
+       {
+         if (!isQuoted)
+         {
+-          *ptr = '\0';
+           break;
+         }
+       }
+-      else if (*ptr == '\\' && isQuoted)
++      else if (aChar == '\\' && isQuoted)
+       {
+-        ptr[0] = ptr[++anOffset];
++        if (*aReadPtr == '\0')
++        {
++          *aWritePtr++ = aChar;
++          break;
++        }
++        *aWritePtr++ = *aReadPtr++;
++        continue;
+       }
+-      else if (*ptr == '\"')
++      else if (aChar == '\"')
+       {
+         isQuoted = !isQuoted;
+       }
++      *aWritePtr++ = aChar;
+     }
++    *aWritePtr            = '\0';
+     theBuffer.IsProcessed = true;
+   }
+   return aStatus;
+diff --git a/src/FoundationClasses/TKernel/Standard/Standard_ReadLineBuffer.hxx b/src/FoundationClasses/TKernel/Standard/Standard_ReadLineBuffer.hxx
+index c8a8f051bb..6e2b3ad584 100644
+--- a/src/FoundationClasses/TKernel/Standard/Standard_ReadLineBuffer.hxx
++++ b/src/FoundationClasses/TKernel/Standard/Standard_ReadLineBuffer.hxx
+@@ -51,7 +51,7 @@ public:
+   }
+ 
+   //! Read next line from the stream.
+-  //! @return pointer to the line or NULL on error / end of reading buffer
++  //! @return null-terminated line or NULL on error / end of reading buffer
+   //!         (in case of NULL result theStream should be checked externally to identify the
+   //!         presence of errors).
+   //!          Empty lines will be returned also with zero length.
+@@ -65,7 +65,7 @@ public:
+   }
+ 
+   //! Read next line from the stream.
+-  //! @return pointer to the line or NULL on error / end of reading buffer
++  //! @return null-terminated line or NULL on error / end of reading buffer
+   //!         (in case of NULL result theStream should be checked externally to identify the
+   //!         presence of errors).
+   //!          Empty lines will be returned also with zero length.
+@@ -105,7 +105,8 @@ public:
+           // end of the stream
+           if (myUseReadBufferLastStr)
+           {
+-            theLineLength          = myReadBufferLastStr.Size();
++            theLineLength = myReadBufferLastStr.Size();
++            myReadBufferLastStr.Append('\0');
+             aResultLine            = myReadBufferLastStr.Data();
+             myUseReadBufferLastStr = false;
+           }

@@ -1,0 +1,34 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - ChFi3d: index the vertex stripe in PerformMoreSurfdata
+
+Backport of Open-Cascade-SAS/OCCT#1714 (09a48eaf2476b99e3a1c9775477c1b6fcd16f9c8), merged
+upstream 2026-12-07.
+
+Upstream author: Satoshi Misumi.
+
+PerformMoreSurfdata reads the neighbour surface index from the first stripe instead of the
+vertex stripe.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C1.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C1.cxx
+index d3f6398421..a80b5a0ba7 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C1.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C1.cxx
+@@ -3902,11 +3902,11 @@ void ChFi3d_Builder::PerformMoreSurfdata(const int Index)
+   int indSurface;
+   if (is1stCP1OnArc)
+   {
+-    indSurface = myListStripe.First()->SetOfSurfData()->Value(anInd)->IndexOfS1();
++    indSurface = aStripe->SetOfSurfData()->Value(anInd)->IndexOfS1();
+   }
+   else
+   {
+-    indSurface = myListStripe.First()->SetOfSurfData()->Value(anInd)->IndexOfS2();
++    indSurface = aStripe->SetOfSurfData()->Value(anInd)->IndexOfS2();
+   }
+ 
+   aNeighborFace = TopoDS::Face(myDS->Shape(indSurface));
