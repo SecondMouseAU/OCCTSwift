@@ -7,7 +7,7 @@
 
 📖 **Documentation & cookbook:** <https://secondmouseau.github.io/OCCTSwift/>
 
-A comprehensive Swift wrapper for [OpenCASCADE Technology (OCCT)](https://www.opencascade.com/) 8.0.2, providing B-Rep solid modeling for macOS and iOS. **v4.0.2. SemVer-stable; see [SEMVER.md](docs/SEMVER.md#v400) before upgrading from v3.x.**
+A comprehensive Swift wrapper for [OpenCASCADE Technology (OCCT)](https://www.opencascade.com/) 8.0.2, providing B-Rep solid modeling for macOS and iOS. **v4.1.0. Versions read `UPSTREAM.BREAKING.COMPATIBLE`; see [SEMVER.md](docs/SEMVER.md#v410) before updating from 4.0.x.**
 
 **4,417 wrapped operations** | macOS 12+ / iOS 15+ (arm64), visionOS and tvOS untested | OCCT 8.0.2
 ## Quick Start
@@ -18,9 +18,11 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/SecondMouseAU/OCCTSwift.git", from: "4.0.2")
+    .package(url: "https://github.com/SecondMouseAU/OCCTSwift.git", .upToNextMinor(from: "4.1.0"))
 ]
 ```
+
+Pin `.upToNextMinor`, not `from:`. A release that holds a breaking change moves the second number, because the first follows upstream OCCT ([versioning](docs/SEMVER.md)).
 
 The package ships a pre-built `OCCT.xcframework` as a release asset, so no source build of OCCT is required for end users.
 

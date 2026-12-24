@@ -2183,6 +2183,92 @@ The test for a break is whether it breaks a consumer who takes the update blindl
 answer that was plainly wrong (a crash, a nil where a solid was documented, a measurement that was
 off) is not a break, though the release notes name it.
 
+#### v4.1.0
+
+**The first release numbered `UPSTREAM.BREAKING.COMPATIBLE`.** The kernel does not move:
+`Package.swift` pins `kernel-8.0.2-c2`, as v4.0.1 and v4.0.2 do. The second number moves because
+the release holds the breaks below. Change the dependency line to
+`.upToNextMinor(from: "4.1.0")` when you take it.
+
+**One compile error.**
+
+| Change | What a consumer sees | Migration |
+|---|---|---|
+| `DrawingAnnotation` gains the case `.filledPolygon` (#3662) | compile error in a `switch` over `DrawingAnnotation` with no `default` | add a `.filledPolygon` arm |
+
+Two functions gain a defaulted parameter and compile unchanged at every call: `Wire.arc`,
+`Curve2D.arcOfCircle` and `Curve2D.arcOfEllipse` take `clockwise:` (#3612), and `Wire.helix` and
+`Wire.helixTapered` take `leftHanded:` (#3618). A caller that holds one of them as a function value
+of the old type wraps it in a closure.
+
+**The same call returns a different kind of shape.**
+
+| Change | What a consumer sees | Migration |
+|---|---|---|
+| `Shape.sweep(profile:along:)` sweeps a closed planar profile to a solid, as documented (#3679) | a solid with end caps where an open shell came back, and `nil` for a profile that crosses itself or a solid that would be invalid or flat | for the shell, take the solid's shell, or sweep with `pipeShell(solid: false)` |
+
+**The same call draws a different picture.**
+
+| Change | What a consumer sees | Migration |
+|---|---|---|
+| `Drawing.frontView` looks from -Y, with +X across the page and +Z up it; `Drawing.sideView` looks from +X with +Y across and +Z up (#3641). They are OCCT's `V3d_TypeOfOrientation_Zup_Front` and `Zup_Right` | different 2D coordinates for the same shape, and the front view shows the opposite side | convert coordinates placed by hand, or keep the old picture with `Drawing.project(shape, direction: SIMD3(0, 1, 0))` for the front and `direction: SIMD3(1, 0, 0)` for the side |
+| `Drawing.isometricView` and `fastIsometricView` look from (1, -1, 1) with +Z up the page, OCCT's `Zup_AxoRight` (#3655) | a different view of the same shape | convert coordinates placed by hand and pass `SIMD3(1, -1, 1)` as the view direction |
+| `Sheet.standardLayout` places the side view on the side the projection method requires (#3642) | on a third-angle sheet the front and side views change columns | read `front.offset` and `side.offset` and do not assume a column |
+| Dimensions are drawn with filled arrowheads, and the datum triangle is filled (#3662) | exported DXF, PDF and SVG gain filled polygons on `DIMENSION`, and a short dimension has its heads outside with tails | none; a consumer that counts or matches entities re-captures |
+| The projection symbol's end view matches its cone and has centre lines (#3643) | a new shape and size, and three more lines on `CENTER` from every `Sheet.render` | none |
+| `collectFromDrawing` writes each silhouette edge once (#3638) | nothing collected from a `Drawing` is on the `OUTLINE` layer | read `Drawing.outlineEdges` |
+| A dimension collected at a scale states the size of the part (#3637) | dimension text on a view collected at a scale other than 1 changes from the paper length to the part length | remove a `label` set to compensate |
+| Auto centre marks, centre lines and diameter dimensions need arcs covering more than half a turn (#3640, #3654) | none on fillets, rounds or slot ends, one for a rim split into arcs, and the `auto-dia-N` ids number only the ones kept | add a mark to an arc with `addCentermark` |
+| A through hole seen along its axis is annotated once (#3677) | one diameter and one centre mark where there were two on top of each other | none |
+| `datumFeature` stands its triangle's base on the feature (#3685) | the triangle is turned round, and the leader runs from the frame's edge to the apex | none |
+| PDF and SVG draw the geometry on `TEXT` and on layers outside the fixed list (#3644) | output gains geometry that was staged and not written | none |
+
+**A request that was accepted is now refused.** Each return type already allowed the refusal.
+
+| Change | What a consumer sees | Migration |
+|---|---|---|
+| Fillet and chamfer entry points refuse a negative, NaN or infinite value, and a constant zero (#3613) | `false` from the builders' add and set calls where they answered `true`; a NaN that OCCT dropped silently now leaves that edge out | check the `Bool` |
+| `FilletBuilder.addEdge` refuses an edge OCCT makes no contour of, and `chamferedWithFullHistory` refuses a list holding one (#3617) | `false`, and `nil`, where the request was partly ignored | drop the edges `ChamferBuilder.addEdge` answers `false` for |
+| A chamfer measures from the face it is given, or refuses it (#3608) | `false` or `nil` for a face on neither side of the contour, for two entries on one chain asking for different chamfers, and for `setDistAngle` on the other side | pass a face of the edge |
+| `RunoutStyle` is honoured (#3623) | `.tapered(turns:)` fades the groove where it filleted by half a pitch, and `.filleted` with a radius the kernel cannot build, or a turn count that is not positive, returns `nil` where it returned the plain thread | pass `.none`, or a smaller radius |
+| A multi-start `threadedHole` cuts its starts at the lead (#3622), an external faceted cut with a covered groove is refused (#3621) | `nil` where a thread with a start missing, or a skinned solid, was returned | fall back to a single start |
+| An arc too short to build is refused (#3606) | `nil` where a whole circle or ellipse came back for a sliver | none |
+| `PDFWriter.write(to:)` and `Exporter.writePDF` throw for a character the fonts cannot show (#3645) | a thrown `PDFError.writeFailed` where garbled text was written; the diameter sign and the GD&T symbols are drawn | restrict text to WinAnsi and those symbols |
+| `pipeShell`, `pipeShellMultiSection`, `pipeShellWithLaw` and `helicalSweep` check a solid result (#3680) | `nil` where OCCT reported success for an invalid solid: a cornered spine under `.transformed`, a profile wider than the bend, a spine that leaves free edges | use `.rightCorner` or `.roundCorner`, or `withContact: true` between sections of different size; `solid: false` is unchanged |
+| The thread cut path refuses a custom profile with more than one groove per pitch (#3669) | `nil` from `threadedHole`, and from `threadedShaft` on the cut path, where one summed trapezoid was cut | use the direct rod build, or one groove per pitch |
+| `Shape.loft`, `ThruSectionsBuilder.build()`, the three `pipeShell` sweeps and `PipeShellBuilder.makeSolid()` refuse a solid that encloses nothing (#3627, #3705, #3700, #3721) | `nil`, or `false` and a `nil` `shape` from the builders, where a flat `Solid` without volume came back: sections all in one plane, a stack that goes out and comes back, or a profile edge-on to the spine. A thin solid and a shell are still built | ask for a shell, or check the result |
+| `PipeShellBuilder.makeSolid()` checks the solid with `BRepCheck_Analyzer`, as the `pipeShell` sweeps do (#3721) | `false`, and a `nil` `shape`, where `true` and an invalid solid came back | check the `Bool` |
+| `DXFWriter.write(to:)` throws for a text with a character above U+FFFF (#3663) | a thrown `DXFError.writeFailed` where the character was written as UTF-8 | keep text within the Basic Multilingual Plane |
+
+**An answer changes because the old one was wrong.** These are fixes, named here because the value
+moves.
+
+| Change | What a consumer sees |
+|---|---|
+| `threadedHole` cuts the internal basic profile (#3620) | the pitch diameter of an ISO or Unified hole drops by about 0.2 P, to the standard's D2 |
+| `threadedHole` cuts buttress and knuckle grooves to the profile's own outline (#3624) | flank angles and rounding of the form, where a symmetric trapezoid was cut |
+| The faceted thread cutter shares its chord sag (#3621) | faceted threads reach their nominal diameters |
+| `Shape.volume`, `properties`, `centerOfMass` and `volumeInertia` on a solid with a BSpline face of many knot spans (#3625) | a threaded hole's volume moves by up to 2.2%, and a thread solid takes longer to measure |
+| The same four on a solid bounded by a many-span BSpline curve, or with an extruded or revolved side over one (#3628) | a prism over a many-lobed outline read 5% to 183% off; it now reads correctly |
+| `Exporter.writeSTEP(name:)` writes the name as given (#3650) | the `PRODUCT` is `name`, where it was `name 1`, and a name no longer carries into a later export that gives none |
+| `threadedShaft` reads a meshed blank's geometry (#3633) | the same thread whether or not the blank was meshed first |
+| `Wire.orderedEdgePoints(at:)` runs a reversed edge's points in traversal order (#3607) | the opposite order for reversed edges; a caller that reversed them itself stops |
+| A fault outside OCCT ends the process by its signal (#3584) | exit status 139, 138, 132, 136 or 140 in a shell where it was 1, and a handler the host installed first now runs |
+| `FilletBuilder.simulate` returns on a contour with no radius, and `build()` takes a radius set on part of a contour (#3590, #3604) | a result where there was a crash or `nil` |
+| The PDF millimetre matrix is 72 / 25.4 (#3646), and PDF text is written as WinAnsi bytes (#3645) | page content 0.0016% larger, and the diameter sign reads correctly |
+| `Shape.surfaceArea` on faces over many-span BSpline curves (#3671) | areas that read 6.7% to 88% low now read correctly; a threaded solid's area moves by less than 1e-5 and takes about 0.8 s to measure where it took 0.04 s |
+| `DXFWriter` writes R12 that R12 readers load (#3663) | `POLYLINE` with `VERTEX` and `SEQEND` where `LWPOLYLINE` was written, and an ASCII file: `%%d`, `%%p` and `%%c` for the degree, plus-minus and diameter signs, `\U+XXXX` for other characters; a consumer that searched the file for either changes its search |
+| Auto dimensions measure a meshed part from its geometry (#3670) | the overall dimensions of a shape that was meshed first change to its true size |
+| A faceted thread cut is not bounded by the 120 s boolean limit on its last candidate (#3687) | an external knuckle thread that came back `nil` on a loaded machine is returned |
+| A very large `timeout:` is no bound, where it gave up at once (#3648) | a result where `nil` came back for a limit past about 9.2e9 s |
+| `AssemblyNode.materialCount` and `materials` report the materials a document holds (#3649) | values where they reported none |
+
+**Additive.** `SketchProfile` and `Sketch.buildExactProfile(in:graph:)` (#3598), and
+`addFilledPolygon(_:layer:)` on `DXFWriter`, `PDFWriter`, `SVGWriter` and `DrawingWriter` (#3647),
+`boundingBoxOptimal(useShapeTolerance:useTriangulation:)` (#3633) and
+`STEPWriterModes.metadata` (#3652), `Shape.selfIntersectionFaults(timeout:)` (#3658) and
+`AssemblyNode.setPhysicalMaterial(name:description:density:densityName:densityValueType:)` (#3649).
+
 ### Third number, `x.y.Z`
 
 Everything that is not a break:
@@ -2221,6 +2307,9 @@ change because the old ones were wrong:
   removes without replacement.
 
 The LTS preview `v4.0.1-lts.1` is cut on v4.0.1 and does not carry these fixes.
+
+No LTS preview is cut on v4.1.0: `v4.0.1-lts.1` stays the latest, on the vanilla `kernel-8.0.2`
+asset, and carries none of the fixes in v4.0.2 or v4.1.0.
 
 ## Cohort coordination
 

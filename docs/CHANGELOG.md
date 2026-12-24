@@ -7,18 +7,27 @@ nav_order: 13
 
 All notable changes to OCCTSwift.
 
-## Current: v4.0.2
+## Current: v4.1.0
 
 **macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the fifty-one carried patches `0010` to
 `0080`, retired numbers absent) | kernel `kernel-8.0.2-c2`**
 
-A patch release: fixes to the fillet and chamfer builders and their history, and calls that ended
-the process now return. No public API changes, and the kernel is the one 4.0.1 pins. Versions before
-4.0.1 no longer resolve (#3577).
+**The first release numbered `UPSTREAM.BREAKING.COMPATIBLE`: pin
+`.upToNextMinor(from: "4.1.0")`.** The first number now follows upstream OCCT, so this release,
+which holds breaking changes, moves the second number. Drawing views follow OCCT's Z-up
+orientations, so `frontView`, `sideView` and the isometric views draw a different picture, and
+`DrawingAnnotation` has a new case. Threads, fillets, chamfers, the PDF writer and `Shape.volume`
+have correctness fixes, some of which refuse a request they used to accept. `Shape.sweep` returns a
+solid for a closed profile, and the lofts and pipe-shell sweeps return `nil` for a solid OCCT built
+invalid or flat. `Shape.surfaceArea` is corrected the same way, and `DXFWriter` writes R12 that R12
+readers load. The kernel is the one
+4.0.1 pins. Read [the v4.1.0 break set](SEMVER.md#v410) before updating.
 
 ---
 
 ## Unreleased
+
+## v4.1.0
 
 ### A physical material can be set on a part and reaches STEP (#3649)
 
