@@ -1,6 +1,6 @@
+import Foundation
 import OCCTSwift
 import Testing
-import simd
 
 // OCCT places each section of a multi-section sweep by arc length and runs between them in the
 // spine's curve parameter (BRepFill_Sweep), so a spine whose parameter is not its arc length
