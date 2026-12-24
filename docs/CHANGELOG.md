@@ -7,25 +7,26 @@ nav_order: 13
 
 All notable changes to OCCTSwift.
 
-## Current: v4.1.0
+## Current: v4.1.1
 
-**macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the fifty-one carried patches `0010` to
-`0080`, retired numbers absent) | kernel `kernel-8.0.2-c2`**
+**macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the seventy-nine carried patches `0010` to
+`0108`, retired numbers absent) | kernel `kernel-8.0.2-c3`**
 
-**The first release numbered `UPSTREAM.BREAKING.COMPATIBLE`: pin
-`.upToNextMinor(from: "4.1.0")`.** The first number now follows upstream OCCT, so this release,
-which holds breaking changes, moves the second number. Drawing views follow OCCT's Z-up
-orientations, so `frontView`, `sideView` and the isometric views draw a different picture, and
-`DrawingAnnotation` has a new case. Threads, fillets, chamfers, the PDF writer and `Shape.volume`
-have correctness fixes, some of which refuse a request they used to accept. `Shape.sweep` returns a
-solid for a closed profile, and the lofts and pipe-shell sweeps return `nil` for a solid OCCT built
-invalid or flat. `Shape.surfaceArea` is corrected the same way, and `DXFWriter` writes R12 that R12
-readers load. The kernel is the one
-4.0.1 pins. Read [the v4.1.0 break set](SEMVER.md#v410) before updating.
+**A fix release on a rebuilt kernel: no breaking change, and the pin stays
+`.upToNextMinor(from: "4.1.0")`.** The kernel moves to `kernel-8.0.2-c3`, which adds three fixes of
+our own and twenty-five that upstream merged after OCCT 8.0.2: a multi-section pipe-shell sweep
+meets its sections on any spine, a revolved horn torus is right in the kernel, exact hidden-line
+removal draws a torus's whole outline, and fillet, chamfer, STEP and mesh reader fixes come with
+them. Threads gain an opt-in ISO 2901 crest clearance, buttress threads take DIN 513's pitch
+diameter, and a thread cut whose volume cannot be read is refused. `Shape.volume` is corrected for
+plane-cut helical sweeps, and `FilletBuilder.radius(contour:)` answers `-1` where a contour has no
+single radius.
 
 ---
 
 ## Unreleased
+
+## v4.1.1
 
 ### The kernel is `kernel-8.0.2-c3`: three fixes of our own and twenty-five from upstream (#3720, #3702, #3639)
 
