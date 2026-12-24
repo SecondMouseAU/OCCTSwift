@@ -539,6 +539,33 @@ extension Shape {
     /// print(vase?.volume ?? 0)   // 58.64
     /// ```
     ///
+    /// **On a B-spline spine the solid can miss sections that change from one to the next**
+    /// (#3720). OCCT places each section at its arc length along the spine, then runs between
+    /// them linearly in the curve parameter inside each edge (`BRepFill_Sweep`). On a line, arc
+    /// or helix the two agree. On a B-spline edge they need not, and the solid then carries a
+    /// turned or resized section to the wrong point. Adding sections does not help, and equal
+    /// sections are not affected. Use a spine whose parameter is its arc length:
+    ///
+    /// ```swift
+    /// let bez = Curve3D.bezier(poles: [.zero, SIMD3(2, 0, 0), SIMD3(20, 0, 0)])!
+    /// let edge = Shape.edgeFromCurve(bez)!  // a straight line, parameter far from arc length
+    /// let spine = Wire.wireFromEdges([Edge(edge.curvilinearParameter(tolerance: 1e-6)!)!])!
+    /// let sections = [0.0, 10, 20].map { x in
+    ///     let a = Double.pi * x / 20  // turned half round over the length
+    ///     let corners = [(-1.0, -0.5), (1.0, -0.5), (1.0, 0.5), (-1.0, 0.5)].map { y, z in
+    ///         SIMD3(x, cos(a) * y - sin(a) * z, sin(a) * y + cos(a) * z)
+    ///     }
+    ///     return Wire.path(corners, closed: true)!
+    /// }
+    /// let solid = Shape.pipeShellMultiSection(
+    ///     spine: spine, profiles: sections, mode: .fixed(binormal: SIMD3(0, 0, 1)))
+    /// print(solid?.isValid ?? false)  // true
+    /// ```
+    ///
+    /// On a closed spline, ``Shape/curvilinearParameter(tolerance:maxDegree:maxSegments:)``
+    /// gave an edge this call refused with 64 sections. Interpolating a new spine through points
+    /// spaced evenly in arc length worked there.
+    ///
     /// - Parameters:
     ///   - spine: Path wire along which to sweep.
     ///   - profiles: Profile wires, each positioned at its station along the spine. At least

@@ -27,6 +27,22 @@ readers load. The kernel is the one
 
 ## Unreleased
 
+### Revolving a horn torus gives the right face at every bearing (#3702)
+
+`Shape.revolve` and `Shape.revolved` of an arc that starts on the axis, on a circle touching the axis, could return a face of zero area, or (past a half turn) one covering a whole turn, depending on the bearing of the arc. The face now matches the requested angle.
+
+### Shape.volume reads plane-cut ends of a helical sweep to 1e-5 (#3725)
+
+`Shape.volume`, `properties(density:)`, `centerOfMass` and `volumeInertia` could read a circle swept along a helix and cut by planes up to 0.05 % off on `main` (and up to 0.25 % off in 4.0.1). A planar face bounded by a curve of many knot spans is now integrated knot span by knot span instead of with Gauss-Kronrod, which stopped short of its requested accuracy on it.
+
+### Exact projection can hide a torus's outline on its seam: documented (#3639)
+
+When a torus's seam meridian lies on the silhouette, `Drawing.project` gives the outer half of the outline on that side as hidden. Turn the solid so the seam leaves the silhouette, or use `Drawing.projectFast`. Behaviour is unchanged.
+
+### A multi-section sweep on a B-spline spine can miss its sections: documented (#3720)
+
+OCCT places each section of `pipeShellMultiSection` at its arc length and runs between them in the spine's curve parameter, so on a B-spline spine sections that differ land at the wrong points. Use a spine whose parameter is its arc length; the reference page shows how. Behaviour is unchanged.
+
 ### The OSD host probe no longer depends on the machine's OS release (#3551)
 
 `766-foundation-osd-io` prints whether `OSD_Host::SystemVersion()` equals `uname`'s sysname and release instead of the two strings, so its transcript reproduces on any Darwin release.
