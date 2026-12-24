@@ -40,7 +40,7 @@ When `self` is a plain cylinder coaxial with the axis (the common case), this bu
   - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`: the plain thread is never returned in its place.
   - `build`: construction path selector; `.auto` (default) and `.direct` use the smooth direct build for single-start coaxial cylinders. `.boolean` was **removed** as a case in v2.0.0, having been deprecated in #254; a legacy `"boolean"` JSON key still decodes, resolving to `.direct`. See `ThreadBuild`.
 - **Meshed blank:** meshing `self` before the call does not change the result, because the blank's extent is read from its geometry and not from a triangulation (#3633).
-- **Returns:** Threaded shape, or `nil` on sweep / boolean failure. Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
+- **Returns:** Threaded shape, or `nil` on sweep / boolean failure, or when the cut path's result has no readable `volume` (#3735). Use `boundingBoxOptimal()` (not `bounds`) to measure the true crest radius, the BSpline pole hull overshoots by ~13–21%.
 - **OCCT:** Pure-Swift direct path: `Shape.loft`, `Wire.arc`, `Wire.interpolate`, `Wire.join`, `Shape.face(from:)`, `Shape.sew`, `Shape.solidFromShell`, no boolean. Fallback cut path: `OCCTShapeBuildThreadCutter` (bridge: analytic helicoid cutter), `Shape.screwSweptThreadCutter`, `Shape.subtracting`.
 - **Example:**
   ```swift
@@ -80,7 +80,7 @@ Always uses the boolean cut path (`applyThreadCut` with `apexSign: +1`): a helic
   - `depth`: axial length of the threaded region in mm (default: `2 * spec.nominalDiameter`).
   - `starts`: number of thread starts. The lead is `starts * spec.pitch`, the starts sit `360 / starts` degrees apart about the axis, and every start is checked to have been cut (#3622); a hole whose starts the boolean cannot all cut answers `nil`. Each groove keeps the profile's own width, so the volume removed per mm of depth is that of a single-start thread of the same pitch.
   - `runout`: how the thread terminates (see `RunoutStyle`). A style that cannot be built answers `nil`.
-- **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure.
+- **Returns:** Shape with the tapped thread cut, or `nil` on boolean failure, or when the result has no readable `volume`, which includes any `self` that encloses none, such as loose faces (#3735).
 - **OCCT:** `OCCTShapeBuildThreadCutter` (analytic helicoid bridge, ISO-68/Unified only), `Shape.screwSweptThreadCutter` (fallback), `Shape.subtracting`.
 - **Example:**
   ```swift

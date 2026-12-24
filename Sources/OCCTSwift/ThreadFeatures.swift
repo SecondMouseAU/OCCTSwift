@@ -718,8 +718,9 @@ extension Shape {
     ///     about the axis, so the groove profile, and the volume removed per mm of depth, are those
     ///     of a single-start thread of the same pitch; only the helix is steeper.
     ///   - runout: How the thread terminates at its ends.
-    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, and for a custom
-    ///   profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
+    /// - Returns: Shape with the V-thread cut, or nil on sweep / boolean failure, for a result with
+    ///   no readable ``volume`` (which includes any shape that encloses none, such as loose faces),
+    ///   and for a custom profile with more than one tooth per pitch, which the cutter cannot describe (#3669). A
     ///   tooth here is an excursion of the profile from the root line (depth 1), so a bump on the
     ///   root floor counts as one.
     public func threadedHole(
@@ -768,6 +769,7 @@ extension Shape {
     ///     falling back to the faceted cut path only for non-cylinder / rounded / tapered cases.
     ///     See ``ThreadBuild``.
     /// - Returns: The threaded solid, or nil when the sweep or the boolean cut fails. The cut path
+    ///   returns nil for a result with no readable ``volume``, and it
     ///   also returns nil for a custom profile with more than one groove per pitch (an excursion
     ///   from the crest line, depth 0), which it cannot describe (#3669). The direct build, which
     ///   follows the profile segment by segment, is not affected.
@@ -1312,11 +1314,12 @@ extension Shape {
                 cut.min.z >= blank.min.z - tol, cut.max.x <= blank.max.x + tol,
                 cut.max.y <= blank.max.y + tol, cut.max.z <= blank.max.z + tol
             else { return false }
-            if let vb = blankVolume, let vt = r.volume {
-                // removed some, not garbage (deep forms remove more)
-                return vt < vb * 0.999 && vt > vb * 0.3
-            }
-            return true
+            // No volume to read (an open or inside-out result) is no evidence of a cut, so the
+            // candidate is unsound and the next one is tried (#3735). A blank with no volume of its
+            // own yields such results only.
+            guard let vb = blankVolume, let vt = r.volume else { return false }
+            // removed some, not garbage (deep forms remove more)
+            return vt < vb * 0.999 && vt > vb * 0.3
         }
 
         // The analytic (smooth helicoid) bridge cutter is hardcoded to the 60° V, only attempt it
