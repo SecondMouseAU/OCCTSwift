@@ -26,6 +26,10 @@ single radius.
 
 ## Unreleased
 
+### Building a 3D curve no longer reports success for a curve cut short (#3745)
+
+`Shape.buildCurves3d`, `buildCurve3d(edge:)`, `buildEdgeCurve3d`, `Edge.curve3D` and the builders that make 3D curves from pcurves returned success for long curves on a curved surface, such as a helix of 30 turns, whose 3D curve was 42 % to 79 % short. The curve is now measured against its pcurve and rebuilt with more approximation segments. Where it still cannot meet the tolerance (at least `1e-7`), no curve is left on the edge and the call reports failure. OCCT's own internal callers, such as sweeps, are not covered until the kernel is patched.
+
 ### A Frenet pipe shell along an edge whose curvature jumps is no longer narrowed at the jump (#3746)
 
 `Shape.pipeShell(mode: .frenet)`, `pipeShellMultiSection(mode: .frenet)` and `PipeShellBuilder.setFrenet(true)` returned a valid solid of the wrong volume, with no error, where one spine edge's curvature vector turned at a knot inside it (a straight stretch running into a bend within one B-spline, a planar S made of two quadratic pieces, a helix-like line whose pitch changes). OCCT joins the Frenet frames between spine edges and not inside one, so the approximated surface blended the two sides: a circle of radius 1 narrowed to as little as 0.17. The bridge now sweeps such an edge as one edge per piece between those knots, which is the same curve. The result has a face for each piece. `PipeShellBuilder` cuts the spine at construction, so its other modes also give a face per piece on such a spine. An inflection inside a single polynomial piece is not covered (#3754).
