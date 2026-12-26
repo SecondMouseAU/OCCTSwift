@@ -4508,6 +4508,11 @@ inline bool occtBuildTrsf3D(gp_Trsf& trsf,
   }
 }
 
+// #3746: `spine` with each edge cut at the knots where its Frenet frame jumps, so that BRepFill
+// joins the frames as it does between edges; `spine` itself where none jumps. Defined in
+// OCCTBridge_AdvancedModeling.mm.
+TopoDS_Wire occtSpineSplitAtFrenetJumps(const TopoDS_Wire& spine);
+
 // === Pipe Shell helpers (shared with AdvancedModeling) ===
 //
 // Apply an orientation mode. Returns false when the mode's own argument is missing;

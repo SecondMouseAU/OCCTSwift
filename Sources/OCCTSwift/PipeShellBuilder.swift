@@ -13,6 +13,19 @@ public final class PipeShellBuilder: @unchecked Sendable {
     private let ref: OCCTPipeShellRef
 
     /// Create a pipe shell builder from a spine wire.
+    ///
+    /// An edge whose Frenet normal jumps at a knot inside it is cut there into one edge per piece
+    /// of the same curve, so a ``setFrenet(_:)`` sweep does not narrow at the
+    /// jump (#3746). This happens here, before the mode is chosen, so the other modes also give a
+    /// face per piece on such a spine.
+    ///
+    /// ```swift
+    /// let line = Wire.line(from: .zero, to: SIMD3(0, 0, 50))!
+    /// let builder = PipeShellBuilder(spine: Shape.fromWire(line)!)!
+    /// builder.setFrenet()
+    /// builder.add(profile: Shape.fromWire(Wire.circle(radius: 2)!)!)
+    /// print(builder.build())  // true
+    /// ```
     public init?(spine: Shape) {
         guard let r = OCCTPipeShellCreate(spine.handle) else { return nil }
         ref = r
