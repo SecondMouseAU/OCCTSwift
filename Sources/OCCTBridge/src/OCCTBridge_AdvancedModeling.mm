@@ -33,6 +33,13 @@
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeSolid.hxx>
 #include <TopoDS_Solid.hxx>
+// #3746
+#include <BRepBuilderAPI_MakeWire.hxx>
+#include <BRepTools_WireExplorer.hxx>
+#include <BRep_Builder.hxx>
+#include <GeomAdaptor_Curve.hxx>
+#include <TopoDS_Iterator.hxx>
+#include <vector>
 
 // === Fillet Edges (uniform radius) ===
 
@@ -193,6 +200,142 @@ OCCTShapeRef OCCTShapeRemoveFeatures(OCCTShapeRef   shape,
   }
 }
 
+// === Spine splitting where the Frenet frame jumps (#3746) ===
+
+// BRepFill joins the frame of one spine edge to the next (BRepFill_LocationLaw::TransformInG0Law,
+// called by BRepFill_PipeShell::Prepare), but not across a knot inside an edge. Where the curvature
+// vector turns there, GeomFill_Frenet is discontinuous and the approximated surface blends the two
+// sides of the jump, narrowing a circle of radius r to r * cos(angle / 2). The same curve as one
+// edge per continuous piece sweeps correctly (Scripts/repro/3746).
+
+// Below this turn of the normal the surface narrows by less than 1.25e-5 of the section's radius.
+static const double kFrameJumpAngle = 0.01;
+// A corner is not a frame jump: it is left in its edge, for the transition mode to meet as before.
+static const double kFrameTangentAngle = 1.0e-3;
+
+// The direction of the curve's binormal at `at`, zero where the curve has no curvature there or
+// cannot be evaluated; `tangent`, when given, takes the first derivative.
+static gp_Vec occtBinormalAt(const GeomAdaptor_Curve& curve, double at, gp_Vec* tangent = nullptr)
+{
+  try
+  {
+    gp_Pnt point;
+    gp_Vec d1, d2;
+    curve.D2(at, point, d1, d2);
+    if (tangent)
+      *tangent = d1;
+    const gp_Vec binormal = d1.Crossed(d2);
+    const double speed    = d1.Magnitude();
+    if (binormal.Magnitude() <= 1.0e-9 * speed * speed * speed)
+      return gp_Vec();
+    return binormal.Normalized();
+  }
+  catch (...)
+  {
+    occtRecordCaughtException(__func__);
+    return gp_Vec();
+  }
+}
+
+// The parameters of `curve`, strictly inside [first, last], at which the Frenet normal jumps.
+static std::vector<double> occtFrenetJumps(const Handle(Geom_Curve)& curve,
+                                           double                    first,
+                                           double                    last)
+{
+  std::vector<double> jumps;
+  GeomAdaptor_Curve   whole(curve, first, last);
+  const int           count = whole.NbIntervals(GeomAbs_C2);
+  if (count < 2)
+    return jumps;
+  TColStd_Array1OfReal bounds(1, count + 1);
+  whole.Intervals(bounds, GeomAbs_C2);
+
+  for (int i = 2; i <= count; ++i)
+  {
+    const double at = bounds(i);
+    gp_Vec       tangent[2], binormal[2];
+    bool         bent[2];
+    for (int side = 0; side < 2; ++side)
+    {
+      // An adaptor bounded at the knot evaluates the span on its own side of it.
+      GeomAdaptor_Curve span(curve, side ? at : bounds(i - 1), side ? bounds(i + 1) : at);
+      binormal[side] = occtBinormalAt(span, at, &tangent[side]);
+      bent[side]     = binormal[side].SquareMagnitude() > 0.0;
+    }
+    if (tangent[0].Magnitude() <= gp::Resolution() || tangent[1].Magnitude() <= gp::Resolution()
+        || tangent[0].Angle(tangent[1]) > kFrameTangentAngle)
+      continue;
+    // Both sides straight: no curvature vector to turn. One side straight: the frame on it is not
+    // the curve's, so it has to be joined like any other jump.
+    if ((!bent[0] && !bent[1])
+        || (bent[0] && bent[1] && binormal[0].Angle(binormal[1]) <= kFrameJumpAngle))
+      continue;
+    jumps.push_back(at);
+  }
+  return jumps;
+}
+
+TopoDS_Wire occtSpineSplitAtFrenetJumps(const TopoDS_Wire& spine)
+{
+  if (spine.IsNull())
+    return spine;
+
+  int total = 0;
+  for (TopoDS_Iterator it(spine); it.More(); it.Next())
+    ++total;
+
+  BRepBuilderAPI_MakeWire maker;
+  int                     visited = 0;
+  bool                    split   = false;
+  for (BRepTools_WireExplorer explorer(spine); explorer.More(); explorer.Next(), ++visited)
+  {
+    const TopoDS_Edge   edge  = explorer.Current();
+    double              first = 0.0, last = 0.0;
+    Handle(Geom_Curve)  curve;
+    std::vector<double> jumps;
+    if (!BRep_Tool::Degenerated(edge))
+      curve = BRep_Tool::Curve(edge, first, last);
+    if (!curve.IsNull())
+      jumps = occtFrenetJumps(curve, first, last);
+    TopoDS_Vertex start, end;
+    TopExp::Vertices(TopoDS::Edge(edge.Oriented(TopAbs_FORWARD)), start, end);
+    if (jumps.empty() || start.IsNull() || end.IsNull())
+    {
+      maker.Add(edge);
+      continue;
+    }
+
+    std::vector<TopoDS_Edge> pieces;
+    BRep_Builder             builder;
+    TopoDS_Vertex            from  = start;
+    double                   begin = first;
+    for (size_t i = 0; i <= jumps.size(); ++i)
+    {
+      const bool    isLast = i == jumps.size();
+      const double  stop   = isLast ? last : jumps[i];
+      TopoDS_Vertex to     = end;
+      if (!isLast)
+        builder.MakeVertex(to, curve->Value(stop), BRep_Tool::Tolerance(edge));
+      BRepBuilderAPI_MakeEdge piece(curve, from, to, begin, stop);
+      if (!piece.IsDone())
+        return spine;
+      pieces.push_back(piece.Edge());
+      builder.UpdateEdge(pieces.back(), BRep_Tool::Tolerance(edge));
+      from  = to;
+      begin = stop;
+    }
+    const bool reversed = edge.Orientation() == TopAbs_REVERSED;
+    for (size_t i = 0; i < pieces.size(); ++i)
+      maker.Add(reversed ? TopoDS::Edge(pieces[pieces.size() - 1 - i].Reversed()) : pieces[i]);
+    split = true;
+  }
+
+  // A wire the explorer cannot walk whole is swept as it came.
+  if (!split || visited != total || !maker.IsDone())
+    return spine;
+  return maker.Wire();
+}
+
 // === Pipe Shell (BRepOffsetAPI_MakePipeShell) ===
 
 // Every Add()-based pipe shell in this bridge is one call to
@@ -221,7 +364,10 @@ OCCTShapeRef OCCTShapeCreatePipeShellMultiSection(OCCTWireRef        spine,
 
   try
   {
-    BRepOffsetAPI_MakePipeShell pipeShell(spine->wire);
+    // #3746: only the plain Frenet law follows a jump of the curve's own normal; corrected Frenet
+    // carries its angle across one.
+    BRepOffsetAPI_MakePipeShell pipeShell(
+      mode == OCCTPipeModeFrenet ? occtSpineSplitAtFrenetJumps(spine->wire) : spine->wire);
 
     if (!occtPipeShellSetMode(pipeShell, mode, bnX, bnY, bnZ, auxSpine))
       return nullptr;

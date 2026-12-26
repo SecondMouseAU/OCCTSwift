@@ -229,3 +229,4 @@ Tests/OCCTModelingTests/Booleans/HugeTimeoutTests.swift	Tests/OCCTModelingTests/
 Tests/OCCTModelingTests/Sweeps/PipeShellSpineParameterTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellSpineParameterTests.swift	Sweeps	-	multi-section sweep misses differing sections on a spine with uneven parameter
 Tests/OCCTModelingTests/Sweeps/HornTorusRevolveTests.swift	Tests/OCCTModelingTests/Sweeps/HornTorusRevolveTests.swift	Sweeps	-	revolving an arc whose circle touches the axis
 Tests/OCCTModelingTests/Blends/FilletBuilderNoSingleRadiusTests.swift	Tests/OCCTModelingTests/Blends/FilletBuilderNoSingleRadiusTests.swift	Blends	-	fillet radius of a contour with no single radius
+Tests/OCCTModelingTests/Sweeps/PipeShellFrameJumpTests.swift	Tests/OCCTModelingTests/Sweeps/PipeShellFrameJumpTests.swift	Sweeps	-	pipeShell along an edge whose Frenet frame jumps (#3746)
