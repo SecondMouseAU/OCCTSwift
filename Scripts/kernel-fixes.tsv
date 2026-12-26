@@ -123,3 +123,5 @@ F0105	wrong-answer	Approx_SameParameter reports an infinite tolerance for a samp
 F0106	crash-guard	RibSlot and the LocOpe edge finders skip degenerated edges	OCCT#1901	-	none
 F0107	crash-guard	BRepCheck_Solid copes with more than two outer shells	OCCT#1813	-	none
 F0108	wrong-answer	SplitSolid keeps the solid when fillets consume every original face	OCCT#1920	-	none
+F0109	wrong-answer	BuildCurve3d does not accept an unconverged approximation	-	-	none
+F0110	hardening	Separate evaluation caches when a surface is intersected with itself	OCCT#1634	-	none

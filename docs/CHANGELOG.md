@@ -26,6 +26,15 @@ single radius.
 
 ## Unreleased
 
+### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
+
+The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.
+
+- **A 3D curve built from a pcurve matches it, or the edge says by how much it does not (#3745, patch `0109`).** The kernel accepted a curve its approximator had not finished, so a long helix as a low-degree pcurve could get a 3D curve 42 % short on an edge claiming `1e-7`. This covers the kernel's own callers, sweeps among them, which the bridge cannot reach.
+- **`isSelfIntersecting` on a face that covers several turns of a helix is faster (#3747, patch `0110`).** The face-against-itself intersection of a helical pipe face: 0.54 s to 0.067 s at two turns, 16.1 s to 1.37 s at four. The cost at eight turns and more is still high.
+
+A result that `0109` changes was wrong before it. No Swift or bridge signature changes.
+
 ### Building a 3D curve no longer reports success for a curve cut short (#3745)
 
 `Shape.buildCurves3d`, `buildCurve3d(edge:)`, `buildEdgeCurve3d`, `Edge.curve3D` and the builders that make 3D curves from pcurves returned success for long curves on a curved surface, such as a helix of 30 turns, whose 3D curve was 42 % to 79 % short. The curve is now measured against its pcurve and rebuilt with more approximation segments. Where it still cannot meet the tolerance (at least `1e-7`), no curve is left on the edge and the call reports failure. OCCT's own internal callers, such as sweeps, are not covered until the kernel is patched.
