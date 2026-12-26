@@ -139,7 +139,7 @@
 # patch: 0106-RibSlot-LocOpe-finders-skip-degenerated-edges-upstream-1901 f49b5f8e2a6f
 # patch: 0107-BRepCheck_Solid-multiple-shells-upstream-1813 a7fb15b90d56
 # patch: 0108-SplitSolid-fillets-consume-all-faces-upstream-1920 569ed82f8c80
-# patch: 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745 4e6089457a24
+# patch: 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745 2a77269ace0b
 # patch: 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634 365ab3c13ce9
 #
 # totals: inline-raise       462 site(s) in  104 class(es)
