@@ -3272,9 +3272,16 @@ public func buildCurves3d(tolerance: Double = 1e-5) -> Bool
   accuracy the approximation may not reach on hard geometry. Ignored when the pcurve lies on a
   plane, that branch is analytic and exact.
 - **Returns:** `false` if any single edge could not be given a 3D curve (a degenerate edge with no
-  planar pcurve, or one stripped of every representation). The edges that did succeed are still
-  modified, so `false` means "partially built", not "nothing happened".
-- **OCCT:** `BRepLib::BuildCurves3d` (via `OCCTBRepLibBuildCurves3dForShape`).
+  planar pcurve, one stripped of every representation, or one whose curve cannot be approximated
+  within the tolerance). The edges that did succeed are still modified, so `false` means
+  "partially built", not "nothing happened".
+- **Accuracy:** a curve built here is measured against its pcurve. `BRepLib` alone answers `true`
+  when its segment budget runs out, which on a many-turn helix gave a curve 42 % short. Such a
+  curve is rebuilt with more segments, and removed (with `false` returned) if it still deviates by
+  more than the tolerance, with a floor of `1e-7`. A many-turn edge can therefore take a
+  `false` answer about a second to reach.
+- **OCCT:** `BRepLib::BuildCurve3d` on each edge, as `BRepLib::BuildCurves3d` does (via
+  `OCCTBRepLibBuildCurves3dForShape`).
 - **Example:**
   ```swift
   // An edge built from a pcurve on a cylinder has no 3D curve until this runs.
@@ -3286,6 +3293,19 @@ public func buildCurves3d(tolerance: Double = 1e-5) -> Bool
   print(edge.buildCurves3d())               // true
   print(edge.extractEdgeCurve3D() != nil)   // true, a BSpline approximating the helix
   print(edge.edgeTolerance)                 // 1e-05, the tolerance lands on the edge
+  ```
+- **Example, a long edge:**
+  ```swift
+  // 30 turns of a helix on a cylinder, given as a B-spline pcurve in (angle, z).
+  let end = 30 * 2 * Double.pi
+  let line = Curve2D.bspline(
+      poles: [.zero, SIMD2(end / 2, 30), SIMD2(end, 60)],
+      knots: [0, end], multiplicities: [3, 3], degree: 2)!
+  let drum = Surface.cylinder(origin: .zero, axis: SIMD3(0, 0, 1), radius: 200)!
+  let helix = Shape.edgeOnSurface(pcurve: line, surface: drum)!
+
+  print(helix.buildCurves3d(tolerance: 1e-7))   // true
+  print(Edge(helix)!.length)                    // 37699.1..., the whole helix
   ```
 - **Note:** the default was `1e-7` until #498. It moved to `1e-5` when this method absorbed
   `buildCurves3dAll`, whose separate C entry point had a byte-identical body and whose default was

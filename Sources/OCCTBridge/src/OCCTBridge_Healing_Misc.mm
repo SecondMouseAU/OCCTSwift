@@ -395,12 +395,16 @@ void OCCTShapeBuildEdgeSetRange3d(OCCTShapeRef edgeShape, double first, double l
 
 bool OCCTShapeBuildEdgeBuildCurve3d(OCCTShapeRef edgeShape)
 {
-  if (!edgeShape)
+  if (!occtShapeIsType(edgeShape, TopAbs_EDGE))
     return false;
   try
   {
     ShapeBuild_Edge sbe;
     TopoDS_Edge     edge = TopoDS::Edge(edgeShape->shape);
+    // Built and measured first, at the tolerance ShapeBuild_Edge itself passes; it then finds the
+    // curve present and only fixes the ranges.
+    if (!occtBuildCurve3d(edge, std::max(1.0e-5, BRep_Tool::Tolerance(edge))))
+      return false;
     return sbe.BuildCurve3d(edge) ? true : false;
   }
   catch (...)

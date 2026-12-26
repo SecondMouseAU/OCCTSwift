@@ -1391,7 +1391,17 @@ extension Shape {
     }
 
     /// Rebuild the 3D curve of an edge from its PCurves.
-    /// - Returns: true if curve was rebuilt successfully
+    ///
+    /// ```swift
+    /// let cylinder = Surface.cylinder(origin: .zero, axis: SIMD3(0, 0, 1), radius: 10)!
+    /// let pcurve = Curve2D.line(through: SIMD2(0.2, -3), direction: SIMD2(0.6, 0.8))!
+    /// let edge = Shape.edgeOnSurface(pcurve: pcurve, surface: cylinder, u1: 0, u2: 2)!
+    ///
+    /// print(edge.buildEdgeCurve3d())   // true
+    /// ```
+    ///
+    /// - Returns: `false` if no curve could be built within tolerance of the pcurve (at least
+    ///   `1e-5`), in which case no curve is left on the edge.
     @discardableResult
     public func buildEdgeCurve3d() -> Bool {
         OCCTShapeBuildEdgeBuildCurve3d(handle)
