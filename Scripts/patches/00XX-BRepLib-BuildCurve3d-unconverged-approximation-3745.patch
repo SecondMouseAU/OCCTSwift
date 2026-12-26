@@ -1,0 +1,60 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - BuildCurve3d must not accept an unconverged approximation
+
+BRepLib::BuildCurve3d allows AdvApprox_ApproxAFunction 30 segments plus one per pcurve knot.
+When the budget is spent the approximator keeps the unconverged segments and still answers
+IsDone and HasResult (the "ErrorCode=-1" line is commented out). BuildCurve3d discards the
+deviation that comes back and records the requested tolerance on the edge. A helix of 30 turns
+on a cylinder of radius 100, as a degree-2 B-spline pcurve, gets a 3D curve 42 % short, 157
+units from its pcurve, on an edge claiming 1e-7.
+
+When the caller gave no MaxSegment, retry with 256, 2048 and 16384 segments while the deviation
+exceeds the tolerance, and record a deviation that still exceeds it as the edge tolerance.
+A curve that converged within the first budget is built and recorded as before.
+
+Measured on V8_0_2 with the carried patches: the 40 helices of the reproducer (radius 10 to
+10000, 16 to 100 turns, tolerance 1e-5 and 1e-7) all match their pcurve within the tolerance
+after the change.
+
+Tracked as SecondMouseAU/OCCTSwift#3745.
+
+---
+diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
+index cb4faf6..8f4350a 100644
+--- a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
++++ b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
+@@ -430,11 +430,31 @@ bool BRepLib::BuildCurve3d(const TopoDS_Edge&  AnEdge,
+                             Continuity,
+                             MaxDegree,
+                             evaluateMaxSegment(MaxSegment, CurveOnSurface));
++      // The approximator reports success when its segment budget is spent, whatever the
++      // deviation of the segments left over, so retry a budget chosen here with a larger one.
++      if (MaxSegment == 0)
++      {
++        for (int aNbSegments = 256;
++             aNbSegments <= 16384 && !NewCurvePtr.IsNull() && max_deviation > Tolerance;
++             aNbSegments *= 8)
++        {
++          GeomLib::BuildCurve3d(Tolerance,
++                                CurveOnSurface,
++                                f,
++                                l,
++                                NewCurvePtr,
++                                max_deviation,
++                                average_deviation,
++                                Continuity,
++                                MaxDegree,
++                                aNbSegments);
++        }
++      }
+       BRep_Builder B;
+       tolerance = BRep_Tool::Tolerance(AnEdge);
+-      // Patch
+-      // max_deviation = std::max(tolerance, max_deviation) ;
+-      max_deviation = std::max(tolerance, Tolerance);
++      // A curve that met the tolerance leaves max_deviation below it. One that did not is
++      // recorded with the deviation it has.
++      max_deviation = std::max({tolerance, Tolerance, max_deviation});
+       if (NewCurvePtr.IsNull())
+       {
+         return false;
