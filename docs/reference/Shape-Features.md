@@ -1604,6 +1604,12 @@ used to be split across three other spellings.
   - `withCorrection`: if `true`, the profile is rotated to stay orthogonal to the spine.
   - `solid`: `true` = solid result; `false` = shell.
 - **Returns:** Swept shape, or `nil` on failure. With `solid: true` it is also `nil` when the solid OCCT builds fails `BRepCheck_Analyzer`: a corner under `.transformed`, a profile wider than the bend it turns, or a spine that leaves the shell with free edges. `IsDone()` and `MakeSolid()` report success for all three. It is also `nil` when the solid encloses nothing (volume over area within `Precision::Confusion()`, 1e-7), as for a profile whose plane holds the spine's tangent, which the analyzer passes (#3700). With `solid: false` the shell comes back unchecked.
+- **Frame jumps (`.frenet`):** the Frenet normal of one edge turns at once where the curvature
+  vector turns at a knot. OCCT joins the frames between edges and not inside one, and the surface it
+  approximates across the jump is narrowed, a circle of radius r to r cos(angle / 2), with no error.
+  The bridge cuts such an edge there into one edge per piece of the same curve, so the result has a
+  face for each piece (#3746). The other modes take the spine as it is. `pipeShellMultiSection` does
+  the same. An inflection inside one polynomial piece, at no knot, is not cut.
 - **OCCT:** `BRepOffsetAPI_MakePipeShell` (via `OCCTShapeCreatePipeShellMultiSection`).
 - **Example:**
   ```swift

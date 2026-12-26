@@ -645,6 +645,11 @@ public init?(spine: Shape)
 
 - **Parameters:** `spine`, a wire `Shape` used as the sweep path.
 - **Returns:** `nil` if `spine` is not a valid wire or construction fails.
+- **Frame jumps:** an edge whose Frenet normal jumps at a knot inside it (the curvature vector
+  turns there) is cut there into one edge per piece of the same curve. OCCT joins the frames between
+  edges and not inside one, so a Frenet sweep of the uncut edge is narrowed at the jump (#3746). The
+  cut happens at construction, before the mode is chosen, so every mode gives a face per piece on
+  such a spine.
 - **OCCT:** `BRepFill_PipeShell::BRepFill_PipeShell`
 - **Example:**
   ```swift
