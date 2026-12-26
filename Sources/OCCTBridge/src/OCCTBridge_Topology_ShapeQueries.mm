@@ -48,6 +48,12 @@
 #include <BRepIntCurveSurface_Inter.hxx>
 #include <BRepTools.hxx>
 #include <BRepLib.hxx>
+#include <Adaptor3d_CurveOnSurface.hxx>
+#include <BRepLib_ValidateEdge.hxx>
+#include <Geom2dAdaptor_Curve.hxx>
+#include <GeomAdaptor_Surface.hxx>
+#include <Geom_RectangularTrimmedSurface.hxx>
+#include <TopTools_MapOfShape.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRepBuilderAPI_MakeShell.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
@@ -1203,13 +1209,96 @@ bool OCCTBRepLibSameRange(OCCTShapeRef edge, double tol)
   }
 }
 
+// BRepLib::BuildCurve3d reports success for a curve nowhere near its pcurve (#3745). It gives
+// AdvApprox_ApproxAFunction a budget of 30 segments plus one per pcurve knot; when the budget is
+// spent the approximator keeps the unconverged segments, still answers IsDone, and BuildCurve3d
+// drops the deviation it measured and records the requested tolerance on the edge. So the result
+// is measured here, and an unconverged one is rebuilt with more segments, then refused.
+
+/// Whether the 3D curve of `edge` is within `tolerance` of its pcurve, by the distance test
+/// BRepCheck_Edge applies. `true` also where there is nothing to compare: no 3D curve or pcurve, or
+/// a planar pcurve, which BuildCurve3d converts exactly.
+static bool occtCurve3dFollowsPCurve(const TopoDS_Edge& edge, const double tolerance)
+{
+  Standard_Real        first = 0.0, last = 0.0;
+  Handle(Geom2d_Curve) pcurve;
+  Handle(Geom_Surface) surface;
+  TopLoc_Location      location;
+  for (int index = 1;; ++index)
+  {
+    BRep_Tool::CurveOnSurface(edge, pcurve, surface, location, first, last, index);
+    if (surface.IsNull())
+      break;
+    Handle(Geom_RectangularTrimmedSurface) trimmed =
+      Handle(Geom_RectangularTrimmedSurface)::DownCast(surface);
+    if (!Handle(Geom_Plane)::DownCast(trimmed.IsNull() ? surface : trimmed->BasisSurface())
+           .IsNull())
+      return true;
+  }
+  BRep_Tool::CurveOnSurface(edge, pcurve, surface, location, first, last, 1);
+  Standard_Real      curveFirst = 0.0, curveLast = 0.0;
+  Handle(Geom_Curve) curve = BRep_Tool::Curve(edge, curveFirst, curveLast);
+  if (pcurve.IsNull() || surface.IsNull() || curve.IsNull())
+    return true;
+  if (!location.IsIdentity())
+    surface = Handle(Geom_Surface)::DownCast(surface->Transformed(location.Transformation()));
+
+  Handle(Adaptor3d_CurveOnSurface) onSurface =
+    new Adaptor3d_CurveOnSurface(new Geom2dAdaptor_Curve(pcurve, first, last),
+                                 new GeomAdaptor_Surface(surface));
+  BRepLib_ValidateEdge check(new BRepAdaptor_Curve(edge), onSurface, Standard_True);
+  // The default 22 points can all miss a failure on a many-turn curve.
+  Handle(Geom_BSplineCurve) spline = Handle(Geom_BSplineCurve)::DownCast(curve);
+  check.SetControlPointsNumber(std::max(200, spline.IsNull() ? 0 : 8 * spline->NbKnots()));
+  check.Process();
+  return check.IsDone() && check.CheckTolerance(std::max(tolerance, Precision::Confusion()));
+}
+
+bool occtBuildCurve3d(const TopoDS_Edge& edge, const double tolerance)
+{
+  Standard_Real first = 0.0, last = 0.0;
+  // An existing curve is left as it is, which is what BuildCurve3d does with one.
+  if (!BRep_Tool::Curve(edge, first, last).IsNull())
+    return true;
+  if (!BRepLib::BuildCurve3d(edge, tolerance))
+    return false;
+  if (occtCurve3dFollowsPCurve(edge, tolerance))
+    return true;
+
+  const BRep_Builder builder;
+  // MaxSegment is BuildCurve3d's own parameter, with its default continuity and degree. A larger
+  // budget changes nothing about a curve that converges within a smaller one.
+  for (const int maxSegments : {256, 2048, 16384})
+  {
+    builder.UpdateEdge(edge, Handle(Geom_Curve)(), 0.0);
+    if (BRepLib::BuildCurve3d(edge, tolerance, GeomAbs_C1, 14, maxSegments)
+        && occtCurve3dFollowsPCurve(edge, tolerance))
+      return true;
+  }
+  // A refusal leaves no 3D curve behind for a later caller to measure.
+  builder.UpdateEdge(edge, Handle(Geom_Curve)(), 0.0);
+  return false;
+}
+
+bool occtBuildCurves3d(const TopoDS_Shape& shape, const double tolerance)
+{
+  bool                ok = true;
+  TopTools_MapOfShape seen;
+  for (TopExp_Explorer explorer(shape, TopAbs_EDGE); explorer.More(); explorer.Next())
+  {
+    if (seen.Add(explorer.Current()))
+      ok = occtBuildCurve3d(TopoDS::Edge(explorer.Current()), tolerance) && ok;
+  }
+  return ok;
+}
+
 bool OCCTBRepLibBuildCurve3d(OCCTShapeRef edge, double tol)
 {
   if (!edge)
     return false;
   try
   {
-    return BRepLib::BuildCurve3d(TopoDS::Edge(edge->shape), tol);
+    return occtBuildCurve3d(TopoDS::Edge(edge->shape), tol);
   }
   catch (...)
   {
@@ -1943,7 +2032,7 @@ bool OCCTBRepLibBuildCurves3dForShape(OCCTShapeRef shape, double tolerance)
     // The catch is load-bearing: an edge with no 3D curve and no pcurve at all reaches
     // BuildCurve3d's approximation branch, which dereferences the pcurve handle it never
     // found and throws Standard_NullObject. Report that as failure, not as a crash. #498.
-    return BRepLib::BuildCurves3d(shape->shape, tolerance);
+    return occtBuildCurves3d(shape->shape, tolerance);
   }
   catch (...)
   {

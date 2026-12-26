@@ -368,7 +368,8 @@ Rebuild the 3D curve of an edge from its PCurves.
 public func buildEdgeCurve3d() -> Bool
 ```
 
-- **Returns:** `true` if the curve was rebuilt successfully.
+- **Returns:** `true` if the edge has a 3D curve. `false` if none could be built within tolerance
+  of the pcurve (at least `1e-5`), in which case no curve is left on the edge.
 - **OCCT:** `ShapeBuild_Edge::BuildCurve3d`
 - **Example:**
   ```swift

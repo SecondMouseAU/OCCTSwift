@@ -1227,8 +1227,18 @@ Build (or rebuild) the 3D curve of an edge from its PCurves on adjacent faces.
 public static func buildCurve3d(edge: Shape, tolerance: Double = 1e-6) -> Bool
 ```
 
-- **Returns:** `true` if a 3D curve was successfully built.
+- **Returns:** `true` if the edge has a 3D curve. `false` if none could be built, or if the one
+  built could not be brought within the tolerance of its pcurve; no curve is left on the edge
+  then. See [`buildCurves3d(tolerance:)`](Document-Mesh-Fixing.md#shapebuildcurves3dtolerance).
 - **OCCT:** `BRepLib::BuildCurve3d`.
+- **Example:**
+  ```swift
+  let cylinder = Surface.cylinder(origin: .zero, axis: SIMD3(0, 0, 1), radius: 10)!
+  let pcurve = Curve2D.line(through: SIMD2(0.2, -3), direction: SIMD2(0.6, 0.8))!
+  let edge = Shape.edgeOnSurface(pcurve: pcurve, surface: cylinder, u1: 0, u2: 2)!
+
+  print(Shape.buildCurve3d(edge: edge))   // true
+  ```
 
 ---
 
