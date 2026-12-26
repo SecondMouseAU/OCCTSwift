@@ -703,7 +703,7 @@ OCCTShapeRef OCCTShapeCreateFaceFromSurfaceWire(OCCTSurfaceRef surface, OCCTWire
     fixer.SetContext(new ShapeBuild_ReShape);
     fixer.Perform();
     TopoDS_Face fixed = fixer.Face();
-    BRepLib::BuildCurves3d(fixed);
+    occtBuildCurves3d(fixed, 1.0e-5);
     // BuildCurves3d can leave an edge with its projected pcurve and no 3D curve. The analyzer
     // reports that edge, and a face with no surface, as invalid (patch 0077, #3503), which is the
     // nullptr this function already answers for an analyzer-invalid face.
@@ -763,7 +763,7 @@ OCCTShapeRef OCCTShapeCreateFaceFromSurfaceWireWithHoles(OCCTSurfaceRef     surf
       fixer.SetContext(new ShapeBuild_ReShape);
       fixer.Perform();
       TopoDS_Face fixed = fixer.Face();
-      BRepLib::BuildCurves3d(fixed);
+      occtBuildCurves3d(fixed, 1.0e-5);
       // The analyzer reports a face in either state as invalid (patch 0077, #3503), so this attempt
       // falls through to the other winding exactly as it does for any analyzer-invalid face.
       if (BRepCheck_Analyzer(fixed).IsValid())

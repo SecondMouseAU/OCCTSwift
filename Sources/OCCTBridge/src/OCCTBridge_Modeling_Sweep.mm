@@ -1968,7 +1968,9 @@ OCCTPipeShellRef OCCTPipeShellCreate(OCCTShapeRef spineWire)
     return nullptr;
   try
   {
-    TopoDS_Wire wire   = TopoDS::Wire(spineWire->shape);
+    // #3746: the trihedron is chosen after this, by which time BRepFill_PipeShell holds its spine,
+    // so the spine is split for every mode. The pieces are the same curve.
+    TopoDS_Wire wire   = occtSpineSplitAtFrenetJumps(TopoDS::Wire(spineWire->shape));
     auto        result = new OCCTPipeShell();
     result->ps         = new BRepFill_PipeShell(wire);
     return result;

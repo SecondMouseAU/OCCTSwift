@@ -135,4 +135,80 @@ struct BuildCurves3dTests {
         #expect(polylines.count == 12)
         #expect(polylines.allSatisfy { $0.points.count >= 2 })
     }
+
+    /// A helix of `turns` turns, pitch 2, as a pcurve-only edge on a cylinder.
+    ///
+    /// The pcurve is a degree-2 B-spline, so it is not an iso line and the 3D curve has to be
+    /// approximated.
+    private func longHelix(radius: Double, turns: Double) -> (edge: Shape, length: Double)? {
+        let end = turns * 2 * Double.pi
+        guard
+            let pcurve = Curve2D.bspline(
+                poles: [.zero, SIMD2(end / 2, turns), SIMD2(end, 2 * turns)],
+                knots: [0, end], multiplicities: [3, 3], degree: 2),
+            let surface = Surface.cylinder(
+                origin: .zero, axis: SIMD3(0, 0, 1), radius: radius),
+            let edge = Shape.edgeOnSurface(pcurve: pcurve, surface: surface)
+        else { return nil }
+        let turn = 2 * Double.pi * radius
+        return (edge, turns * (turn * turn + 4).squareRoot())
+    }
+
+    /// The kernel's segment budget for this pcurve is 32.
+    ///
+    /// Past it `BRepLib::BuildCurves3d` still answered `true`, with a curve 42 % to 79 % short.
+    @Test("A many-turn helix gets a 3D curve of the right length, not a short one")
+    func longHelixIsNotCutShort() {
+        for (radius, turns) in [(100.0, 30.0), (200, 30), (10_000, 24), (10_000, 30), (50, 100)] {
+            for tolerance in [1e-5, 1e-7] {
+                guard let helix = longHelix(radius: radius, turns: turns) else {
+                    Issue.record("could not build the helix")
+                    return
+                }
+                #expect(helix.edge.buildCurves3d(tolerance: tolerance))
+                guard let edge = Edge(helix.edge) else {
+                    Issue.record("not an edge")
+                    return
+                }
+                #expect(
+                    abs(edge.length / helix.length - 1) < 1e-6,
+                    "radius \(radius), turns \(turns), tolerance \(tolerance)")
+            }
+        }
+    }
+
+    @Test("The other ways of building the curve give the same answer")
+    func otherBuildersAreNotCutShort() {
+        let builders: [(name: String, build: (Shape) -> Bool)] = [
+            ("buildCurve3d(edge:)", { Shape.buildCurve3d(edge: $0, tolerance: 1e-7) }),
+            ("buildEdgeCurve3d", { $0.buildEdgeCurve3d() }),
+            ("Edge.curve3D", { Edge($0)?.curve3D != nil }),
+        ]
+        for builder in builders {
+            guard let helix = longHelix(radius: 10_000, turns: 30) else {
+                Issue.record("could not build the helix")
+                return
+            }
+            #expect(builder.build(helix.edge), "\(builder.name)")
+            guard let edge = Edge(helix.edge) else {
+                Issue.record("not an edge")
+                return
+            }
+            #expect(abs(edge.length / helix.length - 1) < 1e-6, "\(builder.name)")
+        }
+    }
+
+    /// Double precision cannot reach the tolerance at this size.
+    ///
+    /// No number of segments gets there, so there is no curve to give. The kernel call alone
+    /// answers `true`.
+    @Test("A curve that cannot be approximated is refused and not left on the edge")
+    func unreachableToleranceIsRefused() {
+        guard let helix = longHelix(radius: 1e9, turns: 30) else {
+            Issue.record("could not build the helix")
+            return
+        }
+        #expect(helix.edge.buildCurves3d(tolerance: 1e-7) == false)
+        #expect(helix.edge.extractEdgeCurve3D() == nil)
+    }
 }

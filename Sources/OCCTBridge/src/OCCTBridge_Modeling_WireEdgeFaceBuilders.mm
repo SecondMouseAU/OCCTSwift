@@ -1154,7 +1154,15 @@ OCCTShapeRef OCCTShapeCreateFaceFromSurfaceUVPolygon(OCCTSurfaceRef surface,
     if (!faceMaker.IsDone())
       return nullptr;
     TopoDS_Face face = faceMaker.Face();
-    BRepLib::BuildCurves3d(face); // add 3D curves from the pcurves
+    // A polygon side is a helix or worse on a curved surface, so a refused curve refuses the face.
+    occtBuildCurves3d(face, 1.0e-5);
+    for (TopExp_Explorer built(face, TopAbs_EDGE); built.More(); built.Next())
+    {
+      const TopoDS_Edge side  = TopoDS::Edge(built.Current());
+      Standard_Real     first = 0.0, last = 0.0;
+      if (!BRep_Tool::Degenerated(side) && BRep_Tool::Curve(side, first, last).IsNull())
+        return nullptr;
+    }
     return new OCCTShape(face);
   }
   catch (...)

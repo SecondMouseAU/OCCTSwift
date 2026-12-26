@@ -551,7 +551,7 @@ OCCTCurve3DRef OCCTEdgeGetCurve3D(OCCTEdgeRef edge)
     return nullptr;
   try
   {
-    BRepLib::BuildCurves3d(edge->edge);
+    occtBuildCurves3d(edge->edge, 1.0e-5);
     Standard_Real      first, last;
     Handle(Geom_Curve) curve = BRep_Tool::Curve(edge->edge, first, last);
     if (curve.IsNull())
