@@ -439,6 +439,23 @@ extension Shape {
     /// print(upright?.volume ?? 0)   // 150.00
     /// ```
     ///
+    /// Under ``PipeSweepMode/frenet`` the section turns with the curve's own normal, which turns at
+    /// once where the curvature of one edge jumps at a knot. Such an edge is swept as one edge per
+    /// piece between those knots, so the result has a face for each (#3746). The curve is the same,
+    /// and the other modes take the spine as it is.
+    ///
+    /// ```swift
+    /// // Two quadratic pieces in a plane, bending one way and then the other.
+    /// let s = Curve3D.bspline(poles: [SIMD3(0, 0, 0), SIMD3(10, 0, 0), SIMD3(10, 10, 0),
+    ///                                 SIMD3(10, 20, 0), SIMD3(20, 20, 0)],
+    ///                         knots: [0, 1, 2], multiplicities: [3, 2, 3], degree: 2)!
+    /// let edge = Shape.edgeFromCurve(s)!
+    /// let path = Wire(Shape.wireFromEdges([edge])!)!
+    /// let section = Wire.circle(origin: .zero, normal: SIMD3(1, 0, 0), radius: 1)!
+    /// let tube = Shape.pipeShell(spine: path, profile: section, mode: .frenet)!
+    /// print(tube.volume! / (Double.pi * Edge(edge)!.length))  // 1.000
+    /// ```
+    ///
     /// - Parameters:
     ///   - spine: Path wire along which to sweep
     ///   - profile: Profile wire to sweep
