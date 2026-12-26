@@ -149,20 +149,18 @@ mistake the rest of this page is about.
 
 ### The xcframework
 
-`Scripts/patches/` holds eighty-one patches, of which the pinned asset carries seventy-nine. **These
+`Scripts/patches/` holds eighty-one patches, of which the pinned asset carries eighty-one. **These
 are the counts `CLAUDE.md` used to restate and no longer does** (#2954); both are derived from
 `Scripts/patches/` and `Package.swift` by `check-inventory-prose.py`, which fails the PR that lets
-this page and the tree disagree. The kernel-8.0.2-c3 asset `Package.swift` pins lacks two of them,
-`0109` and `0110`, per [Pinned kernel patch check](../policies/pinned-kernel-patch-check.md): they
-were carried for the next carry kernel, `kernel-8.0.2-c4`, which is being built, and until it is
-pinned only a source build has them. `0109` is our own fix
+this page and the tree disagree. The kernel-8.0.2-c4 asset `Package.swift` pins lacks none of them
+(as of 2026-12-26), so **there is no native divergence**, per
+[Pinned kernel patch check](../policies/pinned-kernel-patch-check.md). `0109` is our own fix
 ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)); `0110` is one hunk of an upstream
-commit ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747)). On the pinned kernel a
-3D curve built from a long pcurve can be cut short, and a self-intersection check of a B-spline
-face pays the cache rebuild. The pinned asset was built from a `V8_0_2` tree whose only
-modifications are the seventy-nine patches it holds (the modified-file set was computed against the
-patches' own file lists: 168 files, none unexplained, see `Package.swift`), so none of a retired
-patch's edits is in it. `0031` left at v4.0.0-kernel.6 and is not in either asset.
+commit ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747), which stays open for its
+other cost). The pinned asset was built from a `V8_0_2` tree whose only modifications are the
+eighty-one patches it holds (the modified-file set was computed against the patches' own file lists:
+169 files, none unexplained, see `Package.swift`), so none of a retired patch's edits is in it.
+`0031` left at v4.0.0-kernel.6 and is not in either asset.
 
 **The divergence that stood until v4.0.0-kernel.9 is closed.** `0079` and `0080` were merged after
 v4.0.0-kernel.8 and were live nowhere until the v4.0.0-kernel.9 rebuild pinned both. Both are
@@ -276,8 +274,8 @@ older asset. `Package.swift`'s pin block records that exception against
 
 `libOCCT-wasm.a` and its header tree are a **second** pinned asset, recorded in
 `Scripts/wasm-kernel-pin.txt` rather than in `Package.swift`, because SwiftPM has no `binaryTarget`
-for a bare static library. Both kernels carry the same patches, `0010` to `0108` less the ten `V8_0_2` absorbed. As of this
-writing the pinned native asset carries seventy-nine, and so does this one, plus the eleven in
+for a bare static library. Both kernels carry the same patches, `0010` to `0110` less the ten `V8_0_2` absorbed. As of this
+writing the pinned native asset carries eighty-one, and so does this one, plus the eleven in
 `Scripts/patches-wasi/` that only the wasm build applies. They were built from one tree in one
 sitting and published to one release tag, so **there is no divergence between the two platforms to
 record**.

@@ -3131,7 +3131,7 @@ The bridge mitigations named in the last column stay: the vanilla kernel needs t
 
 Two limits. A caller who passes `MaxSegment` gets no retry, and now has the measured deviation recorded as the edge tolerance. The call still answers true for a curve that misses after the last retry; the edge tolerance says by how much, as the approximator estimates it. A retry whose approximator returned no result at all would leave the previous curve with a deviation of zero, because `GeomLib::BuildCurve3d` zeroes `MaxDeviation` on entry and writes the curve only on a result; no input that does this has been found. A retry replaces the curve only when it built a closer one: `GeomLib::BuildCurve3d` zeroes the deviation and leaves the curve as it was when the approximator has no result, so taking its outputs directly could have kept a short curve with a deviation of zero.
 
-**Not in the pinned asset.** **Retire** once the bundled OCCT includes a fix.
+**Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes a fix.
 
 ## 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634.patch
 
@@ -3143,7 +3143,7 @@ The self-intersection `Perform` of `IntPatch_PrmPrmIntersection` gave `IntWalk_P
 
 **It removes one of two costs.** #3747 stays open for the other: the coarse self-interference sampling and `Intf_Interference::Insert`, which the cost still climbs with.
 
-**Not in the pinned asset.** **Retire** once the bundled OCCT includes `ec0167b409`.
+**Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes `ec0167b409`.
 
 # Retired patches
 
