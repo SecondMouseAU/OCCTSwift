@@ -1,7 +1,8 @@
 From: OCCTSwift ecosystem <noreply@secondmouse.au>
 Subject: [PATCH] Modeling Algorithms - BuildCurve3d must not accept an unconverged approximation
 
-BRepLib::BuildCurve3d allows AdvApprox_ApproxAFunction 30 segments plus one per pcurve knot.
+BRepLib::BuildCurve3d allows AdvApprox_ApproxAFunction 30 segments plus the larger of the
+knot counts of the surface and of the pcurve.
 When the budget is spent the approximator keeps the unconverged segments and still answers
 IsDone and HasResult (the "ErrorCode=-1" line is commented out). BuildCurve3d discards the
 deviation that comes back and records the requested tolerance on the edge. A helix of 30 turns
@@ -10,6 +11,7 @@ units from its pcurve, on an edge claiming 1e-7.
 
 When the caller gave no MaxSegment, retry with 256, 2048 and 16384 segments while the deviation
 exceeds the tolerance, and record a deviation that still exceeds it as the edge tolerance.
+A retry replaces the curve only when it built one and that one is closer to the pcurve.
 A curve that converged within the first budget is built and recorded as before.
 
 Measured on V8_0_2 with the carried patches: the 40 helices of the reproducer (radius 10 to
