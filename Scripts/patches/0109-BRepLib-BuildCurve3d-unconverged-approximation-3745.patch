@@ -20,10 +20,10 @@ Tracked as SecondMouseAU/OCCTSwift#3745.
 
 ---
 diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
-index cb4faf6..8f4350a 100644
+index cb4faf60..6d1f7514 100644
 --- a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
 +++ b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib.cxx
-@@ -430,11 +430,31 @@ bool BRepLib::BuildCurve3d(const TopoDS_Edge&  AnEdge,
+@@ -430,11 +430,45 @@ bool BRepLib::BuildCurve3d(const TopoDS_Edge&  AnEdge,
                              Continuity,
                              MaxDegree,
                              evaluateMaxSegment(MaxSegment, CurveOnSurface));
@@ -35,16 +35,30 @@ index cb4faf6..8f4350a 100644
 +             aNbSegments <= 16384 && !NewCurvePtr.IsNull() && max_deviation > Tolerance;
 +             aNbSegments *= 8)
 +        {
++          // GeomLib::BuildCurve3d zeroes the deviations and leaves the curve as it is when the
++          // approximator has no result, so a retry is taken only if it built a closer curve.
++          occ::handle<Geom_Curve> aRetryCurve;
++          double                  aRetryMaxDeviation = 0.0, aRetryAverageDeviation = 0.0;
 +          GeomLib::BuildCurve3d(Tolerance,
 +                                CurveOnSurface,
 +                                f,
 +                                l,
-+                                NewCurvePtr,
-+                                max_deviation,
-+                                average_deviation,
++                                aRetryCurve,
++                                aRetryMaxDeviation,
++                                aRetryAverageDeviation,
 +                                Continuity,
 +                                MaxDegree,
 +                                aNbSegments);
++          if (aRetryCurve.IsNull())
++          {
++            break;
++          }
++          if (aRetryMaxDeviation < max_deviation)
++          {
++            NewCurvePtr       = aRetryCurve;
++            max_deviation     = aRetryMaxDeviation;
++            average_deviation = aRetryAverageDeviation;
++          }
 +        }
 +      }
        BRep_Builder B;
