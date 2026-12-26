@@ -1,0 +1,35 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Separate evaluation caches when a surface is intersected with itself
+
+Backport of one hunk of Open-Cascade-SAS/OCCT#1634
+(ec0167b4092271e11a37299f863506027a854c28), merged upstream. Upstream author: Pasukhin Dmitry.
+
+IntPatch_PrmPrmIntersection's self-intersection Perform gave IntWalk_PWalking the one adaptor as
+both surfaces. A B-spline adaptor caches the polynomial form of one span, so two points on
+different spans of the same surface rebuilt that cache at every evaluation. The second surface
+is now a shallow copy, with its own cache.
+
+Measured by override-link on the pinned V8_0_2 kernel, CPU time of FaceFace(F, F) on a helical
+pipe whose one face covers N turns: N = 2, 0.54 s to 0.066 s; N = 4, 16.1 s to 1.42 s.
+
+Only the cache hunk of the upstream commit is taken; its other change to this function (seam-aware
+point comparison) is a different subject.
+
+Tracked as SecondMouseAU/OCCTSwift#3747.
+
+---
+diff --git a/src/ModelingAlgorithms/TKGeomAlgo/IntPatch/IntPatch_PrmPrmIntersection.cxx b/src/ModelingAlgorithms/TKGeomAlgo/IntPatch/IntPatch_PrmPrmIntersection.cxx
+index 22606e88..05ab9540 100644
+--- a/src/ModelingAlgorithms/TKGeomAlgo/IntPatch/IntPatch_PrmPrmIntersection.cxx
++++ b/src/ModelingAlgorithms/TKGeomAlgo/IntPatch/IntPatch_PrmPrmIntersection.cxx
+@@ -952,7 +952,9 @@ void IntPatch_PrmPrmIntersection::Perform(const occ::handle<Adaptor3d_Surface>&
+   double pu1, pu2, pv1, pv2;
+ 
+   NCollection_Array1<double> StartParams(1, 4);
+-  IntWalk_PWalking           PW(Surf1, Surf1, TolTangency, Epsilon, Deflection, Increment);
++  // Keep independent evaluation caches for the two parameter pairs.
++  const occ::handle<Adaptor3d_Surface> aSecondSurface = Surf1->ShallowCopy();
++  IntWalk_PWalking PW(Surf1, aSecondSurface, TolTangency, Epsilon, Deflection, Increment);
+ 
+   double SeuildPointLigne = 15.0 * Increment * Increment; //-- 10 est insuffisant
+   double incidence;
