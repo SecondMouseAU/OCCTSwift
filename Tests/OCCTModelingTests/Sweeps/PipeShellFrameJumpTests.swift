@@ -12,25 +12,37 @@ struct PipeShellFrameJumpTests {
     private typealias Piece = [SIMD3<Double>]
 
     private func spine(_ pieces: [Piece]) throws -> Wire {
-        let count = pieces.count
+        let count: Int = pieces.count
+        var poles: [SIMD3<Double>] = [pieces[0][0]]
+        for piece in pieces {
+            poles.append(piece[1])
+            poles.append(piece[2])
+        }
+        let knots: [Double] = (0...count).map { Double($0) }
+        var multiplicities = [Int32](repeating: 2, count: count + 1)
+        multiplicities[0] = 3
+        multiplicities[count] = 3
         let curve = try #require(
             Curve3D.bspline(
-                poles: [pieces[0][0]] + pieces.flatMap { [$0[1], $0[2]] },
-                knots: (0...count).map(Double.init),
-                multiplicities: [3] + Array(repeating: 2, count: count - 1) + [3], degree: 2))
+                poles: poles, knots: knots, multiplicities: multiplicities, degree: 2))
         let edge = try #require(Shape.edgeFromCurve(curve))
         let wire = try #require(Shape.wireFromEdges([edge]))
         return try #require(Wire(wire))
     }
 
+    // Midpoint rule over every quadratic piece.
     private func length(_ pieces: [Piece]) -> Double {
-        pieces.reduce(0.0) { sum, p in
-            (0..<2000).reduce(sum) { sum, i in
-                let t = (Double(i) + 0.5) / 2000
-                let d = 2 * (1 - t) * (p[1] - p[0]) + 2 * t * (p[2] - p[1])
-                return sum + vectorLength(d) / 2000
+        var total = 0.0
+        for p in pieces {
+            let first: SIMD3<Double> = p[1] - p[0]
+            let second: SIMD3<Double> = p[2] - p[1]
+            for i in 0..<2000 {
+                let t: Double = (Double(i) + 0.5) / 2000
+                let d: SIMD3<Double> = first * (2 * (1 - t)) + second * (2 * t)
+                total += vectorLength(d) / 2000
             }
         }
+        return total
     }
 
     private func straight(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Piece { [a, (a + b) / 2, b] }
@@ -91,25 +103,30 @@ struct PipeShellFrameJumpTests {
             (total - turn + half, total, slow, slow),
         ]
         var z = 0.0
-        let pieces = spans.map { s -> [SIMD2<Double>] in
-            let span = s.1 - s.0
-            let end = z + (s.2 + s.3) / 2 * span
-            let poles = [SIMD2(s.0, z), SIMD2(s.0 + span / 2, z + s.2 * span / 2), SIMD2(s.1, end)]
+        var poles: [SIMD2<Double>] = [SIMD2<Double>(0, 0)]
+        var knots: [Double] = [0]
+        // The same pieces with the angle unrolled to arc length on the cylinder, to measure them.
+        var unrolled: [Piece] = []
+        for s in spans {
+            let span: Double = s.1 - s.0
+            let rise: Double = (s.2 + s.3) / 2 * span
+            let end: Double = z + rise
+            let middle = SIMD2<Double>(s.0 + span / 2, z + s.2 * span / 2)
+            let last = SIMD2<Double>(s.1, end)
+            poles.append(middle)
+            poles.append(last)
+            knots.append(s.1)
+            unrolled.append([
+                SIMD3<Double>(10 * s.0, z, 0), SIMD3<Double>(10 * middle.x, middle.y, 0),
+                SIMD3<Double>(10 * s.1, end, 0),
+            ])
             z = end
-            return poles
         }
-        let arc = pieces.reduce(0.0) { sum, p in
-            (0..<2000).reduce(sum) { sum, i in
-                let t = (Double(i) + 0.5) / 2000
-                let d = 2 * (1 - t) * (p[1] - p[0]) + 2 * t * (p[2] - p[1])
-                return sum + vectorLength(SIMD2(10 * d.x, d.y)) / 2000
-            }
-        }
+        let arc: Double = length(unrolled)
+        let multiplicities: [Int32] = [3, 2, 2, 2, 2, 3]
         let pcurve = try #require(
             Curve2D.bspline(
-                poles: [pieces[0][0]] + pieces.flatMap { [$0[1], $0[2]] },
-                knots: [pieces[0][0].x] + pieces.map { $0[2].x },
-                multiplicities: [3, 2, 2, 2, 2, 3], degree: 2))
+                poles: poles, knots: knots, multiplicities: multiplicities, degree: 2))
         let surface = try #require(Surface.cylindricalSurface(radius: 10))
         let edge = try #require(Shape.edgeOnSurface(pcurve: pcurve, surface: surface))
         #expect(edge.buildCurves3d(tolerance: 1e-7))
