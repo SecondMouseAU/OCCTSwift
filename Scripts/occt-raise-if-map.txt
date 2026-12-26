@@ -58,7 +58,7 @@
 # the stray check in docs/guides/building-occt.md's "Shipping a rebuild" answers it.
 #
 # occt-version: 8.0.2
-# derived against: 79 carried patch(es) in Scripts/patches/, every one of them verified
+# derived against: 81 carried patch(es) in Scripts/patches/, every one of them verified
 # derived against: applied in the tree the rows below were derived from.
 # patch: 0010-Intf_Interference-O1-tangent-zone-checkpoint-breaker-319 79fe529c26ef
 # patch: 0011-XCAFDoc_ShapeTool-AutoNamingScope-341 76898e2438a2
@@ -139,6 +139,8 @@
 # patch: 0106-RibSlot-LocOpe-finders-skip-degenerated-edges-upstream-1901 f49b5f8e2a6f
 # patch: 0107-BRepCheck_Solid-multiple-shells-upstream-1813 a7fb15b90d56
 # patch: 0108-SplitSolid-fillets-consume-all-faces-upstream-1920 569ed82f8c80
+# patch: 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745 4e6089457a24
+# patch: 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634 365ab3c13ce9
 #
 # totals: inline-raise       462 site(s) in  104 class(es)
 # totals: outofline-raise    827 site(s) in  283 class(es)

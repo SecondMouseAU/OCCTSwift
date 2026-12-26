@@ -24,7 +24,7 @@ adaptor per worker, so the lock it added is not needed).
 Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 0043, 0044, 0045, 0048, 0052,
 0054, 0064; seven absorbed unchanged, two replaced by upstream's own form, one doc-only), and rebased three
 (0053, 0073, 0074).
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0108.
+The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0110.
 The gaps are the retirements, not missing files:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
@@ -3120,6 +3120,30 @@ The bridge mitigations named in the last column stay: the vanilla kernel needs t
 | `0106` | [OCCT#1901](https://github.com/Open-Cascade-SAS/OCCT/pull/1901), `0e3c7906ac` | `BRepFeat_RibSlot` and the LocOpe edge finders dereference the missing 3D curve of a degenerated edge | none, applied whole | ribs, slots and edge finders; the bridge filter of #3594 stays |
 | `0107` | [OCCT#1813](https://github.com/Open-Cascade-SAS/OCCT/pull/1813), `599ff90aa7` | `BRepCheck_Solid` crashes on a solid with more than two outer shells | none, applied whole | validity checking |
 | `0108` | [OCCT#1920](https://github.com/Open-Cascade-SAS/OCCT/pull/1920), `d4f380d1c6` | The solid is lost when fillets consume every original face | `V8_0_2` has debug-trace code around the changed lines; both hunks are the same | fillets |
+
+## 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745.patch
+
+**`BRepLib::BuildCurve3d` no longer records the requested tolerance on a curve that does not meet it** ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745); our own fix, not reported upstream).
+
+`BuildCurve3d` with no `MaxSegment` allows `AdvApprox_ApproxAFunction` 30 segments plus the larger of the B-spline surface's knot count and the B-spline pcurve's knot count. When the budget is spent the approximator keeps the unconverged segments and still answers `IsDone` and `HasResult` (the `ErrorCode=-1` line is commented out), and `BuildCurve3d` discarded the deviation it got back. The patch retries with 256, 2048 and 16384 segments while the deviation exceeds the tolerance, and records the deviation on the edge when it still does.
+
+**Measured on `V8_0_2`** (the patch header and #3745; reproducer `Scripts/repro/3745/`, run before and after by override-link): a helix of 30 turns on a cylinder of radius 100, as a degree-2 B-spline pcurve, got a 3D curve 42 % short and 157 units from its pcurve on an edge claiming `1e-7`; all 40 helices of the reproducer (radius 10 to 10000, 16 to 100 turns, tolerance `1e-5` and `1e-7`) match their pcurve within the tolerance after. A curve that converged within the first budget is built and recorded as before.
+
+Two limits. A caller who passes `MaxSegment` gets no retry, and now has the measured deviation recorded as the edge tolerance. The call still answers true for a curve that misses after the last retry; the edge tolerance says by how much, as the approximator estimates it. A retry whose approximator returned no result at all would leave the previous curve with a deviation of zero, because `GeomLib::BuildCurve3d` zeroes `MaxDeviation` on entry and writes the curve only on a result; no input that does this has been found.
+
+**Not in the pinned asset.** **Retire** once the bundled OCCT includes a fix.
+
+## 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634.patch
+
+**A surface intersected with itself keeps one evaluation cache per parameter pair** ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747)). A backport of one hunk of [Open-Cascade-SAS/OCCT#1634](https://github.com/Open-Cascade-SAS/OCCT/pull/1634) (commit `ec0167b409`, merged, in no release). Upstream author: Pasukhin Dmitry. The commit's other change to the same function, a seam-aware comparison of start points, is not taken.
+
+The self-intersection `Perform` of `IntPatch_PrmPrmIntersection` gave `IntWalk_PWalking` the one adaptor as both surfaces. A B-spline adaptor caches the polynomial form of one span, so two points on different spans rebuilt it at every evaluation. The second surface is now a `ShallowCopy`.
+
+**Measured** (the patch header; override-link on the pinned `V8_0_2` kernel, CPU time of `IntTools_FaceFace::Perform(F, F)` on a helical pipe whose one face covers N turns): N = 2, 0.54 s to 0.066 s; N = 4, 16.1 s to 1.42 s. Reproducer `Scripts/repro/3747/`, which compares the section lines, section points and a sum over their coordinates between two builds.
+
+**It removes one of two costs.** #3747 stays open for the other: the coarse self-interference sampling and `Intf_Interference::Insert`, which the cost still climbs with.
+
+**Not in the pinned asset.** **Retire** once the bundled OCCT includes `ec0167b409`.
 
 # Retired patches
 

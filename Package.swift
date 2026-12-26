@@ -47,7 +47,7 @@ let useLocalXCFramework: Bool = {
         atPath: occtPackageDir + "/Libraries/OCCT.xcframework/Info.plist")
 }()
 
-// OCCT V8.0.2 plus the seventy-nine carried patches (fifty-one of them in the pinned asset) are
+// OCCT V8.0.2 plus the eighty-one carried patches (seventy-nine of them in the pinned asset) are
 // documented in Scripts/patches/README.md (patch list, verification status, and CI coverage gaps
 // for maintainers).
 let occtTarget: Target =
@@ -231,6 +231,13 @@ let occtTarget: Target =
         //         backports of fixes upstream merged on master after V8_0_2, one upstream commit
         //         each; the table is in Scripts/patches/README.md.
         //
+        // Carried for kernel-8.0.2-c4 and NOT in the asset pinned below. They are deliberately
+        // outside the list above, which the gates read as the pinned set:
+        //
+        //   0109  BRepLib::BuildCurve3d retries, and records, an unconverged approximation      #3745
+        //   0110  IntPatch self-intersection gives the second surface its own cache, one hunk   #3747
+        //         of OCCT#1634. #3747 stays open for its other cost
+        //
         // This list said "fifteen" above a list of eleven until the release check ran, which is the
         // #585 failure shape in miniature: `ls Scripts/patches/*.patch | wc -l` agreed with the count
         // while the enumeration next to it did not.
@@ -330,9 +337,10 @@ let occtTarget: Target =
         // which is what they were built to do; if a later asset repeats either stray the finding comes
         // back rather than staying suppressed.
         //
-        // The pinned asset lacks none of them: it holds seventy-nine and Scripts/patches/ holds
-        // seventy-nine patches. 0081 to 0108 were carried after kernel-8.0.2-c2 and are pinned by
-        // kernel-8.0.2-c3. 0079 (#3506) and 0080 (#3509) were carried
+        // The pinned asset lacks two of them, 0109 and 0110: it holds seventy-nine and
+        // Scripts/patches/ holds eighty-one patches, so those two are in no pinned asset until
+        // kernel-8.0.2-c4 is pinned. 0081 to 0108 were carried after kernel-8.0.2-c2 and are pinned
+        // by kernel-8.0.2-c3. 0079 (#3506) and 0080 (#3509) were carried
         // after v4.0.0-kernel.8 and were pinned by v4.0.0-kernel.9; the rows for 0053 through
         // 0080 below are history in the way the rows for 0044 through 0052 became at
         // v4.0.0-kernel.4. kernel-8.0.2-c1 retired ten (0019, 0029, 0034, 0043, 0044, 0045, 0048,
@@ -381,8 +389,9 @@ let occtTarget: Target =
         // wrong: InitializeMissingParameters is also the REPAIR that re-sets DirectFaces on an actor a
         // STEPCAFControl_Reader has left with empty OperationsFlags, which is #280's exact mechanism.
         // kernel-integration.yml caught it on main. See Scripts/patches/README.md's retired 0035 entry.
-        // Scripts/patches/ holds seventy-nine patches and the pinned asset holds the same seventy-nine,
-        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 79 against a list of 79. The
+        // Scripts/patches/ holds eighty-one patches and the pinned asset holds seventy-nine of them,
+        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 81 against a list of 79,
+        // and the two that the list lacks are 0109 and 0110. The
         // v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
         // opened and that 0045 through 0052 widened, the v4.0.0-kernel.5 rebuild closed the one that
         // 0053 through 0057 opened, the v4.0.0-kernel.6 rebuild closed the one that 0058 and 0059
