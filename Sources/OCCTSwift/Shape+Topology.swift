@@ -2577,7 +2577,21 @@ extension Shape {
         OCCTBRepLibSameRange(edge.handle, tolerance)
     }
 
-    /// Build 3D curve for an edge from PCurves.
+    /// Build the 3D curve of an edge from its pcurves.
+    ///
+    /// ```swift
+    /// let cylinder = Surface.cylinder(origin: .zero, axis: SIMD3(0, 0, 1), radius: 10)!
+    /// let pcurve = Curve2D.line(through: SIMD2(0.2, -3), direction: SIMD2(0.6, 0.8))!
+    /// let edge = Shape.edgeOnSurface(pcurve: pcurve, surface: cylinder, u1: 0, u2: 2)!
+    ///
+    /// print(Shape.buildCurve3d(edge: edge))   // true
+    /// ```
+    ///
+    /// - Parameters:
+    ///   - edge: The edge; an existing 3D curve is left as it is.
+    ///   - tolerance: Approximation tolerance.
+    /// - Returns: `false` if no curve could be built within the tolerance of the pcurve; no curve
+    ///   is left on the edge then. See ``buildCurves3d(tolerance:)``.
     @discardableResult
     public static func buildCurve3d(edge: Shape, tolerance: Double = 1e-6) -> Bool {
         OCCTBRepLibBuildCurve3d(edge.handle, tolerance)
@@ -3405,8 +3419,14 @@ extension Shape {
     ///   not be able to keep on hard geometry. Ignored when the pcurve lies on a plane: that case
     ///   is analytic and exact.
     /// - Returns: `false` if any single edge could not be given a 3D curve (a degenerate edge with
-    ///   no planar pcurve, or one stripped of every representation). The edges that did succeed are
-    ///   still modified, so `false` means "partially built", not "nothing happened".
+    ///   no planar pcurve, one stripped of every representation, or one whose curve cannot be
+    ///   approximated within the tolerance). The edges that did succeed are still modified, so
+    ///   `false` means "partially built", not "nothing happened".
+    ///
+    /// A curve built here is measured against its pcurve. `BRepLib` alone answers `true` when its
+    /// segment budget runs out, which on a many-turn helix gave a curve 42 % short. Such a curve is
+    /// rebuilt with more segments, and removed if it still deviates by more than the tolerance,
+    /// with a floor of `1e-7`.
     @discardableResult
     public func buildCurves3d(tolerance: Double = 1e-5) -> Bool {
         OCCTBRepLibBuildCurves3dForShape(handle, tolerance)

@@ -2062,6 +2062,14 @@ inline double occtAdaptorLengthBetween(const TheAdaptor& adaptor, double u1, dou
 // `if (!x || x->shape.IsNull() || x->shape.ShapeType() != TopAbs_T)`, already written out at eight
 // sites in OCCTBridge_Surface.mm and OCCTBridge_Healing.mm.
 
+/// `BRepLib::BuildCurve3d`, but never `true` with a curve that does not follow the pcurve. Defined
+/// in OCCTBridge_Topology_ShapeQueries.mm, which explains why the kernel call alone is not enough.
+/// Every bridge function that builds a 3D curve from a pcurve on a curved surface calls this.
+bool occtBuildCurve3d(const TopoDS_Edge& edge, double tolerance);
+
+/// `occtBuildCurve3d` on each edge of `shape` once, as `BRepLib::BuildCurves3d` does.
+bool occtBuildCurves3d(const TopoDS_Shape& shape, double tolerance);
+
 /// Whether `shape` is a usable wrapper: a non-null pointer carrying a non-null TopoDS_Shape.
 /// Checking the pointer alone says nothing about the shape it carries, which is the whole of
 /// #1026.
