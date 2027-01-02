@@ -15,14 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 1420-linux-x64-gcc, os: ubuntu-24.04, cc: "gcc", cxx: "g++", ref: 70fde1bd9b1e389bc0ecc27625c5598ad0263fb1 }
-          - { name: 1420-linux-x64-clang, os: ubuntu-24.04, cc: "clang", cxx: "clang++", ref: 70fde1bd9b1e389bc0ecc27625c5598ad0263fb1 }
-          - { name: 1420-windows-x64-msvc, os: windows-2025, cc: "", cxx: "", ref: 70fde1bd9b1e389bc0ecc27625c5598ad0263fb1 }
-          - { name: 1420-macos-arm64-clang, os: macos-15, cc: "clang", cxx: "clang++", ref: 70fde1bd9b1e389bc0ecc27625c5598ad0263fb1 }
-          - { name: 1445-linux-x64-gcc, os: ubuntu-24.04, cc: "gcc", cxx: "g++", ref: 41c108847ac9b517cf37594a150729c89c5cb126 }
-          - { name: 1445-linux-x64-clang, os: ubuntu-24.04, cc: "clang", cxx: "clang++", ref: 41c108847ac9b517cf37594a150729c89c5cb126 }
-          - { name: 1445-windows-x64-msvc, os: windows-2025, cc: "", cxx: "", ref: 41c108847ac9b517cf37594a150729c89c5cb126 }
-          - { name: 1445-macos-arm64-clang, os: macos-15, cc: "clang", cxx: "clang++", ref: 41c108847ac9b517cf37594a150729c89c5cb126 }
+          - { name: 1959-linux-x64-gcc, os: ubuntu-24.04, cc: "gcc", cxx: "g++", ref: 2ce4732fe4909cf8b27100dcb74f6e5b999935dd }
+          - { name: 1959-linux-x64-clang, os: ubuntu-24.04, cc: "clang", cxx: "clang++", ref: 2ce4732fe4909cf8b27100dcb74f6e5b999935dd }
+          - { name: 1959-windows-x64-msvc, os: windows-2025, cc: "", cxx: "", ref: 2ce4732fe4909cf8b27100dcb74f6e5b999935dd }
+          - { name: 1959-macos-arm64-clang, os: macos-15, cc: "clang", cxx: "clang++", ref: 2ce4732fe4909cf8b27100dcb74f6e5b999935dd }
     steps:
       - uses: actions/checkout@v4
         with:
