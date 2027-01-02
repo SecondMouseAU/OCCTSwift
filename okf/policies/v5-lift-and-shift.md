@@ -312,7 +312,9 @@ that differs beyond what its row covers, or on an asset no row is keyed to, fail
 whose probe now reproduces its transcript is `STALE-ACK` and fails, because the unpatched output
 reappearing means a patch stopped taking effect or the row outlived what it described. The rules
 are in the script's docstring, and a repin changes the key, so the next reader re-adjudicates
-rather than inherits (#3537).
+rather than inherits (#3537). The run names any row still keyed to a tag that is no longer the pin
+and `--self-test` fails on one, because for three pins nothing said so (#3728); the re-adjudication
+is step 3b-2 of [Shipping a rebuild](../../docs/guides/building-occt.md#shipping-a-rebuild).
 
 **"Evidence-fix" in a commit message is not itself a tell.** Batch 5 examined a third such pass and
 found it clean: it changed `"equal": false` to `"equal": null` with a written reason, on records

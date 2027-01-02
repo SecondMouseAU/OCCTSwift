@@ -147,9 +147,10 @@ fixes it, and the hardened kernel therefore prints something else. Re-recording 
 only place that says what the defect was (`GPropCylConeTests.swift`, `BisectorDomainTests.swift`
 and `Scripts/repro/2992/README.md` cite them for that); leaving it red teaches people to read past
 a failing check. Four were in that position on the `kernel-8.0.2-c1` pin (#3537), explained by
-carried patches `0075`, `0050`/`0051` and `0073`/`0074`. A difference that is the machine and not
-the kernel is better removed at the probe: `766-foundation-osd-io` printed the host's OS release,
-and prints the comparison it was there to make instead (#3551).
+carried patches `0075`, `0050`/`0051` and `0073`/`0074`, and the same four are on
+`kernel-8.0.2-c4`, where each was run again and its changed lines read (#3728). A difference
+that is the machine and not the kernel is better removed at the probe: `766-foundation-osd-io`
+printed the host's OS release, and prints the comparison it was there to make instead (#3551).
 
 So the module-level `ACKNOWLEDGED` table says so, in the shape of `check-pinned-asset-patches.py`'s
 table of the same name: `{(asset key, pair label): {explained_by, covers, reason}}`. `explained_by`
@@ -174,6 +175,22 @@ did not run (COMPILE-FAIL, TIMEOUT, MISSING and DECL-* keep their verdicts), and
 pin only the label of a value a patch moves, so a probe that is wrong in a NEW way on a covered
 line is not caught by the row; what catches the patch breaking is STALE-ACK, because that restores
 the transcript. To acknowledge a probe on an asset, add a row keyed to the key the banner prints.
+
+A REPIN RETIRES EVERY ROW, AND THE RUN SAYS SO (#3728)
+-------------------------------------------------------
+That retirement is by design, and for three pins nothing reported it: the rows stayed keyed to
+`kernel-8.0.2-c1` while `Package.swift` moved to c2, c3 and c4, the banner read "acknowledgements
+keyed to this asset: 0", and the four probes failed as DIFF-VALUES with no line saying that the
+table was the thing out of date. So a row keyed to a release tag other than the one `Package.swift`
+pins is now named in the banner of every run, asset or no asset, and `--self-test` fails on one,
+which puts it in front of whoever runs the gates at a repin. A `sha256:` key is a row about a local
+build and is left alone: nothing in the repo can say whether that build still exists.
+
+Re-keying is a re-adjudication, not an edit. With the new pin resolved, run
+`--require-pinned-asset --detail-lines 200 --dirs <each acknowledged directory>` with the rows still
+on the old key, read every changed line against the row's `covers` and `reason`, and only then move
+`PINNED_KEY`. A row whose difference is gone is deleted rather than moved; the run after the move
+says so itself, as STALE-ACK.
 
 NOT A GATE, AND NOT FOR `gate-scripts`
 --------------------------------------
@@ -253,7 +270,13 @@ LIB = "OCCT-macos"
 # otherwise the carried patch numbers that account for it. A row is NOT a way to make a transcript
 # pass: nothing here rewrites or ignores a line, and a probe that differs on a line no row covers,
 # or on an asset no row is keyed to, fails exactly as before.
-PINNED_KEY = "kernel-8.0.2-c1"
+#
+# `PINNED_KEY` is the release tag these rows were last adjudicated against, and it has to be the tag
+# `Package.swift` pins: `retired_row_keys` below names any row that is not, and `--self-test` fails
+# on one (#3728). Last adjudicated 2027-01-02 against `kernel-8.0.2-c4`, proven pinned by SwiftPM's
+# record: every changed line of the four probes is covered by its row, and the rerun output is the
+# patched output each reason describes.
+PINNED_KEY = "kernel-8.0.2-c4"
 ACKNOWLEDGED = {
     (PINNED_KEY, "766-geom2d-bisector-domain-nonfinite/probe.mm"): {
         "explained_by": ("0075",),
@@ -307,7 +330,7 @@ ACKNOWLEDGED = {
                   "truncated BREP. Carried patches 0073 and 0074 (#3490) bound the text readers "
                   "and make them stop at a failed stream, so the hardened kernel throws "
                   "Standard_Failure. Both were rebased onto OCCT 8.0.2; the output is identical "
-                  "on kernel.9 and kernel-8.0.2-c1.",
+                  "on kernel.9, kernel-8.0.2-c1 and kernel-8.0.2-c4.",
     },
 }
 ACK_VERDICTS = ("DIFF-VALUES", "TRANSCRIPT-EXTRA", "RERUN-EXTRA")
@@ -955,6 +978,24 @@ def validate_acknowledged(table: dict, labels: set[str],
     return errors
 
 
+def retired_row_keys(table: dict, pinned_tag: str | None) -> dict[str, list[str]]:
+    """{release tag: [pair labels]} for every row keyed to a tag `Package.swift` no longer pins.
+
+    A repin changes the proven key, so every row written about the previous pin stops applying. That
+    is the design, and it needs saying out loud: unreported, it reads as four probes that fail for
+    no stated reason (#3728). A `sha256:` key names a local build rather than a release and is not
+    reported, because nothing in the repo can say whether that build still exists. With no pin to
+    read (`pinned_tag` is None) nothing is reported either: there is nothing to compare against.
+    """
+    out: dict[str, list[str]] = {}
+    if not pinned_tag:
+        return out
+    for (key, label) in sorted(table):
+        if key != pinned_tag and not key.startswith("sha256:"):
+            out.setdefault(key, []).append(label)
+    return out
+
+
 def apply_acknowledgements(results: list[dict], asset_key: str,
                            table: dict | None = None) -> list[dict]:
     """`results` with the ACKNOWLEDGED rows for THIS asset applied.
@@ -1075,6 +1116,15 @@ def run(args) -> int:
         return 1
     mine = sorted(label for (key, label) in ACKNOWLEDGED if key == ident.key)
     print(f"  acknowledgements keyed to this asset ({ident.key}): {len(mine)}")
+    # #3728. Printed whether or not an asset is present: the table and the pin are both text in the
+    # repo, so a run that is about to report SKIPPED can still say the rows are out of date.
+    for old, labels in retired_row_keys(ACKNOWLEDGED, ident.pinned_tag).items():
+        print(f"  RETIRED ROWS: {len(labels)} acknowledgement(s) are keyed to {old}, and "
+              f"Package.swift pins {ident.pinned_tag}. A repin retires every row: run each probe "
+              "against the pinned asset, read its changed lines against the row, then re-key the "
+              "row or delete it.")
+        for label in labels:
+            print(f"    {label}")
 
     refusal = identity_helper.refusal(ident, args.require_pinned_asset)
     if refusal:
@@ -1911,6 +1961,45 @@ def self_test() -> int:
     real_args = argparse.Namespace(probes=DEFAULT_PROBES)
     cases.append(("the real ACKNOWLEDGED table names real pairs and carried patches",
                   validate_acknowledged(ACKNOWLEDGED, population_labels(real_args)) == []))
+
+    # 12c. #3728: a repin retires every row, and for three pins nothing said so. A row keyed to a
+    #      release tag other than the pinned one is named; a row about a local build is not.
+    old_and_new = {("v1", "a/probe.mm"): {}, ("v1", "b/probe.mm"): {}, ("v2", "c/probe.mm"): {},
+                   ("sha256:0123456789abcdef", "d/probe.mm"): {}}
+    cases.append(("retired: rows keyed to a tag that is no longer the pin are named, by tag",
+                  retired_row_keys(old_and_new, "v2") == {"v1": ["a/probe.mm", "b/probe.mm"]}))
+    cases.append(("retired: a row keyed to the pinned tag, or to a local build, is not",
+                  retired_row_keys({k: v for k, v in old_and_new.items() if k[0] != "v1"}, "v2")
+                  == {}))
+    cases.append(("retired: with no pin to read, nothing is reported",
+                  retired_row_keys(old_and_new, None) == {}))
+    # Through `run()`, with no asset at all: the report has to reach a reader whose run is SKIPPED.
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "repro", "766-x"))
+        write_text(os.path.join(d, "repro", "766-x", "probe.mm"), "int main(){return 0;}\n")
+        write_text(os.path.join(d, "repro", "766-x", "transcript.txt"), "")
+        ns = argparse.Namespace(asset=os.path.join(d, "no-such.xcframework"),
+                                require_pinned_asset=False, probes=os.path.join(d, "repro"),
+                                dirs=None, jobs=1, timeout=60, detail_lines=40, require_asset=False)
+        pinned_now = identity_helper.pinned_reference(ROOT)[0]
+        for label, key, want in (("a row keyed to another release tag", "v0.0.0-not-the-pin", True),
+                                 ("a row keyed to the pinned tag", pinned_now, False)):
+            ACKNOWLEDGED = {(key, "766-x/probe.mm"): {
+                "explained_by": ("environment",), "covers": (r"^x$",), "reason": "fixture"}}
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    run(ns)
+            finally:
+                ACKNOWLEDGED = saved_table
+            said = ("RETIRED ROWS: 1 acknowledgement(s) are keyed to v0.0.0-not-the-pin"
+                    in out.getvalue())
+            cases.append((f"retired: a run with no asset reports {label}: {'yes' if want else 'no'}",
+                          pinned_now is not None and said == want))
+    # The real table, against the real pin. This is the case a repin turns red, on purpose: the
+    # rows describe the previous kernel until somebody has read the new one's output.
+    cases.append(("the real ACKNOWLEDGED table is keyed to the tag Package.swift pins",
+                  retired_row_keys(ACKNOWLEDGED, identity_helper.pinned_reference(ROOT)[0]) == {}))
 
     # 13. #2818's asset identity, whose failure mode here is the most expensive in the set: an
     #     unproven kernel reaching the "withdraw the records that cite it" remedy. The helper's own

@@ -470,6 +470,23 @@ If it reports an extra you intend to keep, that is a divergence and it needs a w
 a row to the script's `ACKNOWLEDGED` table, keyed on the tag you are pinning, and say the same
 thing beside the pin in `Package.swift`.
 
+**3b-2. Re-adjudicate the probe acknowledgements.** `Scripts/check-766-probe-reproduction.py` has a
+table of the same name for transcripts that record the unpatched kernel on purpose, and a repin
+retires every row in it, because a row is keyed to the asset it was written about. Once
+`Package.swift` pins the new tag and `swift package resolve` has fetched it:
+
+```bash
+python3 Scripts/check-766-probe-reproduction.py --require-pinned-asset --detail-lines 200
+```
+
+The banner names the rows still keyed to the previous tag (`RETIRED ROWS`), and each of their
+probes prints as `DIFF-VALUES`. Read every changed line against the row's `covers` and `reason`,
+then move `PINNED_KEY` to the new tag, or delete a row whose difference is gone. The run after that
+must exit 0 with those probes `ACKNOWLEDGED`. Nothing did this for three pins: the rows stayed on
+`kernel-8.0.2-c1` through c2, c3 and c4, and four probes failed with no line saying why
+([#3728](https://github.com/SecondMouseAU/OCCTSwift/issues/3728)). The script's `--self-test` now
+fails while a row is keyed to a tag other than the pinned one.
+
 **3c. Check the built libraries for build paths.** The build scripts run this on each library they
 make; run it again on what you are about to upload, since it is the only check that reads the files
 consumers download. It reads bytes, so give it the unzipped tree:
