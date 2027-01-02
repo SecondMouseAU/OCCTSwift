@@ -721,7 +721,9 @@ OCCT 8.1 has a tag and has been read; see
    and the same with `--verify-no-exception-regions`, per step 1b of
    [Shipping a rebuild](docs/guides/building-occt.md#shipping-a-rebuild). Nothing did, and
    `Scripts/occt-raise-if-map.txt` went two pins describing a kernel we had stopped shipping
-   (#2885). Finally retire the bridge-side mitigations listed under Known OCCT Bugs above.
+   (#2885). Then re-adjudicate the probe acknowledgements, which a repin retires:
+   `python3 Scripts/check-766-probe-reproduction.py --require-pinned-asset`, per step 3b-2 of the
+   same guide (#3728). Finally retire the bridge-side mitigations listed under Known OCCT Bugs above.
 5. **Verify.** Full `swift test`, every gate with its `--self-test`, and `Scripts/tsan-stress.sh all`
    if anything touched concurrency.
 6. **Counts.** `python3 Scripts/count-operations.py` must agree with README.md,

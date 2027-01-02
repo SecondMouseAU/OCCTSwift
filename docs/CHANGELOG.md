@@ -26,6 +26,10 @@ single radius.
 
 ## Unreleased
 
+### The probe acknowledgements are keyed to the pinned kernel again, and a repin that retires them is reported (#3728)
+
+`Scripts/check-766-probe-reproduction.py`'s `ACKNOWLEDGED` rows were still keyed to `kernel-8.0.2-c1`, so on the c2, c3 and c4 pins four probes that record the unpatched kernel on purpose failed as `DIFF-VALUES`. The four were run again on `kernel-8.0.2-c4` and re-keyed, and `766-stress-builder-lifecycle`, whose transcript records the second `Build()` of a fillet that carried patches `0099` and `0100` fix, is acknowledged beside them. The run now names any row keyed to a release tag other than the pinned one, `--self-test` fails on one, and re-adjudicating the rows is step 3b-2 of "Shipping a rebuild" in `docs/guides/building-occt.md`.
+
 ### The loft recipe in the Booleans cookbook refuses a negative `signedVolume` instead of turning it (#3742)
 
 "Trust a loft result before cutting with it" used to take `orientedForward()` of the loft and then require `isSelfIntersecting() == false`, which accepts a loft whose wall lies on itself: a cylinder lofted through z = 0, 10 and 5 reads `signedVolume == -62.83`, and turned it reads `+62.83`, `isValid == true` and `isSelfIntersecting() == false`. The kernel already reverses an inward-facing loft, so a loft that is still negative is refused:
