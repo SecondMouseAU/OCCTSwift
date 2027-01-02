@@ -1340,7 +1340,7 @@ public enum PipeSweepMode: Sendable {
 
 #### `auxiliary`
 
-On a closed spine with a closed auxiliary spine, the plane normal to the spine meets the auxiliary spine more than once, and OCCT's trihedron law can take the wrong intersection at some parameters (#3684, probes in `Scripts/repro/3684/`). The sweep then succeeds and the solid passes `BRepCheck_Analyzer`, but its surface folds back on itself, and `mesh(linearDeflection:angularDeflection:)` can run for minutes and keep growing. Meshing has no timeout.
+On a closed spine with a closed auxiliary spine, OCCT's trihedron law can point the section at the far side of the auxiliary spine for a short stretch after the spine's start (#3684, probes in `Scripts/repro/3684/`). OCCT reports that sweep as done and the solid passes `BRepCheck_Analyzer`, but its surface folds back on itself and a fine mesh of it does not finish. `pipeShell` and `pipeShellMultiSection` return `nil` for it: an auxiliary-spine sweep whose surface misses the sweep's own `1e-4` tolerance by more than a hundred times is refused. Whether a given pair of closed wires is affected depends on where the auxiliary spine starts relative to the spine, so moving the start of the auxiliary spine can change the answer. To bound the meshing of a shape from elsewhere, use `meshWithProgress(linearDeflection:angularDeflection:progress:)` with a deadline.
 
 ---
 

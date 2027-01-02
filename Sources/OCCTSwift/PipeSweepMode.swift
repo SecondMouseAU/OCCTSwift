@@ -10,6 +10,12 @@ public enum PipeSweepMode: Sendable {
     /// Fixed binormal direction - profile maintains constant orientation
     case fixed(binormal: SIMD3<Double>)
     /// Auxiliary spine - twist controlled by secondary curve
+    ///
+    /// The sweep is `nil` when OCCT reports it done with a surface more than a hundred times
+    /// outside the sweep's `1e-4` tolerance. A closed auxiliary spine around a closed spine can do
+    /// that: OCCT then aims the section at the far side of the auxiliary spine for a short stretch
+    /// after the spine's start, and the faces fold back on themselves (#3684). Where the auxiliary
+    /// spine starts relative to the spine decides it.
     case auxiliary(spine: Wire)
 }
 

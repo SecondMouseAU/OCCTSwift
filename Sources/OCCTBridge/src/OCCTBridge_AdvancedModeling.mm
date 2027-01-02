@@ -338,6 +338,26 @@ TopoDS_Wire occtSpineSplitAtFrenetJumps(const TopoDS_Wire& spine)
 
 // === Pipe Shell (BRepOffsetAPI_MakePipeShell) ===
 
+// #3684: GeomFill_GuideTrihedronPlan, the law behind SetMode(auxiliarySpine, false), finds where
+// the plane normal to the spine meets the guide by Newton's method, from a guess interpolated
+// between 20 samples. On a closed guide two neighbouring samples can lie at the two ends of the
+// guide's range (the samples are brought into one period only for a periodic adaptor, and
+// BRepAdaptor_CompCurve is never one), the guess between them is on the far side of the guide, and
+// the section is aimed there. Build() answers IsDone(), MakeSolid() closes the shell and
+// BRepCheck_Analyzer passes it, but the faces fold back on themselves and BRepMesh_IncrementalMesh
+// does not finish on them. Scripts/repro/3684/ has the probes and the kernel change that fixes it.
+//
+// ErrorOnSurface() is the one thing the sweep reports about it. The sweep is built at OCCT's
+// default Tol3d of 1e-4 (this bridge sets none), and the bound is a hundred times that. Measured
+// on kernel-8.0.2-c4: the folded sweeps read 0.276, 1.1 and 1.5; every auxiliary-spine sweep the
+// test suite builds, open, closed and helical, reads between 2e-15 and 9.97e-5. OCCT's own caller
+// does not judge the number: DRAW's `buildsweep` reports IsDone() and leaves it to `errorsweep`
+// (BRepTest_SweepCommands.cxx). This goes further because the result cannot be meshed.
+bool occtGuidedSweepIsFolded(const BRepOffsetAPI_MakePipeShell& pipeShell)
+{
+  return pipeShell.ErrorOnSurface() > 1e-2;
+}
+
 // Every Add()-based pipe shell in this bridge is one call to
 // OCCTShapeCreatePipeShellMultiSection. The single-profile spellings that used to sit
 // here (OCCTShapeCreatePipeShell, ...WithBinormal, ...WithAuxSpine, ...WithTransition)
@@ -395,7 +415,7 @@ OCCTShapeRef OCCTShapeCreatePipeShellMultiSection(OCCTWireRef        spine,
                     withCorrection ? Standard_True : Standard_False);
     }
 
-    return occtPipeShellFinish(pipeShell, solid);
+    return occtPipeShellFinish(pipeShell, solid, mode == OCCTPipeModeAuxiliary);
   }
   catch (...)
   {
