@@ -1165,11 +1165,14 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromFilletEdges(OCCTShapeRef   shape,
             return true;
           }))
       return nullptr;
+    const OCCTFilletSpan span = occtFilletSpan(*op); // #3755, read before the build
     op->Build();
     if (!op->IsDone())
       return nullptr;
     TopoDS_Shape result = op->Shape();
     if (!occtBlendResultIsAnswer(shape->shape, result)) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(*op, span, shape->shape, result)) // #3755
       return nullptr;
     if (outResult)
       *outResult = new OCCTShape(result);
@@ -1214,11 +1217,14 @@ OCCTBooleanHistoryRef OCCTShapeHistoryFromFilletEdgeVariable(OCCTShapeRef  shape
     // the idiom is gone: Add(R1, R2, E) measures identical to the array law (492.500243 on an
     // accepted edge) and declines an unfilletable edge by construction.
     op->Add(startRadius, endRadius, edge);
+    const OCCTFilletSpan span = occtFilletSpan(*op); // #3755, read before the build
     op->Build();
     if (!op->IsDone())
       return nullptr;
     TopoDS_Shape result = op->Shape();
     if (!occtBlendResultIsAnswer(shape->shape, result)) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(*op, span, shape->shape, result)) // #3755
       return nullptr;
     if (outResult)
       *outResult = new OCCTShape(result);
@@ -1460,10 +1466,13 @@ OCCTShapeRef OCCTShapeFuseAndBlend(OCCTShapeRef shape1, OCCTShapeRef shape2, dou
       return new OCCTShape(fuseResult);
     }
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
     if (!occtBlendResultIsAnswer(fuseResult, fillet.Shape())) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(fillet, span, fuseResult, fillet.Shape())) // #3755
       return nullptr;
     return new OCCTShape(fillet.Shape());
   }
@@ -1532,10 +1541,13 @@ OCCTShapeRef OCCTShapeCutAndBlend(OCCTShapeRef shape1, OCCTShapeRef shape2, doub
       return new OCCTShape(cutResult);
     }
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
     if (!occtBlendResultIsAnswer(cutResult, fillet.Shape())) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(fillet, span, cutResult, fillet.Shape())) // #3755
       return nullptr;
     return new OCCTShape(fillet.Shape());
   }

@@ -304,12 +304,15 @@ OCCTShapeRef OCCTShapeFilletVariable(OCCTShapeRef  shape,
         }))
       return nullptr;
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
 
     TopoDS_Shape result = fillet.Shape();
     if (!occtBlendResultIsAnswer(shape->shape, result)) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(fillet, span, shape->shape, result)) // #3755
       return nullptr;
 
     return new OCCTShape(result);

@@ -156,8 +156,10 @@ public final class FilletBuilder: @unchecked Sendable {
     ///
     /// Answers nil when the builder is not done, and also when it is done but the result is
     /// `BRepCheck`-invalid (#3200), has a different solid count than the input, or is the input
-    /// unchanged (#3297, #3298); ``hasResult``, ``faultyContourCount`` and ``faultyVertexCount``
-    /// are the builder's own diagnostics and are not changed by that.
+    /// unchanged (#3297, #3298), or differs from the input by more volume than a fillet of the
+    /// added edges can reach (#3755, see ``Shape/filleted(edges:radius:)``); ``hasResult``,
+    /// ``faultyContourCount`` and ``faultyVertexCount`` are the builder's own diagnostics and are
+    /// not changed by that.
     public func build() -> Shape? {
         guard let ref = OCCTFilletBuilderBuild(handle) else { return nil }
         let result = Shape(handle: ref)

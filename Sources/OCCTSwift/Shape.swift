@@ -988,6 +988,7 @@ public final class Shape: @unchecked Sendable {
     ///
     /// Also nil when the kernel answers the exact tie with a different solid count than the input
     /// or with the input unchanged (#3297, #3298), which `BRepCheck` passes.
+    /// And nil when the result has lost more volume than a fillet of those edges can reach (#3755).
     ///
     /// ```swift
     /// let box = Shape.box(width: 10, height: 10, depth: 10)!

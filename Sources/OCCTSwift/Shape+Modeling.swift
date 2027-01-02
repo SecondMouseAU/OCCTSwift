@@ -146,6 +146,16 @@ extension Shape {
     /// answers it with a tolerance comparison, builds the step below it and declines the step above.
     /// The concave-edge case is unaffected: a blend may add material, so volume is not bounded.
     ///
+    /// ## A fillet that loses the body is nil (#3755)
+    ///
+    /// A fillet changes its solid only beside the edges it blends, so the volume it adds or removes
+    /// is at most that of the tube those edges sweep at the distance the blend reaches from them:
+    /// `π · reach² · L + 4/3 · π · reach³` for each run of edges, `L` their length and `reach` the
+    /// measured distance of the blend's contact lines from them. A result past that bound is nil.
+    /// OCCT 8.0.2 produces one, done and `BRepCheck`-valid, for a post on a sphere whose side the
+    /// sphere's seam cuts near a corner: most of the sphere is gone. A sound fillet changes at most
+    /// 7.3 % of the bound between two planes, so none is refused. Chamfers are not covered.
+    ///
     /// ```swift
     /// let slab = Shape.box(width: 4, height: 10, depth: 6)!
     /// let zTop = slab.bounds!.max.z
@@ -164,7 +174,8 @@ extension Shape {
     ///   - edges: Edges to fillet (must have valid indices from this shape)
     ///   - radius: Fillet radius; must be > 0
     /// - Returns: Filleted shape, or nil on failure: a non-positive radius, an edge that is not
-    ///   this shape's, a builder that is not done, or a result `BRepCheck_Analyzer` reports invalid.
+    ///   this shape's, a builder that is not done, a result `BRepCheck_Analyzer` reports invalid,
+    ///   or a result that differs from this shape by more volume than a fillet of `edges` can reach.
     public func filleted(edges: [Edge], radius: Double) -> Shape? {
         guard !edges.isEmpty, radius > 0 else { return nil }
 

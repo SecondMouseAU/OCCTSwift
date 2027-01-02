@@ -16,18 +16,23 @@ struct StressNilPropagationTests {
         #expect(badFillet == nil)
     }
 
-    // Epic #766: both steps used to sit behind `if let`, so a nil from either passed. The cut and
-    // the fillet of the cut both succeed in the kernel (Scripts/repro/766-stress-null-invalid/);
-    // the values are BRepGProp's, 1000 - 4/3·π·125 for the cut.
+    // Epic #766: both steps used to sit behind `if let`, so a nil from either passed. The cut
+    // succeeds in the kernel (Scripts/repro/766-stress-null-invalid/); its value is BRepGProp's,
+    // 1000 - 4/3·π·125.
+    //
+    // The sphere is inscribed in the box, so the cut is a box with a void that touches its six
+    // faces. The kernel's fillet of it is done and valid and has no void: 993.7293492, the volume
+    // of the filleted box with nothing cut from it (`chamferAfterFailedFillet` below), 517 more
+    // than it was given where rounding twelve edges removes 6.27. This test used to pin that
+    // volume as the answer. A fillet cannot add material away from its edges, so the bridge now
+    // refuses it (#3755, `Scripts/repro/3755/`).
     @Test func failedBooleanChain() throws {
         let box = try standardBox()
         let sphere = try standardSphere()
         let result = try #require(box.subtracting(sphere))
         #expect(result.isValid)
         #expect(abs((result.volume ?? 0) - 476.4012244) < 1e-6)
-        let filleted = try #require(result.filleted(radius: 0.5))
-        #expect(filleted.isValid)
-        #expect(abs((filleted.volume ?? 0) - 993.7293492) < 1e-6)
+        #expect(result.filleted(radius: 0.5) == nil)
     }
 
     /// #2830: the shell here does not "may fail", it always fails.

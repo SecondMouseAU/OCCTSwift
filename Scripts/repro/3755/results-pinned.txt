@@ -1,0 +1,385 @@
+OCCT 8.0.2
+box 10x20x30, all 12 edges, r 0.25                         valid 1 faces  26 V    6000.0000 dV      -3.198102 reach   0.2500 L  240.0000 c 12 bound      47.9093 ratio   0.06675 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 0.5                          valid 1 faces  26 V    6000.0000 dV     -12.708706 reach   0.5000 L  240.0000 c 12 bound     194.7787 ratio   0.06525 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 1                            valid 1 faces  26 V    6000.0000 dV     -50.165207 reach   1.0000 L  240.0000 c 12 bound     804.2477 ratio   0.06238 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 2                            valid 1 faces  26 V    6000.0000 dV    -195.303889 reach   2.0000 L  240.0000 c 12 bound    3418.0528 ratio   0.05714 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 3                            valid 1 faces  26 V    6000.0000 dV    -427.380641 reach   3.0000 L  240.0000 c 12 bound    8143.0082 ratio   0.05248 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 4                            valid 1 faces  26 V    6000.0000 dV    -738.360058 reach   4.0000 L  240.0000 c 12 bound   15280.7067 ratio   0.04832 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 4.5                          valid 1 faces  26 V    6000.0000 dV    -920.927202 reach   4.5000 L  240.0000 c 12 bound   19848.5824 ratio   0.04640 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 4.9                          valid 1 faces  26 V    6000.0000 dV   -1079.062049 reach   4.9000 L  240.0000 c 12 bound   24016.7973 ratio   0.04493 tol 1.0e-07 
+box 10x20x30, all 12 edges, r 4.99                         valid 1 faces  26 V    6000.0000 dV   -1116.063859 reach   4.9900 L  240.0000 c 12 bound   25019.7946 ratio   0.04461 tol 1.0e-07 
+box, edge 0 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -6.438055 reach   1.0000 L   30.0000 c  1 bound      98.4366 ratio   0.06540 tol 1.0e-07 
+box, edge 0 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV    -103.008882 reach   4.0000 L   30.0000 c  1 bound    1776.0470 ratio   0.05800 tol 1.0e-07 
+box, edge 0 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -521.482463 reach   9.0000 L   30.0000 c  1 bound   10687.6982 ratio   0.04879 tol 1.0e-07 
+box, edge 1 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -4.292037 reach   1.0000 L   20.0000 c  1 bound      67.0206 ratio   0.06404 tol 1.0e-07 
+box, edge 1 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -68.672588 reach   4.0000 L   20.0000 c  1 bound    1273.3922 ratio   0.05393 tol 1.0e-07 
+box, edge 1 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -347.654975 reach   9.0000 L   20.0000 c  1 bound    8143.0082 ratio   0.04269 tol 1.0e-07 
+box, edge 2 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -6.438055 reach   1.0000 L   30.0000 c  1 bound      98.4366 ratio   0.06540 tol 1.0e-07 
+box, edge 2 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV    -103.008882 reach   4.0000 L   30.0000 c  1 bound    1776.0470 ratio   0.05800 tol 1.0e-07 
+box, edge 2 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -521.482463 reach   9.0000 L   30.0000 c  1 bound   10687.6982 ratio   0.04879 tol 1.0e-07 
+box, edge 3 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -4.292037 reach   1.0000 L   20.0000 c  1 bound      67.0206 ratio   0.06404 tol 1.0e-07 
+box, edge 3 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -68.672588 reach   4.0000 L   20.0000 c  1 bound    1273.3922 ratio   0.05393 tol 1.0e-07 
+box, edge 3 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -347.654975 reach   9.0000 L   20.0000 c  1 bound    8143.0082 ratio   0.04269 tol 1.0e-07 
+box, edge 4 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -6.438055 reach   1.0000 L   30.0000 c  1 bound      98.4366 ratio   0.06540 tol 1.0e-07 
+box, edge 4 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV    -103.008882 reach   4.0000 L   30.0000 c  1 bound    1776.0470 ratio   0.05800 tol 1.0e-07 
+box, edge 4 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -521.482463 reach   9.0000 L   30.0000 c  1 bound   10687.6982 ratio   0.04879 tol 1.0e-07 
+box, edge 5 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -4.292037 reach   1.0000 L   20.0000 c  1 bound      67.0206 ratio   0.06404 tol 1.0e-07 
+box, edge 5 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -68.672588 reach   4.0000 L   20.0000 c  1 bound    1273.3922 ratio   0.05393 tol 1.0e-07 
+box, edge 5 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -347.654975 reach   9.0000 L   20.0000 c  1 bound    8143.0082 ratio   0.04269 tol 1.0e-07 
+box, edge 6 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -6.438055 reach   1.0000 L   30.0000 c  1 bound      98.4366 ratio   0.06540 tol 1.0e-07 
+box, edge 6 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV    -103.008882 reach   4.0000 L   30.0000 c  1 bound    1776.0470 ratio   0.05800 tol 1.0e-07 
+box, edge 6 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -521.482463 reach   9.0000 L   30.0000 c  1 bound   10687.6982 ratio   0.04879 tol 1.0e-07 
+box, edge 7 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -4.292037 reach   1.0000 L   20.0000 c  1 bound      67.0206 ratio   0.06404 tol 1.0e-07 
+box, edge 7 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -68.672588 reach   4.0000 L   20.0000 c  1 bound    1273.3922 ratio   0.05393 tol 1.0e-07 
+box, edge 7 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -347.654975 reach   9.0000 L   20.0000 c  1 bound    8143.0082 ratio   0.04269 tol 1.0e-07 
+box, edge 8 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -2.146018 reach   1.0000 L   10.0000 c  1 bound      35.6047 ratio   0.06027 tol 1.0e-07 
+box, edge 8 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -34.336294 reach   4.0000 L   10.0000 c  1 bound     770.7374 ratio   0.04455 tol 1.0e-07 
+box, edge 8 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -173.827488 reach   9.0000 L   10.0000 c  1 bound    5598.3181 ratio   0.03105 tol 1.0e-07 
+box, edge 9 alone, r 1                                     valid 1 faces   7 V    6000.0000 dV      -2.146018 reach   1.0000 L   10.0000 c  1 bound      35.6047 ratio   0.06027 tol 1.0e-07 
+box, edge 9 alone, r 4                                     valid 1 faces   7 V    6000.0000 dV     -34.336294 reach   4.0000 L   10.0000 c  1 bound     770.7374 ratio   0.04455 tol 1.0e-07 
+box, edge 9 alone, r 9                                     valid 1 faces   7 V    6000.0000 dV    -173.827488 reach   9.0000 L   10.0000 c  1 bound    5598.3181 ratio   0.03105 tol 1.0e-07 
+box, edge 10 alone, r 1                                    valid 1 faces   7 V    6000.0000 dV      -2.146018 reach   1.0000 L   10.0000 c  1 bound      35.6047 ratio   0.06027 tol 1.0e-07 
+box, edge 10 alone, r 4                                    valid 1 faces   7 V    6000.0000 dV     -34.336294 reach   4.0000 L   10.0000 c  1 bound     770.7374 ratio   0.04455 tol 1.0e-07 
+box, edge 10 alone, r 9                                    valid 1 faces   7 V    6000.0000 dV    -173.827488 reach   9.0000 L   10.0000 c  1 bound    5598.3181 ratio   0.03105 tol 1.0e-07 
+box, edge 11 alone, r 1                                    valid 1 faces   7 V    6000.0000 dV      -2.146018 reach   1.0000 L   10.0000 c  1 bound      35.6047 ratio   0.06027 tol 1.0e-07 
+box, edge 11 alone, r 4                                    valid 1 faces   7 V    6000.0000 dV     -34.336294 reach   4.0000 L   10.0000 c  1 bound     770.7374 ratio   0.04455 tol 1.0e-07 
+box, edge 11 alone, r 9                                    valid 1 faces   7 V    6000.0000 dV    -173.827488 reach   9.0000 L   10.0000 c  1 bound    5598.3181 ratio   0.03105 tol 1.0e-07 
+box, edge 0 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -28.428800 reach   3.0000 L   30.0000 c  1 bound     961.3274 ratio   0.02957 tol 1.0e-07 
+box, edge 1 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -18.952533 reach   3.0000 L   20.0000 c  1 bound     678.5840 ratio   0.02793 tol 1.0e-07 
+box, edge 2 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -28.428800 reach   3.0000 L   30.0000 c  1 bound     961.3274 ratio   0.02957 tol 1.0e-07 
+box, edge 3 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -18.952533 reach   3.0000 L   20.0000 c  1 bound     678.5840 ratio   0.02793 tol 1.0e-07 
+box, edge 4 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -28.428800 reach   3.0000 L   30.0000 c  1 bound     961.3274 ratio   0.02957 tol 1.0e-07 
+box, edge 5 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -18.952533 reach   3.0000 L   20.0000 c  1 bound     678.5840 ratio   0.02793 tol 1.0e-07 
+box, edge 6 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -28.428800 reach   3.0000 L   30.0000 c  1 bound     961.3274 ratio   0.02957 tol 1.0e-07 
+box, edge 7 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV     -18.952533 reach   3.0000 L   20.0000 c  1 bound     678.5840 ratio   0.02793 tol 1.0e-07 
+box, edge 8 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV      -9.476267 reach   3.0000 L   10.0000 c  1 bound     395.8407 ratio   0.02394 tol 1.0e-07 
+box, edge 9 alone, r 1 to 3                                valid 1 faces   7 V    6000.0000 dV      -9.476267 reach   3.0000 L   10.0000 c  1 bound     395.8407 ratio   0.02394 tol 1.0e-07 
+box, edge 10 alone, r 1 to 3                               valid 1 faces   7 V    6000.0000 dV      -9.476267 reach   3.0000 L   10.0000 c  1 bound     395.8407 ratio   0.02394 tol 1.0e-07 
+box, edge 11 alone, r 1 to 3                               valid 1 faces   7 V    6000.0000 dV      -9.476267 reach   3.0000 L   10.0000 c  1 bound     395.8407 ratio   0.02394 tol 1.0e-07 
+box, edges 0 and 1, r 2                                    valid 1 faces   8 V    6000.0000 dV     -42.153405 reach   2.0000 L   50.0000 c  2 bound     695.3392 ratio   0.06062 tol 2.8e-07 
+box, edges 2 and 3, r 2                                    valid 1 faces   8 V    6000.0000 dV     -42.153405 reach   2.0000 L   50.0000 c  2 bound     695.3392 ratio   0.06062 tol 2.8e-07 
+box, edges 4 and 5, r 2                                    valid 1 faces   8 V    6000.0000 dV     -42.153405 reach   2.0000 L   50.0000 c  2 bound     695.3392 ratio   0.06062 tol 2.8e-07 
+box, edges 6 and 7, r 2                                    valid 1 faces   8 V    6000.0000 dV     -42.153405 reach   2.0000 L   50.0000 c  2 bound     695.3392 ratio   0.06062 tol 2.0e-07 
+box, edges 8 and 9, r 2                                    valid 1 faces   8 V    6000.0000 dV     -17.168147 reach   2.0000 L   20.0000 c  2 bound     318.3481 ratio   0.05393 tol 1.0e-07 
+box, edges 10 and 11, r 2                                  valid 1 faces   8 V    6000.0000 dV     -17.168147 reach   2.0000 L   20.0000 c  2 bound     318.3481 ratio   0.05393 tol 1.0e-07 
+box, the 4 edges of the top face, r 1                      valid 1 faces  10 V    6000.0000 dV     -12.492629 reach   1.0000 L   60.0000 c  4 bound     205.2507 ratio   0.06087 tol 1.4e-07 
+box, the 4 edges of the top face, r 3                      valid 1 faces  10 V    6000.0000 dV    -105.530995 reach   3.0000 L   60.0000 c  4 bound    2148.8494 ratio   0.04911 tol 4.2e-07 
+box, the 4 edges of the top face, r 4.5                    valid 1 faces  10 V    6000.0000 dV    -225.796493 reach   4.5000 L   60.0000 c  4 bound    5343.8491 ratio   0.04225 tol 1.0e-07 
+box, the 4 edges of the top face, r 4.99                   valid 1 faces  10 V    6000.0000 dV    -272.968298 reach   4.9900 L   60.0000 c  4 bound    6775.4121 ratio   0.04029 tol 1.0e-07 
+box, the 4 vertical edges, r 1                             valid 1 faces  10 V    6000.0000 dV     -25.752220 reach   1.0000 L  120.0000 c  4 bound     393.7463 ratio   0.06540 tol 1.0e-07 
+box, the 4 vertical edges, r 3                             valid 1 faces  10 V    6000.0000 dV    -231.769984 reach   3.0000 L  120.0000 c  4 bound    3845.3094 ratio   0.06027 tol 1.0e-07 
+box, the 4 vertical edges, r 4.5                           valid 1 faces  10 V    6000.0000 dV    -521.482463 reach   4.5000 L  120.0000 c  4 bound    9160.8842 ratio   0.05692 tol 1.0e-07 
+box, 3 edges at the origin corner, r 1                     valid 1 faces  10 V    6000.0000 dV     -12.708706 reach   1.0000 L   60.0000 c  3 bound     201.0619 ratio   0.06321 tol 1.0e-07 
+box, 3 edges at the origin corner, r 3                     valid 1 faces  10 V    6000.0000 dV    -111.365076 reach   3.0000 L   60.0000 c  3 bound    2035.7520 ratio   0.05470 tol 1.0e-07 
+box, 3 edges at the origin corner, r 4.5                   valid 1 faces  10 V    6000.0000 dV    -245.486516 reach   4.5000 L   60.0000 c  3 bound    4962.1456 ratio   0.04947 tol 1.0e-07 
+box, the 4 vertical edges, r 1 to 3                        valid 1 faces  10 V    6000.0000 dV    -113.715198 reach   3.0000 L  120.0000 c  4 bound    3845.3094 ratio   0.02957 tol 1.0e-07 
+box, all 12 edges, r 0.5 to 1.5                            valid 1 faces  26 V    6000.0000 dV     -55.766868 reach   1.4969 L  240.0000 c 12 bound    1858.1599 ratio   0.03001 tol 1.0e-04 
+plate 40x40x2, all edges, r 0.25                           valid 1 faces  26 V    3200.0000 dV      -4.378412 reach   0.2500 L  328.0000 c 12 bound      65.1880 ratio   0.06717 tol 1.0e-07 
+plate 40x40x2, all edges, r 0.5                            valid 1 faces  26 V    3200.0000 dV     -17.429946 reach   0.5000 L  328.0000 c 12 bound     263.8938 ratio   0.06605 tol 1.0e-07 
+plate 40x40x2, all edges, r 0.9                            valid 1 faces  26 V    3200.0000 dV     -56.039114 reach   0.9000 L  328.0000 c 12 bound     871.3019 ratio   0.06432 tol 1.0e-07 
+plate 40x40x2, all edges, r 0.99                           valid 1 faces  26 V    3200.0000 dV     -67.689196 reach   0.9900 L  328.0000 c 12 bound    1058.7091 ratio   0.06394 tol 1.0e-07 
+cube 1000, all edges, r 1                                  valid 1 faces  26 V 1000000000.0000 dV   -2573.882805 reach   1.0000 L 12000.0000 c 12 bound   37749.3773 ratio   0.06818 tol 1.0e-07 
+cube 1000, all edges, r 100                                valid 1 faces  26 V 1000000000.0000 dV -24412986.109059 reach 100.0000 L 12000.0000 c 12 bound 427256600.8882 ratio   0.05714 tol 1.0e-07 
+cube 1000, all edges, r 400                                valid 1 faces  26 V 1000000000.0000 dV -326324532.149051 reach 400.0000 L 12000.0000 c 12 bound 9248848772.1684 ratio   0.03528 tol 1.0e-07 
+cube 0.01, all edges, r 0.002                              valid 1 faces  26 V       0.0000 dV      -0.000000 reach   0.0020 L    0.1200 c 12 bound       0.0000 ratio   0.04832 tol 1.0e-07 
+cylinder R10 H20, top rim, r 0.5                           valid 1 faces   4 V    6283.1853 dV      -3.333310 reach   0.5120 L   62.8319 c  1 bound      52.3167 ratio   0.06371 tol 1.0e-07 
+cylinder R10 H20, both rims, r 0.5                         valid 1 faces   5 V    6283.1853 dV      -6.666619 reach   0.5120 L  125.6637 c  2 bound     104.6334 ratio   0.06371 tol 1.0e-07 
+cylinder R10 H20, top rim, r 1                             valid 1 faces   4 V    6283.1853 dV     -13.182646 reach   1.0120 L   62.8319 c  1 bound     206.5181 ratio   0.06383 tol 1.0e-07 
+cylinder R10 H20, both rims, r 1                           valid 1 faces   5 V    6283.1853 dV     -26.365291 reach   1.0120 L  125.6637 c  2 bound     413.0361 ratio   0.06383 tol 1.0e-07 
+cylinder R10 H20, top rim, r 3                             valid 1 faces   4 V    6283.1853 dV    -113.222470 reach   3.0120 L   62.8319 c  1 bound    1905.2886 ratio   0.05943 tol 1.0e-07 
+cylinder R10 H20, both rims, r 3                           valid 1 faces   5 V    6283.1853 dV    -226.444939 reach   3.0120 L  125.6637 c  2 bound    3810.5772 ratio   0.05943 tol 1.0e-07 
+cylinder R10 H20, top rim, r 6                             valid 1 faces   4 V    6283.1853 dV    -420.361838 reach   6.0120 L   62.8319 c  1 bound    8044.9148 ratio   0.05225 tol 1.0e-07 
+cylinder R10 H20, both rims, r 6                           valid 1 faces   5 V    6283.1853 dV    -840.723677 reach   6.0120 L  125.6637 c  2 bound   16089.8295 ratio   0.05225 tol 1.0e-07 
+cylinder R10 H20, top rim, r 9                             valid 1 faces   4 V    6283.1853 dV    -872.626046 reach   9.0120 L   62.8319 c  1 bound   19097.4911 ratio   0.04569 tol 1.0e-07 
+cylinder R10 H20, both rims, r 9                           valid 1 faces   5 V    6283.1853 dV   -1745.252093 reach   9.0120 L  125.6637 c  2 bound   38194.9823 ratio   0.04569 tol 1.0e-07 
+cylinder R10 H20, top rim, r 9.9                           valid 1 faces   4 V    6283.1853 dV   -1029.310240 reach   9.9120 L   62.8319 c  1 bound   23472.7377 ratio   0.04385 tol 1.0e-07 
+cylinder R10 H20, both rims, r 9.9                         valid 1 faces   5 V    6283.1853 dV   -2058.620479 reach   9.9120 L  125.6637 c  2 bound   46945.4753 ratio   0.04385 tol 1.0e-07 
+cylinder, top rim, r 1 to 3                                valid 1 faces   4 V    6283.1853 dV     -13.182646 reach   1.0120 L   62.8319 c  1 bound     206.5181 ratio   0.06383 tol 1.0e-07 
+pin R1 H50, both rims, r 0.2                               valid 1 faces   5 V     157.0796 dV      -0.103052 reach   0.2012 L   12.5664 c  2 bound       1.6665 ratio   0.06184 tol 1.0e-07 
+pin R1 H50, both rims, r 0.9                               valid 1 faces   5 V     157.0796 dV      -1.745252 reach   0.9012 L   12.5664 c  2 bound      38.1950 ratio   0.04569 tol 1.0e-07 
+cone 10 to 5, H12, both rims, r 0.5                        valid 1 faces   5 V    2199.1149 dV      -8.535180 reach   0.7619 L   94.2478 c  2 bound     175.5874 ratio   0.04861 tol 1.0e-07 
+cone 10 to 5, H12, both rims, r 1                          valid 1 faces   5 V    2199.1149 dV     -33.313108 reach   1.5118 L   94.2478 c  2 bound     705.6472 ratio   0.04721 tol 1.0e-07 
+cone 10 to 5, H12, both rims, r 2                          valid 1 faces   5 V    2199.1149 dV    -126.631529 reach   3.0115 L   94.2478 c  2 bound    2914.0907 ratio   0.04345 tol 1.0e-07 
+cone 10 to 5, H12, both rims, r 4                          valid 1 faces   5 V    2199.1149 dV    -453.558904 reach   6.0110 L   94.2478 c  2 bound   12517.7170 ratio   0.03623 tol 1.0e-07 
+cone 3 to 12, H6, both rims, r 0.5                         valid 1 faces   5 V    1187.5220 dV     -35.590709 reach   1.6645 L   94.2478 c  2 bound     858.9276 ratio   0.04144 tol 1.0e-07 
+cone 3 to 12, H6, both rims, r 1                           valid 1 faces   5 V    1187.5220 dV    -131.804939 reach   3.3145 L   94.2478 c  2 bound    3557.7961 ratio   0.03705 tol 1.0e-07 
+cone 3 to 12, H6, both rims, r 2                           valid 1 faces   5 V    1187.5220 dV    -442.756588 reach   6.6145 L   94.2478 c  2 bound   15378.7544 ratio   0.02879 tol 1.0e-07 
+quarter cylinder, all edges, r 0.5                         valid 1 faces  20 V    1570.7963 dV      -7.083479 reach   0.5273 L  131.4159 c  9 bound     120.2969 ratio   0.05888 tol 1.0e-07 
+quarter cylinder, all edges, r 2                           valid 1 faces  20 V    1570.7963 dV    -117.929791 reach   2.5208 L  131.4159 c  9 bound    3227.4439 ratio   0.03654 tol 1.0e-07 
+hemisphere R20, rim, r 0.5                                 valid 1 faces   3 V   16755.1608 dV      -6.974188 reach   0.5370 L  125.6637 c  1 bound     114.4723 ratio   0.06092 tol 9.6e-05 
+hemisphere R20, rim, r 1                                   valid 1 faces   3 V   16755.1608 dV     -28.893883 reach   1.0771 L  125.6637 c  1 bound     463.2293 ratio   0.06237 tol 9.4e-05 
+hemisphere R20, rim, r 3                                   valid 1 faces   3 V   16755.1608 dV    -303.866993 reach   3.5674 L  125.6637 c  1 bound    5214.3264 ratio   0.05828 tol 8.4e-05 
+hemisphere R20, rim, r 6                                   valid 1 faces   3 V   16755.1608 dV   -1643.122942 reach   8.8096 L  125.6637 c  1 bound   33502.5138 ratio   0.04904 tol 6.7e-05 
+hemisphere R20, rim, r 10                                  not done
+sphere cap above z 12, rim, r 0.5                          valid 1 faces   3 V    3485.0735 dV     -23.621831 reach   1.0653 L  100.5310 c  1 bound     363.5004 ratio   0.06498 tol 7.4e-05 
+sphere cap above z 12, rim, r 1                            valid 1 faces   3 V    3485.0735 dV     -99.881730 reach   2.2175 L  100.5310 c  1 bound    1598.6336 ratio   0.06248 tol 6.9e-05 
+sphere cap above z 12, rim, r 2                            valid 1 faces   3 V    3485.0735 dV    -454.231267 reach   4.9562 L  100.5310 c  1 bound    8267.8851 ratio   0.05494 tol 5.7e-05 
+sphere slab, both rims, r 1                                valid 1 faces   5 V   19033.8627 dV     -18.339896 reach   0.7071 L  230.3454 c  2 bound     364.7691 ratio   0.05028 tol 8.8e-05 
+sphere slab, both rims, r 3                                valid 1 faces   5 V   19033.8627 dV    -188.203193 reach   2.2812 L  230.3454 c  2 bound    3865.2260 ratio   0.04869 tol 8.2e-05 
+sphere octant, all edges, r 1                              not done
+sphere octant, all edges, r 3                              not done
+half torus 15/5, end rims, r 0.5                           not done
+half torus 15/5, end rims, r 1                             not done
+half torus 15/5, end rims, r 2                             not done
+half torus 15/5, end rims, r 4                             valid 1 faces   5 V    3701.1017 dV    -180.401732 reach   5.0461 L   62.8319 c  2 bound    6102.6453 ratio   0.02956 tol 7.7e-05 
+torus slab 15/5 |z|<2, all edges, r 0.5                    valid 1 faces   9 V    3666.8178 dV      -8.069245 reach   0.3829 L  376.9911 c  4 bound     174.5803 ratio   0.04622 tol 9.5e-05 
+torus slab 15/5 |z|<2, all edges, r 1                      valid 1 faces   9 V    3666.8178 dV     -37.510735 reach   0.8178 L  376.9911 c  4 bound     801.1887 ratio   0.04682 tol 9.4e-05 
+torus slab 15/5 |z|<2, all edges, r 1.9                    valid 1 faces   9 V    3666.8178 dV    -190.129996 reach   1.9090 L  376.9911 c  4 bound    4432.8313 ratio   0.04289 tol 9.0e-05 
+quarter torus, end rims, r 0.5                             valid 1 faces   5 V    1850.5508 dV      -3.270464 reach   0.5189 L   62.8319 c  2 bound      54.3166 ratio   0.06021 tol 1.1e-04 
+quarter torus, end rims, r 2                               valid 1 faces   5 V    1850.5508 dV     -48.495715 reach   2.2317 L   62.8319 c  2 bound    1076.2092 ratio   0.04506 tol 1.0e-04 
+L bracket, the concave edge, r 1                           valid 1 faces   9 V    6750.0000 dV      +2.146018 reach   1.0000 L   10.0000 c  1 bound      35.6047 ratio   0.06027 tol 1.5e-07 
+L bracket, the concave edge, r 3                           valid 1 faces   9 V    6750.0000 dV     +19.314165 reach   3.0000 L   10.0000 c  1 bound     395.8407 ratio   0.04879 tol 1.5e-07 
+L bracket, the concave edge, r 5                           valid 1 faces   9 V    6750.0000 dV     +53.650459 reach   5.0000 L   10.0000 c  1 bound    1308.9969 ratio   0.04099 tol 1.5e-07 
+L bracket, the concave edge, r 10                          valid 1 faces   9 V    6750.0000 dV    +214.601837 reach  10.0000 L   10.0000 c  1 bound    7330.3829 ratio   0.02928 tol 1.5e-07 
+L bracket, the concave edge, r 14                          valid 1 faces   9 V    6750.0000 dV    +420.619600 reach  14.0000 L   10.0000 c  1 bound   17651.5619 ratio   0.02383 tol 1.5e-07 
+L bracket, all 6 vertical edges, r 1                       valid 1 faces  14 V    6750.0000 dV      -8.584073 reach   1.0000 L   60.0000 c  6 bound     213.6283 ratio   0.04018 tol 1.5e-07 
+L bracket, top outline, r 1                                valid 1 faces  14 V    6750.0000 dV     -25.368739 reach   1.4142 L  120.0000 c  6 bound     825.0684 ratio   0.03075 tol 1.5e-07 
+L bracket, all 6 vertical edges, r 3                       valid 1 faces  14 V    6750.0000 dV     -77.256661 reach   3.0000 L   60.0000 c  6 bound    2375.0440 ratio   0.03253 tol 1.5e-07 
+L bracket, top outline, r 3                                valid 1 faces  14 V    6750.0000 dV    -221.415988 reach   4.2426 L  120.0000 c  6 bound    8705.1656 ratio   0.02544 tol 4.2e-07 
+L bracket, all 6 vertical edges, r 5                       valid 1 faces  14 V    6750.0000 dV    -214.601837 reach   5.0000 L   60.0000 c  6 bound    7853.9816 ratio   0.02732 tol 1.5e-07 
+L bracket, top outline, r 5                                valid 1 faces  14 V    6750.0000 dV    -595.870340 reach   7.0711 L  120.0000 c  6 bound   27735.3218 ratio   0.02148 tol 1.5e-07 
+L bracket, all edges, r 0.5                                valid 1 faces  38 V    6750.0000 dV     -14.808670 reach   0.5000 L  300.0000 c 18 bound     245.0442 ratio   0.06043 tol 1.0e-07 
+L bracket, all edges, r 1                                  valid 1 faces  38 V    6750.0000 dV     -58.380848 reach   1.0000 L  300.0000 c 18 bound    1017.8760 ratio   0.05736 tol 1.0e-07 
+L bracket, all edges, r 2                                  valid 1 faces  38 V    6750.0000 dV    -226.692730 reach   2.0000 L  300.0000 c 18 bound    4373.0970 ratio   0.05184 tol 1.0e-07 
+L bracket, the concave edge, r 1 to 4                      valid 1 faces   9 V    6750.0000 dV     +15.420049 reach   4.0000 L   10.0000 c  1 bound     770.7374 ratio   0.02001 tol 1.5e-07 
+boss on a plate, the 4 foot edges, r 0.5                   valid 1 faces  15 V   22000.0000 dV      +4.339972 reach   0.7071 L   80.0000 c  4 bound     131.5876 ratio   0.03298 tol 1.0e-07 
+boss on a plate, the 4 foot edges, r 2                     valid 1 faces  15 V   22000.0000 dV     +71.740439 reach   2.8284 L   80.0000 c  4 bound    2389.7453 ratio   0.03002 tol 2.8e-07 
+boss on a plate, the 4 foot edges, r 5                     valid 1 faces  15 V   22000.0000 dV    +477.138843 reach   7.0711 L   80.0000 c  4 bound   18490.2145 ratio   0.02580 tol 1.0e-07 
+boss on a plate, the 4 foot edges, r 9                     valid 1 faces  15 V   22000.0000 dV   +1670.177812 reach  12.7279 L   80.0000 c  4 bound   75262.8985 ratio   0.02219 tol 1.0e-07 
+boss on a plate, all edges, r 0.5                          valid 1 faces  51 V   22000.0000 dV     -22.290492 reach   0.5000 L  580.0000 c 24 bound     468.0973 ratio   0.04762 tol 1.0e-07 
+boss on a plate, all edges, r 2                            valid 1 faces  51 V   22000.0000 dV    -344.998242 reach   2.0000 L  580.0000 c 24 bound    8092.7427 ratio   0.04263 tol 1.0e-07 
+boss on a plate, all edges, r 4                            valid 1 faces  51 V   22000.0000 dV   -1317.861597 reach   4.0000 L  580.0000 c 24 bound   35587.9616 ratio   0.03703 tol 1.0e-07 
+pocket, floor edges, r 0.5                                 valid 1 faces  15 V   27200.0000 dV      +4.244102 reach   0.5000 L   80.0000 c  4 bound      64.9262 ratio   0.06537 tol 1.5e-07 
+pocket, its 4 vertical edges, r 0.5                        valid 1 faces  15 V   27200.0000 dV      +2.575222 reach   0.5000 L   48.0000 c  4 bound      39.7935 ratio   0.06471 tol 1.5e-07 
+pocket, mouth edges, r 0.5                                 valid 1 faces  15 V   27200.0000 dV      -4.339972 reach   0.7071 L   80.0000 c  4 bound     131.5876 ratio   0.03298 tol 1.0e-07 
+pocket, floor edges, r 2                                   valid 1 faces  15 V   27200.0000 dV     +65.604737 reach   2.0000 L   80.0000 c  4 bound    1139.3509 ratio   0.05758 tol 2.8e-07 
+pocket, its 4 vertical edges, r 2                          valid 1 faces  15 V   27200.0000 dV     +41.203553 reach   2.0000 L   48.0000 c  4 bound     737.2271 ratio   0.05589 tol 1.5e-07 
+pocket, mouth edges, r 2                                   valid 1 faces  15 V   27200.0000 dV     -71.740439 reach   2.8284 L   80.0000 c  4 bound    2389.7453 ratio   0.03002 tol 2.8e-07 
+pocket, floor edges, r 5                                   valid 1 faces  15 V   27200.0000 dV    +381.268503 reach   5.0000 L   80.0000 c  4 bound    8377.5804 ratio   0.04551 tol 1.5e-07 
+pocket, its 4 vertical edges, r 5                          valid 1 faces  15 V   27200.0000 dV    +257.522204 reach   5.0000 L   48.0000 c  4 bound    5864.3063 ratio   0.04391 tol 1.5e-07 
+pocket, mouth edges, r 5                                   valid 1 faces  15 V   27200.0000 dV    -477.138843 reach   7.0711 L   80.0000 c  4 bound   18490.2145 ratio   0.02580 tol 1.0e-07 
+round post a 1 on a plate, root, r 0.5                     valid 1 faces   9 V   16047.1239 dV      +0.374744 reach   0.5012 L    6.2832 c  1 bound       5.4860 ratio   0.06831 tol 1.0e-07 
+round post a 1 on a plate, root, r 1                       valid 1 faces   9 V   16047.1239 dV      +1.649569 reach   1.0012 L    6.2832 c  1 bound      23.9907 ratio   0.06876 tol 1.0e-07 
+round post a 1 on a plate, root, r 3                       valid 1 faces   9 V   16047.1239 dV     +20.267458 reach   3.0012 L    6.2832 c  1 bound     291.0292 ratio   0.06964 tol 1.0e-07 
+round post a 1 on a plate, root, r 6                       valid 1 faces   9 V   16047.1239 dV    +113.597872 reach   6.0012 L    6.2832 c  1 bound    1616.2206 ratio   0.07029 tol 1.0e-07 
+round post a 1 on a plate, root and top, r 0.5             valid 1 faces  10 V   16047.1239 dV      +0.075296 reach   0.5012 L   12.5664 c  2 bound      10.9720 ratio   0.00686 tol 1.0e-07 
+hole a 1 in a plate, both rims, r 0.5                      valid 1 faces   9 V   15968.5841 dV      -0.749488 reach   0.5012 L   12.5664 c  2 bound      10.9720 ratio   0.06831 tol 1.0e-07 
+hole a 1 in a plate, both rims, r 1                        valid 1 faces   9 V   15968.5841 dV      -3.299137 reach   1.0012 L   12.5664 c  2 bound      47.9815 ratio   0.06876 tol 1.0e-07 
+hole a 1 in a plate, both rims, r 2                        valid 1 faces   9 V   15968.5841 dV     -15.606034 reach   2.0012 L   12.5664 c  2 bound     225.2458 ratio   0.06928 tol 1.0e-07 
+round post a 3 on a plate, root, r 0.5                     valid 1 faces   9 V   16424.1150 dV      +1.048936 reach   0.5036 L   18.8496 c  1 bound      15.5542 ratio   0.06744 tol 1.0e-07 
+round post a 3 on a plate, root, r 1                       valid 1 faces   9 V   16424.1150 dV      +4.346335 reach   1.0036 L   18.8496 c  1 bound      63.8807 ratio   0.06804 tol 1.0e-07 
+round post a 3 on a plate, root, r 3                       valid 1 faces   9 V   16424.1150 dV     +44.538354 reach   3.0036 L   18.8496 c  1 bound     647.7499 ratio   0.06876 tol 1.0e-07 
+round post a 3 on a plate, root, r 6                       valid 1 faces   9 V   16424.1150 dV    +210.681455 reach   6.0036 L   18.8496 c  1 bound    3040.8176 ratio   0.06928 tol 1.0e-07 
+round post a 3 on a plate, root and top, r 0.5             valid 1 faces  10 V   16424.1150 dV      +0.075296 reach   0.5036 L   37.6991 c  2 bound      31.1084 ratio   0.00242 tol 1.0e-07 
+hole a 3 in a plate, both rims, r 0.5                      valid 1 faces   9 V   15717.2567 dV      -2.097871 reach   0.5036 L   37.6991 c  2 bound      31.1084 ratio   0.06744 tol 1.0e-07 
+hole a 3 in a plate, both rims, r 1                        valid 1 faces   9 V   15717.2567 dV      -8.692670 reach   1.0036 L   37.6991 c  2 bound     127.7615 ratio   0.06804 tol 1.0e-07 
+hole a 3 in a plate, both rims, r 2                        valid 1 faces   9 V   15717.2567 dV     -37.180163 reach   2.0036 L   37.6991 c  2 bound     542.8391 ratio   0.06849 tol 1.0e-07 
+round post a 6 on a plate, root, r 0.5                     valid 1 faces   9 V   17696.4600 dV      +2.060223 reach   0.5072 L   37.6991 c  1 bound      31.0176 ratio   0.06642 tol 1.0e-07 
+round post a 6 on a plate, root, r 1                       valid 1 faces   9 V   17696.4600 dV      +8.391484 reach   1.0072 L   37.6991 c  1 bound     124.4336 ratio   0.06744 tol 1.0e-07 
+round post a 6 on a plate, root, r 3                       valid 1 faces   9 V   17696.4600 dV     +80.944698 reach   3.0072 L   37.6991 c  1 bound    1184.9759 ratio   0.06831 tol 1.0e-07 
+round post a 6 on a plate, root, r 6                       valid 1 faces   9 V   17696.4600 dV    +356.306831 reach   6.0072 L   37.6991 c  1 bound    5181.9990 ratio   0.06876 tol 1.0e-07 
+round post a 6 on a plate, root and top, r 0.5             valid 1 faces  10 V   17696.4600 dV      +0.075296 reach   0.5072 L   75.3982 c  2 bound      62.0352 ratio   0.00121 tol 1.0e-07 
+hole a 6 in a plate, both rims, r 0.5                      valid 1 faces   9 V   14869.0266 dV      -4.120446 reach   0.5072 L   75.3982 c  2 bound      62.0352 ratio   0.06642 tol 1.0e-07 
+hole a 6 in a plate, both rims, r 1                        valid 1 faces   9 V   14869.0266 dV     -16.782968 reach   1.0072 L   75.3982 c  2 bound     248.8673 ratio   0.06744 tol 1.0e-07 
+hole a 6 in a plate, both rims, r 2                        valid 1 faces   9 V   14869.0266 dV     -69.541358 reach   2.0072 L   75.3982 c  2 bound    1022.0919 ratio   0.06804 tol 1.0e-07 
+spherical dimple in a plate, rim, r 0.5                    valid 1 faces   8 V   15664.8968 dV      -0.546588 reach   0.2919 L   43.5312 c  1 bound      11.7597 ratio   0.04648 tol 3.6e-05 
+spherical dimple in a plate, rim, r 1                      valid 1 faces   8 V   15664.8968 dV      -2.051890 reach   0.5639 L   43.5312 c  1 bound      44.2347 ratio   0.04639 tol 3.7e-05 
+spherical dimple in a plate, rim, r 2                      valid 1 faces   8 V   15664.8968 dV      -7.309068 reach   1.0804 L   43.5312 c  1 bound     164.9075 ratio   0.04432 tol 3.9e-05 
+spherical bump on a plate, root, r 0.5                     valid 1 faces   8 V   17647.2417 dV      +5.351318 reach   0.7172 L   46.5973 c  1 bound      76.8361 ratio   0.06965 tol 4.0e-05 
+spherical bump on a plate, root, r 1                       valid 1 faces   8 V   17647.2417 dV     +19.634670 reach   1.3679 L   46.5973 c  1 bound     284.6464 ratio   0.06898 tol 4.3e-05 
+spherical bump on a plate, root, r 3                       valid 1 faces   8 V   17647.2417 dV    +133.489910 reach   3.5928 L   46.5973 c  1 bound    2083.9418 ratio   0.06406 tol 5.4e-05 
+small near-full sphere on a plate, root, r 0.2             valid 1 faces   8 V   16004.1584 dV      +0.208844 reach   0.5393 L    2.7388 c  1 bound       3.1597 ratio   0.06610 tol 8.3e-05 
+small near-full sphere on a plate, root, r 1               valid 1 faces   8 V   16004.1584 dV      +2.394690 reach   1.5621 L    2.7388 c  1 bound      36.9642 ratio   0.06478 tol 4.5e-05 
+small near-full sphere on a plate, root, r 2               valid 1 faces   8 V   16004.1584 dV      +5.826353 reach   2.3557 L    2.7388 c  1 bound     102.5046 ratio   0.05684 tol 6.3e-05 
+small near-full sphere on a plate, root, r 4               valid 1 faces   8 V   16004.1584 dV     +13.131128 reach   3.4876 L    2.7388 c  1 bound     282.3574 ratio   0.04651 tol 8.9e-05 
+wedge of 15 degrees, the apex edge, r 0.5                  valid 1 faces   6 V    5176.3809 dV     -38.474109 reach   3.7979 L   25.0000 c  1 bound    1362.3104 ratio   0.02824 tol 1.0e-07 
+wedge of 15 degrees, the apex edge, r 1                    valid 1 faces   6 V    5176.3809 dV    -153.896437 reach   7.5958 L   25.0000 c  1 bound    6367.0907 ratio   0.02417 tol 1.0e-07 
+wedge of 15 degrees, the apex edge, r 2                    valid 1 faces   6 V    5176.3809 dV    -615.585748 reach  15.1915 L   25.0000 c  1 bound   32811.1560 ratio   0.01876 tol 1.0e-07 
+wedge of 15 degrees, all edges, r 0.5                      valid 1 faces  20 V    5176.3809 dV     -50.998609 reach   3.7979 L  255.8842 c  9 bound   13660.2775 ratio   0.00373 tol 1.0e-07 
+wedge of 30 degrees, the apex edge, r 0.5                  valid 1 faces   6 V   10000.0000 dV     -15.144087 reach   1.8660 L   25.0000 c  1 bound     300.6967 ratio   0.05036 tol 1.0e-07 
+wedge of 30 degrees, the apex edge, r 1                    valid 1 faces   6 V   10000.0000 dV     -60.576347 reach   3.7321 L   25.0000 c  1 bound    1311.6550 ratio   0.04618 tol 1.0e-07 
+wedge of 30 degrees, the apex edge, r 2                    valid 1 faces   6 V   10000.0000 dV    -242.305387 reach   7.4641 L   25.0000 c  1 bound    6117.5662 ratio   0.03961 tol 1.0e-07 
+wedge of 30 degrees, all edges, r 0.5                      valid 1 faces  20 V   10000.0000 dV     -30.368148 reach   1.8660 L  276.4110 c  9 bound    3268.6652 ratio   0.00929 tol 1.0e-07 
+wedge of 60 degrees, the apex edge, r 0.5                  valid 1 faces   6 V   17320.5081 dV      -4.280333 reach   0.8660 L   25.0000 c  1 bound      61.6256 ratio   0.06946 tol 1.0e-07 
+wedge of 60 degrees, the apex edge, r 1                    valid 1 faces   6 V   17320.5081 dV     -17.121331 reach   1.7321 L   25.0000 c  1 bound     257.3850 ratio   0.06652 tol 1.0e-07 
+wedge of 60 degrees, the apex edge, r 2                    valid 1 faces   6 V   17320.5081 dV     -68.485326 reach   3.4641 L   25.0000 c  1 bound    1116.6025 ratio   0.06133 tol 1.0e-07 
+wedge of 60 degrees, all edges, r 0.5                      valid 1 faces  20 V   17320.5081 dV     -25.421356 reach   0.8660 L  315.0000 c  9 bound     766.6876 ratio   0.03316 tol 1.0e-07 
+wedge of 90 degrees, the apex edge, r 0.5                  valid 1 faces   6 V   20000.0000 dV      -1.341261 reach   0.5000 L   25.0000 c  1 bound      20.1586 ratio   0.06654 tol 1.0e-07 
+wedge of 90 degrees, the apex edge, r 1                    valid 1 faces   6 V   20000.0000 dV      -5.365046 reach   1.0000 L   25.0000 c  1 bound      82.7286 ratio   0.06485 tol 1.0e-07 
+wedge of 90 degrees, the apex edge, r 2                    valid 1 faces   6 V   20000.0000 dV     -21.460184 reach   2.0000 L   25.0000 c  1 bound     347.6696 ratio   0.06173 tol 1.0e-07 
+wedge of 90 degrees, all edges, r 0.5                      valid 1 faces  20 V   20000.0000 dV     -31.083049 reach   1.2071 L  348.1371 c  9 bound    1659.9532 ratio   0.01873 tol 1.0e-07 
+wedge of 120 degrees, the apex edge, r 0.5                 valid 1 faces   6 V   17320.5081 dV      -0.335947 reach   0.2887 L   25.0000 c  1 bound       6.6458 ratio   0.05055 tol 1.0e-07 
+wedge of 120 degrees, the apex edge, r 1                   valid 1 faces   6 V   17320.5081 dV      -1.343787 reach   0.5774 L   25.0000 c  1 bound      26.9861 ratio   0.04980 tol 1.0e-07 
+wedge of 120 degrees, the apex edge, r 2                   valid 1 faces   6 V   17320.5081 dV      -5.375149 reach   1.1547 L   25.0000 c  1 bound     111.1688 ratio   0.04835 tol 1.0e-07 
+wedge of 120 degrees, all edges, r 0.5                     valid 1 faces  20 V   17320.5081 dV     -46.041164 reach   1.8660 L  373.5641 c  9 bound    4331.4401 ratio   0.01063 tol 1.0e-07 
+wedge of 150 degrees, the apex edge, r 0.5                 valid 1 faces   6 V   10000.0000 dV      -0.038436 reach   0.1340 L   25.0000 c  1 bound       1.4198 ratio   0.02707 tol 1.0e-07 
+wedge of 150 degrees, the apex edge, r 1                   valid 1 faces   6 V   10000.0000 dV      -0.153745 reach   0.2679 L   25.0000 c  1 bound       5.7195 ratio   0.02688 tol 1.0e-07 
+wedge of 150 degrees, the apex edge, r 2                   valid 1 faces   6 V   10000.0000 dV      -0.614980 reach   0.5359 L   25.0000 c  1 bound      23.2003 ratio   0.02651 tol 1.0e-07 
+wedge of 150 degrees, all edges, r 0.5                     valid 1 faces  20 V   10000.0000 dV     -92.465292 reach   3.7979 L  389.5481 c  9 bound   19717.1152 ratio   0.00469 tol 1.0e-07 
+wedge of 170 degrees, the apex edge, r 0.5                 valid 1 faces   6 V    3472.9636 dV      -0.001389 reach   0.0437 L   25.0000 c  1 bound       0.1506 ratio   0.00922 tol 1.0e-07 
+wedge of 170 degrees, the apex edge, r 1                   valid 1 faces   6 V    3472.9636 dV      -0.005555 reach   0.0875 L   25.0000 c  1 bound       0.6040 ratio   0.00920 tol 1.0e-07 
+wedge of 170 degrees, the apex edge, r 2                   valid 1 faces   6 V    3472.9636 dV      -0.022220 reach   0.1750 L   25.0000 c  1 bound       2.4271 ratio   0.00915 tol 1.0e-07 
+wedge of 170 degrees, all edges, r 0.5                     valid 1 faces  20 V    3472.9636 dV    -279.681623 reach  11.4519 L  394.3912 c  9 bound  219110.5141 ratio   0.00128 tol 1.0e-07 
+groove leaving 210 degrees of solid, its floor edge, r 0.5 valid 1 faces  14 V  118954.1587 dV      +0.038436 reach   0.1340 L   25.0000 c  1 bound       1.4198 ratio   0.02707 tol 1.5e-07 
+groove leaving 210 degrees of solid, its floor edge, r 2   valid 1 faces  14 V  118954.1587 dV      +0.614980 reach   0.5359 L   25.0000 c  1 bound      23.2003 ratio   0.02651 tol 1.5e-07 
+groove leaving 240 degrees of solid, its floor edge, r 0.5 valid 1 faces   8 V  103094.0108 dV      +0.335947 reach   0.2887 L   25.0000 c  1 bound       6.6458 ratio   0.05055 tol 1.5e-07 
+groove leaving 240 degrees of solid, its floor edge, r 2   valid 1 faces   8 V  103094.0108 dV      +5.375149 reach   1.1547 L   25.0000 c  1 bound     111.1688 ratio   0.04835 tol 1.5e-07 
+groove leaving 300 degrees of solid, its floor edge, r 0.5 valid 1 faces  10 V  136905.9892 dV      +4.280333 reach   0.8660 L   25.0000 c  1 bound      61.6256 ratio   0.06946 tol 1.5e-07 
+groove leaving 300 degrees of solid, its floor edge, r 2   valid 1 faces  10 V  136905.9892 dV     +68.485326 reach   3.4641 L   25.0000 c  1 bound    1116.6025 ratio   0.06133 tol 1.5e-07 
+groove leaving 330 degrees of solid, its floor edge, r 0.5 valid 1 faces  10 V  149282.0323 dV     +15.144087 reach   1.8660 L   25.0000 c  1 bound     300.6967 ratio   0.05036 tol 1.5e-07 
+groove leaving 330 degrees of solid, its floor edge, r 2   valid 1 faces  10 V  149282.0323 dV    +242.305387 reach   7.4641 L   25.0000 c  1 bound    6117.5662 ratio   0.03961 tol 1.5e-07 
+3-gon prism, vertical edges, r 0.5                         valid 1 faces   8 V    1948.5572 dV      -7.704599 reach   0.8660 L   45.0000 c  3 bound     114.1908 ratio   0.06747 tol 1.0e-07 
+3-gon prism, all edges, r 0.5                              valid 1 faces  20 V    1948.5572 dV     -12.984366 reach   0.8660 L  148.9230 c  9 bound     375.3780 ratio   0.03459 tol 1.0e-07 
+3-gon prism, vertical edges, r 1                           valid 1 faces   8 V    1948.5572 dV     -30.818397 reach   1.7321 L   45.0000 c  3 bound     489.4118 ratio   0.06297 tol 1.0e-07 
+3-gon prism, all edges, r 1                                valid 1 faces  20 V    1948.5572 dV     -50.754453 reach   1.7321 L  148.9230 c  9 bound    1599.4570 ratio   0.03173 tol 1.0e-07 
+3-gon prism, vertical edges, r 2                           valid 1 faces   8 V    1948.5572 dV    -123.273586 reach   3.4641 L   45.0000 c  3 bound    2218.8342 ratio   0.05556 tol 1.0e-07 
+3-gon prism, all edges, r 2                                valid 1 faces  20 V    1948.5572 dV    -193.553732 reach   3.4641 L  148.9230 c  9 bound    7181.3893 ratio   0.02695 tol 1.0e-07 
+5-gon prism, vertical edges, r 0.5                         valid 1 faces  12 V    3566.4619 dV      -1.841700 reach   0.3633 L   75.0000 c  5 bound      32.0978 ratio   0.05738 tol 1.0e-07 
+5-gon prism, all edges, r 0.5                              valid 1 faces  32 V    3566.4619 dV      -8.020696 reach   0.5000 L  192.5571 c 15 bound     159.0879 ratio   0.05042 tol 1.0e-07 
+5-gon prism, vertical edges, r 1                           valid 1 faces  12 V    3566.4619 dV      -7.366800 reach   0.7265 L   75.0000 c  5 bound     132.4074 ratio   0.05564 tol 1.0e-07 
+5-gon prism, all edges, r 1                                valid 1 faces  32 V    3566.4619 dV     -31.570807 reach   1.0000 L  192.5571 c 15 bound     667.7677 ratio   0.04728 tol 1.0e-07 
+5-gon prism, vertical edges, r 2                           valid 1 faces  12 V    3566.4619 dV     -29.467199 reach   1.4531 L   75.0000 c  5 bound     561.7588 ratio   0.05246 tol 1.0e-07 
+5-gon prism, all edges, r 2                                valid 1 faces  32 V    3566.4619 dV    -122.187418 reach   2.0000 L  192.5571 c 15 bound    2922.3981 ratio   0.04181 tol 1.0e-07 
+6-gon prism, vertical edges, r 0.5                         valid 1 faces  14 V    3897.1143 dV      -1.209409 reach   0.2887 L   90.0000 c  6 bound      24.1665 ratio   0.05004 tol 1.0e-07 
+6-gon prism, all edges, r 0.5                              valid 1 faces  38 V    3897.1143 dV      -7.537562 reach   0.5000 L  210.0000 c 18 bound     174.3584 ratio   0.04323 tol 1.0e-07 
+6-gon prism, vertical edges, r 1                           valid 1 faces  14 V    3897.1143 dV      -4.837634 reach   0.5774 L   90.0000 c  6 bound      99.0846 ratio   0.04882 tol 1.0e-07 
+6-gon prism, all edges, r 1                                valid 1 faces  38 V    3897.1143 dV     -29.710640 reach   1.0000 L  210.0000 c 18 bound     735.1327 ratio   0.04042 tol 1.0e-07 
+6-gon prism, vertical edges, r 2                           valid 1 faces  14 V    3897.1143 dV     -19.350538 reach   1.1547 L   90.0000 c  6 bound     415.6855 ratio   0.04655 tol 1.0e-07 
+6-gon prism, all edges, r 2                                valid 1 faces  38 V    3897.1143 dV    -115.325698 reach   2.0000 L  210.0000 c 18 bound    3242.1236 ratio   0.03557 tol 1.0e-07 
+8-gon prism, vertical edges, r 0.5                         valid 1 faces  18 V    4242.6407 dV      -0.645434 reach   0.2071 L  120.0000 c  8 bound      16.4681 ratio   0.03919 tol 1.0e-07 
+8-gon prism, all edges, r 0.5                              valid 1 faces  50 V    4242.6407 dV      -7.121635 reach   0.5000 L  242.4587 c 24 bound     202.9930 ratio   0.03508 tol 1.0e-07 
+8-gon prism, vertical edges, r 1                           valid 1 faces  18 V    4242.6407 dV      -2.581738 reach   0.4142 L  120.0000 c  8 bound      67.0630 ratio   0.03850 tol 1.0e-07 
+8-gon prism, all edges, r 1                                valid 1 faces  50 V    4242.6407 dV     -28.111483 reach   1.0000 L  242.4587 c 24 bound     862.2374 ratio   0.03260 tol 1.0e-07 
+8-gon prism, vertical edges, r 2                           valid 1 faces  18 V    4242.6407 dV     -10.326951 reach   0.8284 L  120.0000 c  8 bound     277.7778 ratio   0.03718 tol 1.0e-07 
+8-gon prism, all edges, r 2                                valid 1 faces  50 V    4242.6407 dV    -109.445464 reach   2.0000 L  242.4587 c 24 bound    3851.0736 ratio   0.02842 tol 1.0e-07 
+tee of two cylinders, the joint, r 0.5                     valid 1 faces   7 V   20599.5080 dV      +1.086464 reach   0.5033 L   38.7254 c  1 bound      31.3567 ratio   0.03465 tol 1.0e-04 
+tee of two cylinders, the joint, r 1                       valid 1 faces   7 V   20599.5080 dV      +4.329839 reach   1.0033 L   38.7254 c  1 bound     126.7044 ratio   0.03417 tol 1.1e-04 
+tee of two cylinders, the joint, r 2                       valid 1 faces   7 V   20599.5080 dV     +17.215636 reach   2.0033 L   38.7254 c  1 bound     521.9434 ratio   0.03298 tol 3.7e-04 
+square post on a cylinder, root, r 0.5                     valid 1 faces  14 V   19827.0576 dV      +1.185079 reach   0.5946 L   32.4607 c  4 bound      39.5756 ratio   0.02994 tol 1.0e-07 
+square post on a cylinder, root, r 1                       valid 1 faces  14 V   19827.0576 dV      +4.747252 reach   1.1835 L   32.4607 c  4 bound     170.5992 ratio   0.02783 tol 3.0e-07 
+square post on a cylinder, root, r 2                       valid 1 faces  14 V   19827.0576 dV     +19.037198 reach   2.3465 L   32.4607 c  4 bound     777.9885 ratio   0.02447 tol 1.5e-07 
+bar through a cone, root, r 0.5                            valid 1 faces  14 V   20441.9736 dV      +1.367796 reach   0.8313 L   25.0196 c  4 bound      63.9520 ratio   0.02139 tol 1.8e-04 
+bar through a cone, root, r 1                              valid 1 faces  14 V   20441.9736 dV      +5.559232 reach   1.6674 L   25.0196 c  4 bound     296.1883 ratio   0.01877 tol 3.6e-04 
+sphere and coaxial cylinder, root, r 1                     valid 1 faces   4 V   35258.4659 dV      +3.649447 reach   0.7274 L   37.6991 c  1 bound      64.2835 ratio   0.05677 tol 1.6e-05 
+sphere and coaxial cylinder, root, r 3                     valid 1 faces   4 V   35258.4659 dV     +30.402831 reach   2.0945 L   37.6991 c  1 bound     558.0302 ratio   0.05448 tol 1.8e-05 
+3-gon post on a sphere, turned 0 of the way to the seam, r 1 valid 1 faces   9 V   34222.4214 dV      +4.672759 reach   1.7647 L   31.5474 c  3 bound     377.7029 ratio   0.01237 tol 1.2e-03 
+3-gon post on a sphere, turned 0 of the way to the seam, r 2 valid 1 faces   9 V   34222.4214 dV     +18.434909 reach   3.5948 L   31.5474 c  3 bound    1864.4531 ratio   0.00989 tol 5.1e-03 
+3-gon post on a sphere, turned 0.25 of the way to the seam, r 1 valid 1 faces   9 V   34222.4214 dV      +4.672741 reach   1.7647 L   31.5474 c  3 bound     377.7032 ratio   0.01237 tol 1.0e-03 
+3-gon post on a sphere, turned 0.25 of the way to the seam, r 2 valid 1 faces   9 V   34222.4214 dV     +18.434673 reach   3.5972 L   31.5474 c  3 bound    1867.4444 ratio   0.00987 tol 5.0e-03 
+3-gon post on a sphere, turned 0.5 of the way to the seam, r 1 valid 1 faces   9 V   34222.4214 dV      +4.672923 reach   1.7951 L   31.5474 c  3 bound     392.0420 ratio   0.01192 tol 1.1e-03 
+3-gon post on a sphere, turned 0.5 of the way to the seam, r 2 valid 1 faces   9 V   34222.4214 dV     +18.433930 reach   3.5004 L   31.5474 c  3 bound    1753.3633 ratio   0.01051 tol 5.8e-03 
+3-gon post on a sphere, turned 0.9 of the way to the seam, r 1 valid 1 faces   9 V   34222.4214 dV  -30329.981555 reach   1.7647 L   31.5474 c  3 bound     377.7027 ratio  80.30121 tol 1.7e+01 REFUSED
+3-gon post on a sphere, turned 0.9 of the way to the seam, r 2 valid 1 faces   9 V   34222.4214 dV  -31943.581983 reach   3.5004 L   31.5474 c  3 bound    1753.3629 ratio  18.21847 tol 1.4e+01 REFUSED
+3-gon post on a sphere, turned 1 of the way to the seam, r 1 valid 1 faces   9 V   34222.4214 dV      +4.491818 reach   1.7647 L   31.5474 c  3 bound     377.7027 ratio   0.01189 tol 6.8e-01 
+3-gon post on a sphere, turned 1 of the way to the seam, r 2 valid 1 faces   9 V   34222.4214 dV     +17.371724 reach   3.5004 L   31.5474 c  3 bound    1753.3631 ratio   0.00991 tol 7.1e-01 
+4-gon post on a sphere, turned 0 of the way to the seam, r 1 valid 1 faces  11 V   35052.6179 dV      +4.516060 reach   1.1187 L   40.4583 c  4 bound     182.5147 ratio   0.02474 tol 2.0e-03 
+4-gon post on a sphere, turned 0 of the way to the seam, r 2 valid 1 faces  11 V   35052.6179 dV     +17.464829 reach   2.2093 L   40.4583 c  4 bound     801.0348 ratio   0.02180 tol 2.3e-03 
+4-gon post on a sphere, turned 0.25 of the way to the seam, r 1 valid 1 faces  11 V   35052.6179 dV      +4.516251 reach   1.1200 L   40.4583 c  4 bound     182.9736 ratio   0.02468 tol 1.2e-03 
+4-gon post on a sphere, turned 0.25 of the way to the seam, r 2 valid 1 faces  11 V   35052.6179 dV     +17.460920 reach   2.2092 L   40.4583 c  4 bound     800.9900 ratio   0.02180 tol 3.0e-03 
+4-gon post on a sphere, turned 0.5 of the way to the seam, r 1 valid 1 faces  11 V   35052.6179 dV      +4.516545 reach   1.1231 L   40.4583 c  4 bound     184.0704 ratio   0.02454 tol 1.7e-03 
+4-gon post on a sphere, turned 0.5 of the way to the seam, r 2 valid 1 faces  11 V   35052.6179 dV     +17.465218 reach   2.2391 L   40.4583 c  4 bound     825.3194 ratio   0.02116 tol 2.8e-03 
+4-gon post on a sphere, turned 0.9 of the way to the seam, r 1 valid 1 faces  11 V   35052.6179 dV  -31800.713339 reach   1.1203 L   40.4583 c  4 bound     183.0677 ratio 173.71012 tol 1.3e+01 REFUSED
+4-gon post on a sphere, turned 0.9 of the way to the seam, r 2 valid 1 faces  11 V   35052.6179 dV  -32306.739110 reach   2.2220 L   40.4583 c  4 bound     811.3521 ratio  39.81840 tol 1.1e+01 REFUSED
+4-gon post on a sphere, turned 1 of the way to the seam, r 1 valid 1 faces  11 V   35052.6179 dV      +4.486814 reach   1.1187 L   40.4583 c  4 bound     182.5147 ratio   0.02458 tol 2.9e-01 
+4-gon post on a sphere, turned 1 of the way to the seam, r 2 valid 1 faces  11 V   35052.6179 dV     +17.181321 reach   2.2092 L   40.4583 c  4 bound     800.9901 ratio   0.02145 tol 8.5e-01 
+5-gon post on a sphere, turned 0 of the way to the seam, r 1 valid 1 faces  13 V   34824.2521 dV      +4.040003 reach   0.9764 L   35.4643 c  5 bound     125.7040 ratio   0.03214 tol 2.0e-03 
+5-gon post on a sphere, turned 0 of the way to the seam, r 2 valid 1 faces  13 V   34824.2521 dV     +15.630178 reach   1.9118 L   35.4643 c  5 bound     553.5881 ratio   0.02823 tol 3.0e-03 
+5-gon post on a sphere, turned 0.25 of the way to the seam, r 1 valid 1 faces  13 V   34824.2521 dV      +4.040343 reach   0.9654 L   35.4643 c  5 bound     122.6889 ratio   0.03293 tol 1.4e-03 
+5-gon post on a sphere, turned 0.25 of the way to the seam, r 2 valid 1 faces  13 V   34824.2521 dV     +15.630611 reach   1.9316 L   35.4643 c  5 bound     566.6582 ratio   0.02758 tol 1.2e-03 
+5-gon post on a sphere, turned 0.5 of the way to the seam, r 1 valid 1 faces  13 V   34824.2521 dV      +4.040109 reach   0.9653 L   35.4643 c  5 bound     122.6498 ratio   0.03294 tol 1.3e-03 
+5-gon post on a sphere, turned 0.5 of the way to the seam, r 2 valid 1 faces  13 V   34824.2521 dV     +15.630624 reach   1.9019 L   35.4643 c  5 bound     547.0725 ratio   0.02857 tol 1.1e-03 
+5-gon post on a sphere, turned 0.9 of the way to the seam, r 1 not done
+5-gon post on a sphere, turned 0.9 of the way to the seam, r 2 not done
+5-gon post on a sphere, turned 1 of the way to the seam, r 1 valid 1 faces  13 V   34824.2521 dV      +4.021774 reach   0.9762 L   35.4643 c  5 bound     125.6581 ratio   0.03201 tol 2.1e-01 
+5-gon post on a sphere, turned 1 of the way to the seam, r 2 valid 1 faces  13 V   34824.2521 dV     +15.488405 reach   1.9021 L   35.4643 c  5 bound     547.2549 ratio   0.02830 tol 1.9e-01 
+6-gon post on a sphere, turned 0 of the way to the seam, r 1 valid 0 faces  15 V   34948.8119 dV      +3.924027 reach   0.8932 L   36.1464 c  6 bound     108.5136 ratio   0.03616 tol 1.2e-03 
+6-gon post on a sphere, turned 0 of the way to the seam, r 2 valid 1 faces  15 V   34948.8119 dV     +15.148691 reach   1.7744 L   36.1464 c  6 bound     497.9281 ratio   0.03042 tol 2.9e-03 
+6-gon post on a sphere, turned 0.25 of the way to the seam, r 1 valid 1 faces  15 V   34948.8119 dV      +3.923930 reach   0.8867 L   36.1464 c  6 bound     106.8146 ratio   0.03674 tol 1.7e-03 
+6-gon post on a sphere, turned 0.25 of the way to the seam, r 2 valid 1 faces  15 V   34948.8119 dV     +15.148825 reach   1.7730 L   36.1464 c  6 bound     497.0684 ratio   0.03048 tol 2.6e-03 
+6-gon post on a sphere, turned 0.5 of the way to the seam, r 1 valid 1 faces  15 V   34948.8119 dV      +3.923745 reach   0.8893 L   36.1464 c  6 bound     107.4912 ratio   0.03650 tol 1.4e-03 
+6-gon post on a sphere, turned 0.5 of the way to the seam, r 2 valid 1 faces  15 V   34948.8119 dV     +15.148812 reach   1.7730 L   36.1464 c  6 bound     497.0684 ratio   0.03048 tol 2.3e-03 
+6-gon post on a sphere, turned 0.9 of the way to the seam, r 1 not done
+6-gon post on a sphere, turned 0.9 of the way to the seam, r 2 not done
+6-gon post on a sphere, turned 1 of the way to the seam, r 1 valid 1 faces  15 V   34948.8119 dV      +3.912102 reach   0.8820 L   36.1464 c  6 bound     105.5738 ratio   0.03706 tol 2.0e-01 
+6-gon post on a sphere, turned 1 of the way to the seam, r 2 valid 1 faces  15 V   34948.8119 dV     +15.077090 reach   1.7744 L   36.1464 c  6 bound     497.9281 ratio   0.03028 tol 1.1e-01 
+rect post on a sphere, theta 10 turn -13, r 1              valid 1 faces  11 V   35101.2374 dV      +4.947162 reach   1.2801 L   41.3019 c  4 bound     247.7774 ratio   0.01997 tol 5.9e-03 
+rect post on a sphere, theta 10 turn -13, r 2              valid 1 faces  11 V   35101.2374 dV  -31850.007400 reach   2.5128 L   41.3019 c  4 bound    1085.0895 ratio  29.35243 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 10 turn -5, r 1               valid 0 faces  11 V   35101.2374 dV  -31367.734606 reach   1.2801 L   41.3019 c  4 bound     247.7771 ratio 126.59658 tol 3.3e+00 REFUSED
+rect post on a sphere, theta 10 turn -5, r 2               valid 1 faces  11 V   35101.2374 dV  -31850.255918 reach   2.5128 L   41.3019 c  4 bound    1085.0855 ratio  29.35276 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 10 turn 0, r 1                valid 1 faces  11 V   35101.2374 dV      +4.928724 reach   1.2801 L   41.3019 c  4 bound     247.7776 ratio   0.01989 tol 1.1e+00 
+rect post on a sphere, theta 10 turn 0, r 2                valid 1 faces  11 V   35101.2374 dV     +18.595440 reach   2.5128 L   41.3019 c  4 bound    1085.0836 ratio   0.01714 tol 1.5e+00 
+rect post on a sphere, theta 10 turn 2, r 1                valid 1 faces  11 V   35101.2374 dV      +4.947307 reach   1.2801 L   41.3019 c  4 bound     247.7738 ratio   0.01997 tol 6.0e-03 
+rect post on a sphere, theta 10 turn 2, r 2                valid 0 faces  11 V   35101.2374 dV  -31641.469336 reach   2.5127 L   41.3019 c  4 bound    1085.0745 ratio  29.16064 tol 2.2e+00 REFUSED
+rect post on a sphere, theta 10 turn 5, r 1                valid 1 faces  11 V   35101.2374 dV      +4.946846 reach   1.2801 L   41.3019 c  4 bound     247.7716 ratio   0.01997 tol 6.0e-03 
+rect post on a sphere, theta 10 turn 5, r 2                valid 1 faces  11 V   35101.2374 dV     +19.051957 reach   2.5127 L   41.3019 c  4 bound    1085.0695 ratio   0.01756 tol 7.6e-03 
+rect post on a sphere, theta 10 turn 13, r 1               valid 1 faces  11 V   35101.2374 dV      +4.946974 reach   1.2801 L   41.3019 c  4 bound     247.7716 ratio   0.01997 tol 6.0e-03 
+rect post on a sphere, theta 10 turn 13, r 2               valid 1 faces  11 V   35101.2374 dV     +19.051396 reach   2.5127 L   41.3019 c  4 bound    1085.0695 ratio   0.01756 tol 7.6e-03 
+rect post on a sphere, theta 10 turn 20, r 1               valid 1 faces  11 V   35101.2374 dV      +4.946919 reach   1.2801 L   41.3019 c  4 bound     247.7716 ratio   0.01997 tol 6.1e-03 
+rect post on a sphere, theta 10 turn 20, r 2               valid 1 faces  11 V   35101.2374 dV     +19.052177 reach   2.5127 L   41.3019 c  4 bound    1085.0695 ratio   0.01756 tol 7.7e-03 
+rect post on a sphere, theta 10 turn 40, r 1               valid 1 faces  11 V   35101.2374 dV      +4.946699 reach   1.2801 L   41.3019 c  4 bound     247.7716 ratio   0.01996 tol 6.0e-03 
+rect post on a sphere, theta 10 turn 40, r 2               valid 1 faces  11 V   35101.2374 dV     +19.053728 reach   2.5127 L   41.3019 c  4 bound    1085.0695 ratio   0.01756 tol 7.6e-03 
+rect post on a sphere, theta 30 turn -13, r 1              valid 1 faces  11 V   35054.3852 dV      +4.657046 reach   1.1982 L   40.6764 c  4 bound     212.2773 ratio   0.02194 tol 6.3e-03 
+rect post on a sphere, theta 30 turn -13, r 2              valid 1 faces  11 V   35054.3852 dV     +17.992778 reach   2.3586 L   40.6764 c  4 bound     930.6956 ratio   0.01933 tol 1.4e-03 
+rect post on a sphere, theta 30 turn -5, r 1               valid 1 faces  11 V   35054.3852 dV  -31553.071075 reach   1.1982 L   40.6764 c  4 bound     212.2773 ratio 148.64085 tol 1.7e+01 REFUSED
+rect post on a sphere, theta 30 turn -5, r 2               valid 1 faces  11 V   35054.3852 dV  -32273.249151 reach   2.3586 L   40.6764 c  4 bound     930.6956 ratio  34.67648 tol 1.2e+01 REFUSED
+rect post on a sphere, theta 30 turn 0, r 1                valid 1 faces  11 V   35054.3852 dV      +4.660738 reach   1.1982 L   40.6764 c  4 bound     212.2773 ratio   0.02196 tol 3.0e-01 
+rect post on a sphere, theta 30 turn 0, r 2                valid 1 faces  11 V   35054.3852 dV     +17.779507 reach   2.3586 L   40.6764 c  4 bound     930.6956 ratio   0.01910 tol 6.7e-01 
+rect post on a sphere, theta 30 turn 2, r 1                valid 1 faces  11 V   35054.3852 dV  -31553.138625 reach   1.1982 L   40.6764 c  4 bound     212.2742 ratio 148.64328 tol 1.7e+01 REFUSED
+rect post on a sphere, theta 30 turn 2, r 2                valid 1 faces  11 V   35054.3852 dV  -31665.506274 reach   2.3586 L   40.6764 c  4 bound     930.6885 ratio  34.02374 tol 3.5e+00 REFUSED
+rect post on a sphere, theta 30 turn 5, r 1                valid 1 faces  11 V   35054.3852 dV      +4.659163 reach   1.1982 L   40.6764 c  4 bound     212.2742 ratio   0.02195 tol 2.8e-03 
+rect post on a sphere, theta 30 turn 5, r 2                valid 1 faces  11 V   35054.3852 dV  -31665.424751 reach   2.3586 L   40.6764 c  4 bound     930.6885 ratio  34.02365 tol 3.5e+00 REFUSED
+rect post on a sphere, theta 30 turn 13, r 1               valid 1 faces  11 V   35054.3852 dV      +4.659138 reach   1.1982 L   40.6764 c  4 bound     212.2742 ratio   0.02195 tol 2.8e-03 
+rect post on a sphere, theta 30 turn 13, r 2               valid 1 faces  11 V   35054.3852 dV     +17.989203 reach   2.3586 L   40.6764 c  4 bound     930.6885 ratio   0.01933 tol 6.3e-03 
+rect post on a sphere, theta 30 turn 20, r 1               valid 1 faces  11 V   35054.3852 dV      +4.658703 reach   1.1982 L   40.6764 c  4 bound     212.2742 ratio   0.02195 tol 2.9e-03 
+rect post on a sphere, theta 30 turn 20, r 2               valid 1 faces  11 V   35054.3852 dV     +17.981877 reach   2.3586 L   40.6764 c  4 bound     930.6885 ratio   0.01932 tol 6.0e-03 
+rect post on a sphere, theta 30 turn 40, r 1               valid 1 faces  11 V   35054.3852 dV      +4.658435 reach   1.1982 L   40.6764 c  4 bound     212.2742 ratio   0.02195 tol 2.9e-03 
+rect post on a sphere, theta 30 turn 40, r 2               valid 1 faces  11 V   35054.3852 dV     +17.982445 reach   2.3586 L   40.6764 c  4 bound     930.6885 ratio   0.01932 tol 5.7e-03 
+rect post on a sphere, theta 45 turn -13, r 1              valid 1 faces  11 V   35038.9358 dV      +4.558478 reach   1.1855 L   40.4873 c  4 bound     206.6879 ratio   0.02205 tol 5.8e-03 
+rect post on a sphere, theta 45 turn -13, r 2              valid 1 faces  11 V   35038.9358 dV     +17.623908 reach   2.2485 L   40.4873 c  4 bound     833.5323 ratio   0.02114 tol 5.8e-03 
+rect post on a sphere, theta 45 turn -5, r 1               valid 1 faces  11 V   35038.9358 dV  -31889.435431 reach   1.1825 L   40.4873 c  4 bound     205.5542 ratio 155.13885 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 45 turn -5, r 2               valid 1 faces  11 V   35038.9358 dV  -32384.482718 reach   2.2485 L   40.4873 c  4 bound     833.5326 ratio  38.85209 tol 1.1e+01 REFUSED
+rect post on a sphere, theta 45 turn 0, r 1                valid 1 faces  11 V   35038.9358 dV      +4.528366 reach   1.1725 L   40.4873 c  4 bound     201.8767 ratio   0.02243 tol 3.7e-01 
+rect post on a sphere, theta 45 turn 0, r 2                valid 1 faces  11 V   35038.9358 dV     +17.341091 reach   2.2485 L   40.4873 c  4 bound     833.5323 ratio   0.02080 tol 8.9e-01 
+rect post on a sphere, theta 45 turn 2, r 1                valid 1 faces  11 V   35038.9358 dV  -31889.213216 reach   1.1703 L   40.4873 c  4 bound     201.0780 ratio 158.59124 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 45 turn 2, r 2                valid 1 faces  11 V   35038.9358 dV  -32384.504995 reach   2.2485 L   40.4873 c  4 bound     833.5305 ratio  38.85221 tol 1.1e+01 REFUSED
+rect post on a sphere, theta 45 turn 5, r 1                valid 1 faces  11 V   35038.9358 dV  -31889.384474 reach   1.1684 L   40.4873 c  4 bound     200.3787 ratio 159.14558 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 45 turn 5, r 2                valid 1 faces  11 V   35038.9358 dV  -32384.489472 reach   2.2641 L   40.4873 c  4 bound     846.4467 ratio  38.25934 tol 1.1e+01 REFUSED
+rect post on a sphere, theta 45 turn 13, r 1               valid 1 faces  11 V   35038.9358 dV      +4.559538 reach   1.2239 L   40.4873 c  4 bound     221.2522 ratio   0.02061 tol 5.6e-03 
+rect post on a sphere, theta 45 turn 13, r 2               valid 1 faces  11 V   35038.9358 dV     +17.627870 reach   2.2485 L   40.4873 c  4 bound     833.5305 ratio   0.02115 tol 5.6e-03 
+rect post on a sphere, theta 45 turn 20, r 1               valid 1 faces  11 V   35038.9358 dV      +4.558518 reach   1.2239 L   40.4873 c  4 bound     221.2522 ratio   0.02060 tol 5.6e-03 
+rect post on a sphere, theta 45 turn 20, r 2               valid 1 faces  11 V   35038.9358 dV     +17.627751 reach   2.2485 L   40.4873 c  4 bound     833.5305 ratio   0.02115 tol 5.6e-03 
+rect post on a sphere, theta 45 turn 40, r 1               valid 1 faces  11 V   35038.9358 dV      +4.558951 reach   1.1634 L   40.4873 c  4 bound     198.5447 ratio   0.02296 tol 5.5e-03 
+rect post on a sphere, theta 45 turn 40, r 2               valid 1 faces  11 V   35038.9358 dV     +17.626319 reach   2.2485 L   40.4873 c  4 bound     833.5305 ratio   0.02115 tol 5.6e-03 
+rect post on a sphere, theta 60 turn -13, r 1              valid 1 faces  11 V   35041.0273 dV      +4.574305 reach   1.1521 L   40.5098 c  4 bound     194.5431 ratio   0.02351 tol 5.3e-03 
+rect post on a sphere, theta 60 turn -13, r 2              valid 1 faces  11 V   35041.0273 dV     +17.680223 reach   2.2720 L   40.5098 c  4 bound     853.4188 ratio   0.02072 tol 6.2e-03 
+rect post on a sphere, theta 60 turn -5, r 1               valid 1 faces  11 V   35041.0273 dV      +4.574261 reach   1.1521 L   40.5098 c  4 bound     194.5431 ratio   0.02351 tol 5.4e-03 
+rect post on a sphere, theta 60 turn -5, r 2               valid 1 faces  11 V   35041.0273 dV  -31665.670420 reach   2.2720 L   40.5098 c  4 bound     853.4188 ratio  37.10449 tol 3.5e+00 REFUSED
+rect post on a sphere, theta 60 turn 0, r 1                valid 1 faces  11 V   35041.0273 dV      +4.556048 reach   1.1522 L   40.5098 c  4 bound     194.5644 ratio   0.02342 tol 1.0e-01 
+rect post on a sphere, theta 60 turn 0, r 2                valid 1 faces  11 V   35041.0273 dV     +17.530637 reach   2.2728 L   40.5098 c  4 bound     854.1032 ratio   0.02053 tol 1.6e-01 
+rect post on a sphere, theta 60 turn 2, r 1                valid 1 faces  11 V   35041.0273 dV  -31545.828105 reach   1.1521 L   40.5098 c  4 bound     194.5431 ratio 162.15344 tol 1.7e+01 REFUSED
+rect post on a sphere, theta 60 turn 2, r 2                valid 1 faces  11 V   35041.0273 dV  -32265.753294 reach   2.2721 L   40.5098 c  4 bound     853.5005 ratio  37.80403 tol 1.2e+01 REFUSED
+rect post on a sphere, theta 60 turn 5, r 1                valid 1 faces  11 V   35041.0273 dV  -31546.149010 reach   1.1886 L   40.5098 c  4 bound     207.9345 ratio 151.71196 tol 1.7e+01 REFUSED
+rect post on a sphere, theta 60 turn 5, r 2                valid 1 faces  11 V   35041.0273 dV  -32265.769904 reach   2.2719 L   40.5098 c  4 bound     853.3361 ratio  37.81133 tol 1.2e+01 REFUSED
+rect post on a sphere, theta 60 turn 13, r 1               valid 1 faces  11 V   35041.0273 dV      +4.573621 reach   1.1888 L   40.5098 c  4 bound     207.9951 ratio   0.02199 tol 5.5e-03 
+rect post on a sphere, theta 60 turn 13, r 2               valid 1 faces  11 V   35041.0273 dV     +17.684125 reach   2.2729 L   40.5098 c  4 bound     854.1666 ratio   0.02070 tol 2.1e-03 
+rect post on a sphere, theta 60 turn 20, r 1               valid 1 faces  11 V   35041.0273 dV      +4.573848 reach   1.1888 L   40.5098 c  4 bound     207.9951 ratio   0.02199 tol 5.5e-03 
+rect post on a sphere, theta 60 turn 20, r 2               valid 1 faces  11 V   35041.0273 dV     +17.685854 reach   2.2719 L   40.5098 c  4 bound     853.3361 ratio   0.02073 tol 1.6e-03 
+rect post on a sphere, theta 60 turn 40, r 1               valid 1 faces  11 V   35041.0273 dV      +4.574009 reach   1.1521 L   40.5098 c  4 bound     194.5429 ratio   0.02351 tol 5.4e-03 
+rect post on a sphere, theta 60 turn 40, r 2               valid 1 faces  11 V   35041.0273 dV     +17.687774 reach   2.2719 L   40.5098 c  4 bound     853.3362 ratio   0.02073 tol 1.6e-03 
+rect post on a sphere, theta 80 turn -13, r 1              valid 1 faces  11 V   35070.7609 dV      +4.781207 reach   1.2282 L   40.8465 c  4 bound     224.6185 ratio   0.02129 tol 1.8e-03 
+rect post on a sphere, theta 80 turn -13, r 2              valid 1 faces  11 V   35070.7609 dV     +18.429753 reach   2.4187 L   40.8465 c  4 bound     987.7894 ratio   0.01866 tol 6.7e-03 
+rect post on a sphere, theta 80 turn -5, r 1               valid 1 faces  11 V   35070.7609 dV      +4.781253 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio   0.02129 tol 1.9e-03 
+rect post on a sphere, theta 80 turn -5, r 2               valid 1 faces  11 V   35070.7609 dV     +18.433360 reach   2.4187 L   40.8465 c  4 bound     987.7894 ratio   0.01866 tol 6.6e-03 
+rect post on a sphere, theta 80 turn 0, r 1                valid 1 faces  11 V   35070.7609 dV      +4.735347 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio   0.02108 tol 2.7e-02 
+rect post on a sphere, theta 80 turn 0, r 2                valid 1 faces  11 V   35070.7609 dV     +18.022907 reach   2.4251 L   40.8465 c  4 bound     993.6737 ratio   0.01814 tol 2.9e-01 
+rect post on a sphere, theta 80 turn 2, r 1                valid 0 faces  11 V   35070.7609 dV  -31367.439883 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio 139.65029 tol 3.3e+00 REFUSED
+rect post on a sphere, theta 80 turn 2, r 2                valid 1 faces  11 V   35070.7609 dV  -31850.569978 reach   2.4149 L   40.8465 c  4 bound     984.3151 ratio  32.35810 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 80 turn 5, r 1                valid 0 faces  11 V   35070.7609 dV  -31367.406723 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio 139.65014 tol 3.3e+00 REFUSED
+rect post on a sphere, theta 80 turn 5, r 2                valid 1 faces  11 V   35070.7609 dV  -31850.682686 reach   2.4187 L   40.8465 c  4 bound     987.7904 ratio  32.24437 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 80 turn 13, r 1               valid 1 faces  11 V   35070.7609 dV      +4.780699 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio   0.02128 tol 2.4e-03 
+rect post on a sphere, theta 80 turn 13, r 2               valid 1 faces  11 V   35070.7609 dV  -31850.717699 reach   2.4256 L   40.8465 c  4 bound     994.1343 ratio  32.03865 tol 1.3e+01 REFUSED
+rect post on a sphere, theta 80 turn 20, r 1               valid 1 faces  11 V   35070.7609 dV      +4.780387 reach   1.2282 L   40.8465 c  4 bound     224.6142 ratio   0.02128 tol 3.0e-03 
+rect post on a sphere, theta 80 turn 20, r 2               valid 1 faces  11 V   35070.7609 dV     +18.426873 reach   2.4256 L   40.8465 c  4 bound     994.0960 ratio   0.01854 tol 6.5e-03 
+rect post on a sphere, theta 80 turn 40, r 1               valid 1 faces  11 V   35070.7609 dV      +4.780232 reach   1.2282 L   40.8465 c  4 bound     224.6140 ratio   0.02128 tol 3.0e-03 
+rect post on a sphere, theta 80 turn 40, r 2               valid 1 faces  11 V   35070.7609 dV     +18.428359 reach   2.4149 L   40.8465 c  4 bound     984.3147 ratio   0.01872 tol 6.7e-03 
+cases 383, done 373, over the bound 29, largest ratio among the rest that are valid 0.07029
