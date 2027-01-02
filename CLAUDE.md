@@ -37,12 +37,12 @@ Scripts/format-bridge.sh             # clang-format every enforced Sources/OCCTB
 Scripts/format-bridge.sh --check     # ...or just report, which is exactly what CI and the hook run
 ```
 
-**Run `Scripts/format-bridge.sh` after any edit to a bridge `.h`/`.mm`.** All 33 bridge files are
+**Run `Scripts/format-bridge.sh` after any edit to a bridge `.h`/`.mm`.** All 93 bridge files are
 enforced (`Scripts/style-manifest-bridge.txt` is empty), and OCCT's style aligns consecutive
 declarations and assignments, so two ordinary new locals in a row are a violation unless the tool
 wrote them. Hand-aligning is not a substitute. The version is pinned in
 `Scripts/clang-format-version.txt`; a clang-format on a different major is refused, since 21.1.8
-and 22.1.8 were measured to disagree on 10 of the 33 files. `Scripts/install-clang-format.py` gets
+and 22.1.8 were measured to disagree on 10 of them. `Scripts/install-clang-format.py` gets
 the pinned version onto a machine with no pip or venv; see
 [`docs/guides/clang-format-setup.md`](docs/guides/clang-format-setup.md).
 
@@ -91,52 +91,20 @@ the main checkout, or `git config core.hooksPath Scripts/git-hooks` in a linked 
 
 ```bash
 python3 Scripts/check-doc-snippets.py              # GATE: every fenced swift snippet in docs/ and /// comments type-checks (#1683)
-python3 Scripts/check-doc-snippets.py --list       # inventory per kind, no compile
-python3 Scripts/check-doc-snippets.py --self-test
 ```
 
-**Outside `gate-scripts`**, because it compiles the snippets against the built `OCCTSwift` module
-and that job is pure Python with no OCCT and no build. It runs in `ci.yml`'s
-`swift build + test (macOS)` job, after the build it reuses, in about a minute, and it does not
-count toward the gate/census totals above, which are derived from `gate-scripts` alone.
+**Outside `gate-scripts`**, because it compiles against the built `OCCTSwift` module and that job
+is pure Python with no build. It runs in `ci.yml`'s `swift build + test (macOS)` job and does not
+count toward the gate/census totals above. A snippet that is deliberately not compilable carries
+its reason in the fence info string: ```` ```swift no-typecheck: <reason> ````.
 
-It hands every snippet to `swiftc` rather than matching argument labels with a regex: #1675 holds
-two attempts at the regex and a record of how each reported a real API as missing, and a checker
-that does that is worse than no checker. Of 8,200 fences, 5,092 are signature restatements a
-bodiless `func` makes uncompilable anywhere, 3,105 are snippets, and of those **1,661 compile and
-1,444 are fragments opening mid-flow with a receiver the prose introduced**. A snippet that is
-deliberately not compilable carries its exemption on the page, in the fence info string:
-
-    ```swift no-typecheck: a listing of case spellings, not statements
-
-The reason after the colon is required, and it is for a snippet that is uncompilable for a reason
-the script cannot derive. An elided placeholder is not one: `= ...`, `{ ... }`, `[...]` and
-`= // prose` are recognised as fragments (#2092), so they need no marker and should not carry one.
-**It gates**: it was a census while a 211-snippet backlog stood, and was promoted once #2092 and
-#2093 took that to zero. In CI both invocations take `--require-typecheck`, which fails the step
-rather than reporting on a population it never examined (#2098). A wrong signature *restatement* is
-a different question, and `check-docs-defaults.py` covers the enum case of it (#2145).
-
+Why it compiles rather than regexes, which elisions need no marker, and the population it covers
+are in the `doc-snippets` skill.
 ### Compile a Ground Truth C++ Test
 
-```bash
-clang++ -std=c++17 -ObjC++ -w \
-  -I"Libraries/OCCT.xcframework/macos-arm64/Headers" \
-  -L"Libraries/OCCT.xcframework/macos-arm64" \
-  -lOCCT-macos -framework Foundation -framework AppKit -lz -lc++ \
-  Scripts/repro/<issue>/probe.mm -o /tmp/occt_probe
-/tmp/occt_probe
-```
-
 Put the probe under `Scripts/repro/<issue>/` rather than `/tmp`, so the evidence survives the
-session that produced it.
-
-### Verify OCCT Symbols
-
-```bash
-nm -C Libraries/OCCT.xcframework/macos-arm64/libOCCT-macos.a 2>/dev/null | grep "ClassName" | head -5
-```
-
+session that produced it. The compile line and the `nm` symbol check are in the
+`ground-truth-probe` skill; `/ground-truth` drives the whole loop.
 ### OCCT Reference Docs
 
 Look OCCT signatures up, never recall them: the `context` MCP (`occt`, `occt-refman`, `occtswift`)
@@ -145,14 +113,25 @@ first, per [`okf/policies/context-first.md`](okf/policies/context-first.md); con
 version-sensitive details the pinned headers in `Libraries/OCCT.xcframework/.../Headers` are the
 source of truth). It documents the upstream C++ API the bridge wraps, not the Swift surface.
 
+**A signature is not a contract.** Where OCCT leaves the meaning of a result open, the answer is how
+OCCT's own callers use it, not what we reason out from the callee's source: read
+`ShapeProcess_OperLibrary.cxx` and the `src/Draw/` commands in `Libraries/occt-src`, do exactly what
+they do, and cite the call site in the comment. Reading `Perform()`'s own return statements, which
+three merged PRs did correctly, tells you what the value is and not which value is an error; that
+gap left eleven wrappers in one file with two opposite defects (#2769). The rule, where to look and
+what to do when OCCT does not answer are in
+[`okf/policies/follow-occt-callers.md`](okf/policies/follow-occt-callers.md).
+
 ## Architecture
 
 ```
 Sources/OCCTSwift/          Swift public API (Shape, Wire, Surface, Face, Edge, Curve3D, Mesh, etc.)
-Sources/OCCTBridge/include/ C function declarations (16 files: OCCTBridge.h umbrella + 15 per-domain headers, #395)
-Sources/OCCTBridge/src/     Objective-C++ implementations (one per domain, matching the headers,
-                             except Modeling: split into 12 OCCTBridge_Modeling_<Bucket>.mm files
-                             by OCCT subsystem under one shared OCCTBridge_Modeling.h, #396)
+Sources/OCCTBridge/include/ C function declarations (17 headers: OCCTBridge.h umbrella + 16 per-domain, #395)
+Sources/OCCTBridge/src/     74 Objective-C++ implementations. Ten domains are split into
+                             OCCTBridge_<Domain>_<Bucket>.mm by OCCT subsystem under one shared
+                             per-domain header (Modeling 12, Surface/IO/Healing/Geom2d 7 each,
+                             Document/Curve3D 6, Topology/Spatial 5, Visualization 4); the other
+                             seven are a single file each (#396, #1378, #1380)
 Libraries/OCCT.xcframework  Pre-built OCCT static library (arm64 macOS/iOS)
 Tests/OCCT<Domain>Tests/    Per-domain Swift Testing targets (see "Test Layout")
 Scripts/build-occt.sh       Builds OCCT.xcframework from source
@@ -280,50 +259,21 @@ the reproducer). What a bridge author needs without opening it:
 ### Carrying OCCT source patches
 
 `Scripts/patches/*.patch` are upstream-bound fixes applied to `occt-src` (idempotently) by
-`build-occt.sh` before each cmake build. Drop a `git diff` (`-p1`, prefixes `a/`,`b/`) in that dir
-to carry a new one; numbers are never reused. Existing build trees (`occt-build-*`) pin a stale
-macOS SDK sysroot and can no longer incrementally compile, so a fresh `cmake` configure is required
-to pick up patches. The lifecycle from GTest to upstream PR is
-[`okf/policies/upstream-occt-patch-process.md`](okf/policies/upstream-occt-patch-process.md) and
-[`okf/policies/upstream-occt-style.md`](okf/policies/upstream-occt-style.md).
+`build-occt.sh` before each cmake build; numbers are never reused. **Check upstream's own recent
+activity before starting a kernel-defect investigation**, especially anything touching caching,
+mutable or `static` state, or thread-safety: patch `0032` shipped four days after upstream fixed
+the same globals better and was retired unshipped.
 
-**Check upstream's own recent activity before starting a kernel-defect investigation**, especially
-anything touching caching, mutable or `static` state, or thread-safety. Maintainer dpasukhi is
-running a systematic "Eliminate mutable static state" PR series, roughly one a day, and his blog
-(`occt3d.com/blog/`) describes intended kernel architecture. Patch `0032` (#1371) shipped four days
-after upstream fixed the same globals better and was retired unshipped. A five-minute
-`gh pr list --repo Open-Cascade-SAS/OCCT --search "author:dpasukhi <keyword>"` first can save the
-whole investigation.
-
+Authoring, the rebuild gotchas and the lifecycle to an upstream PR are in the
+`carrying-occt-patches` skill.
 ## Release Process
-
-**The rules live in `okf/policies/`.** This section says what a release involves and points at the
-policy that owns each piece.
 
 A release is a correctness release now, not "~100 new operations": that described the wrapping
 phase. See [`docs/v4.0.0-plan.md`](docs/v4.0.0-plan.md) for the current scope; the operation count
 is derived, never chosen: `python3 Scripts/count-operations.py`.
 
-1. **Every PR is already merged and its docs already current**, per
-   [`docs-current`](okf/policies/docs-current.md). If you are writing docs at release time, a PR
-   skipped its own.
-2. **Transcribe the CHANGELOG.** Entries were written in each PR body and transcribed at merge, per
-   [`changelog-on-merge`](okf/policies/changelog-on-merge.md). At release you check the
-   `## Unreleased` section is complete; `python3 Scripts/check-changelog-transcription.py` audits
-   the merge history for entries that never landed.
-3. **Assemble `docs/SEMVER.md`** from the `## SemVer impact` statement in every merged PR body, per
-   [`semver-at-release`](okf/policies/semver-at-release.md). No PR touches that file.
-4. **Pin the final kernel.** Re-point `Package.swift`'s `url:`/`checksum:` at the release asset,
-   check the patch count per [`pinned-kernel-patch-check`](okf/policies/pinned-kernel-patch-check.md),
-   and retire the bridge-side mitigations listed under Known OCCT Bugs above.
-5. **Verify.** Full `swift test`, every gate with its `--self-test`, and `Scripts/tsan-stress.sh all`
-   if anything touched concurrency.
-6. **Counts.** `python3 Scripts/count-operations.py` must agree with README.md,
-   `docs/API_REFERENCE.md` and `docs/index.md`. Never hand-edit a total to match. Two headlines
-   are outside the gate (`docs/occtswift-wrapping-gaps.md`, `docs/integration-tests.md`); re-derive
-   with `grep -rn 'operations' docs/ README.md`.
-7. `git tag vX.Y.Z`, `gh release create`. `main` takes the release commit by PR like everything else.
-
+The seven steps, the policy that owns each, and the `Package.swift` sequencing are in the
+`release` skill. Invoke it when cutting a release or a beta.
 ## Workflow Automations
 
 - **`/audit-occt`**: scans the OCCT headers against `OCCTBridge.h` and produces a categorized gap

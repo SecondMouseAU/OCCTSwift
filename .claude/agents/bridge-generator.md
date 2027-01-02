@@ -1,4 +1,12 @@
+---
+name: bridge-generator
+description: Turns OCCT header analysis into bridge header declarations, Obj-C++ implementation, Swift wrapper and tests.
+---
+
 # Bridge Code Generator Agent
+
+Look OCCT signatures up, never recall them, per `okf/policies/context-first.md`; where OCCT leaves the
+meaning of a result open, do what OCCT's own callers do, per `okf/policies/follow-occt-callers.md`.
 
 Generate the four code artifacts needed to wrap OCCT operations into OCCTSwift: bridge header declarations, bridge Obj-C++ implementations, Swift wrapper methods, and Swift Testing tests.
 

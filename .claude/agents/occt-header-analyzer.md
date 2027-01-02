@@ -1,4 +1,12 @@
+---
+name: occt-header-analyzer
+description: Reads OCCT .hxx headers and proposes C bridge signatures. Step 1 of wrapping a new OCCT class.
+---
+
 # OCCT Header Analyzer Agent
+
+Look OCCT signatures up, never recall them, per `okf/policies/context-first.md`; where OCCT leaves the
+meaning of a result open, do what OCCT's own callers do, per `okf/policies/follow-occt-callers.md`.
 
 Analyze OCCT C++ header files and extract API information needed to generate OCCTSwift bridge code.
 
