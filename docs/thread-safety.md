@@ -258,6 +258,51 @@ Distinct from issue #280 (constructing a `STEPCAFControl_Reader` poisons subsequ
 writes), that's a different, already-fixed mechanism confirmed *not* `Interface_Static`-related,
 resolved via an upstream kernel patch in v1.10.1.
 
+### Capturing OCCT's output beside another thread's OCCT work (issue #3567)
+
+`Messenger.capturingDefaultOutput`, `Messenger.silencingDefaultOutput` and
+`Messenger.setDefaultTraceLevel` are **safe to call while other threads are doing OCCT work**. The
+one effect on those threads is the documented one: what they print during a capture lands in the
+capture's text.
+
+That was not true before. `Message::DefaultMessenger()` is one static object, and
+`Message_Messenger::Send` walks its printer list with no lock on whichever thread is printing. A
+capture cleared that list, attached its own printer, and at the end removed and destroyed it, under
+a mutex only the capture functions took. A thread flushing a message at that moment walked freed
+list nodes and called a destroyed printer. Measured with one thread exporting a box to STEP in a
+loop and a second capturing in a loop: the process ended with SIGSEGV inside
+`Message_Messenger::Send`, under `XSControl_TransferWriter::TransferWriteShape`, in 21 of 22 runs.
+The same loop with no capture failed nothing in 10 runs of 300 exports, and with
+`setDefaultTraceLevel` in place of the capture nothing in the one run of 300 exports that reached
+it.
+
+`igesMutex()` was never the answer: every STEP and IGES entry point holds it (checked, function by
+function), the capture never did, and OCCT prints through this messenger from OCAF readers, mesh
+readers and shape healing as well as from data exchange.
+
+The fix removes the write. When the image loads, before any thread can be printing, the bridge
+attaches one relay printer to the messenger and moves the printers that were there behind it. The
+messenger's list is not written again. The relay takes the capture state's mutex for every
+message and hands it to those printers, or to the capture while one is in force, so beginning and
+ending a capture is a flag change under that mutex, and a trace level set on the printers behind
+the relay is written under it too.
+
+What is left outside the lock is a host that attaches a printer to `Message::DefaultMessenger()`
+directly, through C++. The next capture moves it behind the relay, and that one write to the list
+is as unsynchronised as the host's own; nothing in this package does it.
+
+`#3567` itself was an intermittent `IFSelect_RetFail` from a valid STEP export in a full test run,
+and it is the same fault, caught. With the bridge instrumented and two copies of the IO test bundle
+running side by side, 9 of 28 runs had a valid export fail that way. Each was in the transfer and
+not the file write (`errno` 0, a unique path), had transferred nothing, and succeeded when the same
+shape was transferred again under the same lock. The text the transfer printed went into the
+capture that caused it, which is why no log ever showed it:
+`TransferWriteShape, EXCEPTION : SIGSEGV 'segmentation violation' detected`, with a different
+garbage address each time. OCCT's signal handler had turned the fault into an exception,
+`XSControl_TransferWriter::TransferWriteShape` caught it and returned `IFSelect_RetFail`. Whether a
+given collision ends the process or fails the export depends on where the fault lands.
+`ConcurrentDefaultMessengerCaptureTests` is the regression test.
+
 ### Naming-scope validation and font enumeration thread safety (issues #361, #363)
 
 Two more process-global bridge singletons, found scoping #342. Both are **safe to call

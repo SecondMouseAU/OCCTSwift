@@ -475,9 +475,27 @@ void OCCTMessengerRemoveAllPrinters(OCCTMessengerRef messenger)
 // output landed in whatever transcript the process was writing. An expected
 // `**** ERR StepFile : Undefined Parsing` from a deliberately malformed file and a genuine kernel
 // complaint are then the same red text on the same stream, which is #3021: a passing run reads as a
-// failing one, and a real error has nothing to distinguish it from an expected one. This swaps the
-// default messenger's printers for one that accumulates, so a scope whose expected OCCT output is
-// known can assert on it rather than merely silencing it.
+// failing one, and a real error has nothing to distinguish it from an expected one. A capture
+// collects that output instead, so a scope whose expected OCCT output is known can assert on it
+// rather than merely silencing it.
+//
+// THE MESSENGER'S PRINTER LIST IS WRITTEN ONCE, WHEN THE IMAGE LOADS, AND NOT AGAIN (#3567).
+// Message_Messenger::Send walks that list with no lock, on whichever thread is printing
+// (Message_Messenger.cxx), and a capture used to clear the list, attach its own printer, and at the
+// end remove and destroy it. A STEP export flushing its statistics on another thread was then
+// walking freed nodes and calling a destroyed printer: a SIGSEGV in 21 of 22 runs of a two-thread
+// loop. The valid export that failed with IFSelect_RetFail beside a capturing test suite is the
+// same fault, caught: OCCT's signal handler turned it into an exception inside
+// XSControl_TransferWriter::TransferWriteShape, which printed "TransferWriteShape, EXCEPTION :
+// SIGSEGV" into the capture and returned IFSelect_RetFail (9 of 28 runs of the IO test bundle).
+// igesMutex() does not help, since the capture never held it and OCCT prints from far more than
+// data exchange.
+//
+// So the list holds one printer this bridge owns, the relay, for the life of the process, and the
+// printers that were there move behind it. Outside a capture the relay hands each message to them
+// as it came; inside one it accumulates the text. Beginning and ending a capture change a flag
+// under the state's mutex, which the relay takes for every message, and nothing OCCT reads without
+// a lock is written after load.
 
 namespace
 {
@@ -489,7 +507,7 @@ const size_t THE_MESSENGER_CAPTURE_LIMIT = 1024 * 1024;
 const char*  THE_MESSENGER_CAPTURE_TRUNCATED =
   "[OCCTSwift: messenger capture truncated at 1048576 bytes]\n";
 
-// The capture's state.
+// The capture's state, and the printers OCCT's output goes to outside a capture.
 //
 // PROCESS-WIDE and not thread-local, unlike the diagnostics ring in OCCTBridge.mm, because
 // Message::DefaultMessenger() is one static object every OCCT translation unit prints through, and
@@ -497,7 +515,7 @@ const char*  THE_MESSENGER_CAPTURE_TRUNCATED =
 // its printers. A thread-local buffer would collect whatever the printing thread happened to be.
 //
 // RECURSIVE, deliberately. occtRecordCaughtException's logging tail sends to this same messenger,
-// so a diagnostic raised while the lock is held re-enters send() on the same thread; a plain
+// so a diagnostic raised while the lock is held re-enters the relay on the same thread; a plain
 // std::mutex deadlocks there and a recursive one records both lines.
 struct OCCTMessengerCaptureState
 {
@@ -505,33 +523,101 @@ struct OCCTMessengerCaptureState
   bool                                          active    = false;
   bool                                          truncated = false;
   std::string                                   text;
-  Handle(Message_Printer)                       printer;
-  NCollection_Sequence<Handle(Message_Printer)> detached;
+  Handle(Message_Printer)                       relay;
+  NCollection_Sequence<Handle(Message_Printer)> host;
 };
 
+// Never destroyed: the relay stays attached until the process ends, and a thread that prints while
+// static destructors run would otherwise lock a mutex that is gone.
 OCCTMessengerCaptureState& occtMessengerCaptureState()
 {
-  static OCCTMessengerCaptureState THE_STATE;
-  return THE_STATE;
+  static OCCTMessengerCaptureState* THE_STATE = new OCCTMessengerCaptureState();
+  return *THE_STATE;
 }
 
-// Accumulates into occtMessengerCaptureState().text instead of into a stream. Message_Printer
-// declares send() const, which is why the buffer is the file static above rather than a member.
-class OCCTMessengerCapturePrinter : public Message_Printer
+// The one printer Message::DefaultMessenger() holds. Every overload Message_Printer declares is
+// forwarded as it arrived, so a host printer that treats a stream or an object differently from a
+// string (Message_PrinterToReport does) still gets the form OCCT sent.
+class OCCTMessengerRelayPrinter : public Message_Printer
 {
-  DEFINE_STANDARD_RTTI_INLINE(OCCTMessengerCapturePrinter, Message_Printer)
+  DEFINE_STANDARD_RTTI_INLINE(OCCTMessengerRelayPrinter, Message_Printer)
+
+public:
+  // Nothing is dropped here: each host printer filters on its own trace level, and the capture on
+  // the level OCCT's default printer has.
+  OCCTMessengerRelayPrinter() { myTraceLevel = Message_Trace; }
+
+  void Send(const TCollection_ExtendedString& theString,
+            const Message_Gravity             theGravity) const override
+  {
+    OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
+    std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    if (aState.active)
+      Message_Printer::Send(theString, theGravity);
+    else
+      for (int index = 1; index <= aState.host.Size(); ++index)
+        aState.host.Value(index)->Send(theString, theGravity);
+  }
+
+  void Send(const char* const theString, const Message_Gravity theGravity) const override
+  {
+    OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
+    std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    if (aState.active)
+      Message_Printer::Send(theString, theGravity);
+    else
+      for (int index = 1; index <= aState.host.Size(); ++index)
+        aState.host.Value(index)->Send(theString, theGravity);
+  }
+
+  void Send(const TCollection_AsciiString& theString,
+            const Message_Gravity          theGravity) const override
+  {
+    send(theString, theGravity);
+  }
+
+  void SendStringStream(const Standard_SStream& theStream,
+                        const Message_Gravity   theGravity) const override
+  {
+    OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
+    std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    if (aState.active)
+      Message_Printer::SendStringStream(theStream, theGravity);
+    else
+      for (int index = 1; index <= aState.host.Size(); ++index)
+        aState.host.Value(index)->SendStringStream(theStream, theGravity);
+  }
+
+  void SendObject(const Handle(Standard_Transient)& theObject,
+                  const Message_Gravity             theGravity) const override
+  {
+    OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
+    std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    if (aState.active)
+      Message_Printer::SendObject(theObject, theGravity);
+    else
+      for (int index = 1; index <= aState.host.Size(); ++index)
+        aState.host.Value(index)->SendObject(theObject, theGravity);
+  }
 
 protected:
+  // Where Message_Printer's own conversions of the other overloads arrive during a capture.
   void send(const TCollection_AsciiString& theString,
             const Message_Gravity          theGravity) const override
   {
-    // Message_PrinterOStream::send's own first line, so the capture holds exactly what OCCT's
-    // default printer would have written and no more.
-    if (theGravity < myTraceLevel)
-      return;
-
     OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
     std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    if (!aState.active)
+    {
+      for (int index = 1; index <= aState.host.Size(); ++index)
+        aState.host.Value(index)->Send(theString, theGravity);
+      return;
+    }
+
+    // Message_PrinterOStream::send's own first line at its default level, so the capture holds
+    // exactly what OCCT's default printer would have written and no more.
+    if (theGravity < Message_Info)
+      return;
 
     const size_t aLength = static_cast<size_t>(theString.Length());
     if (aState.text.size() + aLength + 1 > THE_MESSENGER_CAPTURE_LIMIT)
@@ -549,6 +635,78 @@ protected:
   }
 };
 
+// How many printers are attached to the messenger itself, the relay not counted. Zero unless the
+// host attached one to Message::DefaultMessenger() directly, which nothing in this package does.
+// The caller holds theState.mutex.
+int occtMessengerDirectPrinterCount(const Handle(Message_Messenger)& theMessenger,
+                                    const OCCTMessengerCaptureState& theState)
+{
+  int count = 0;
+  for (NCollection_Sequence<Handle(Message_Printer)>::Iterator anIter(theMessenger->Printers());
+       anIter.More();
+       anIter.Next())
+  {
+    if (anIter.Value() != theState.relay)
+      ++count;
+  }
+  return count;
+}
+
+// Makes the relay the messenger's only printer and moves every other printer behind it.
+//
+// Writes the messenger's list only when it is not already exactly the relay, so after the call at
+// load this is a read. It writes again only if the host attached a printer to the messenger
+// directly, or removed the relay, and that write is as unsynchronised with a printing thread as the
+// host's own was. The caller holds theState.mutex.
+bool occtMessengerRelayInstall(OCCTMessengerCaptureState& theState)
+{
+  const Handle(Message_Messenger)& messenger = Message::DefaultMessenger();
+  if (messenger.IsNull())
+    return false;
+  if (theState.relay.IsNull())
+    theState.relay = new OCCTMessengerRelayPrinter();
+
+  const NCollection_Sequence<Handle(Message_Printer)>& attached = messenger->Printers();
+  if (attached.Size() == 1 && attached.First() == theState.relay)
+    return true;
+
+  for (NCollection_Sequence<Handle(Message_Printer)>::Iterator anIter(attached); anIter.More();
+       anIter.Next())
+  {
+    const Handle(Message_Printer)& printer = anIter.Value();
+    if (printer.IsNull() || printer == theState.relay)
+      continue;
+    bool known = false;
+    for (int index = 1; index <= theState.host.Size() && !known; ++index)
+      known = theState.host.Value(index) == printer;
+    if (!known)
+      theState.host.Append(printer);
+  }
+  messenger->ChangePrinters().Clear();
+  return messenger->AddPrinter(theState.relay);
+}
+
+// Installs the relay while the image loads, before any thread of the process can be printing
+// through OCCT. That is the one moment the messenger's list can be written with nothing reading it.
+struct OCCTMessengerRelayAtLoad
+{
+  OCCTMessengerRelayAtLoad()
+  {
+    try
+    {
+      OCCTMessengerCaptureState&            aState = occtMessengerCaptureState();
+      std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+      occtMessengerRelayInstall(aState);
+    }
+    catch (...)
+    {
+      // Nothing to report to at load. The first capture installs it instead.
+    }
+  }
+};
+
+const OCCTMessengerRelayAtLoad THE_MESSENGER_RELAY_AT_LOAD;
+
 } // namespace
 
 bool OCCTDefaultMessengerBeginCapture()
@@ -559,25 +717,10 @@ bool OCCTDefaultMessengerBeginCapture()
     std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
     if (aState.active)
       return false;
-
-    const Handle(Message_Messenger)& messenger = Message::DefaultMessenger();
-    if (messenger.IsNull())
+    // A read unless the host changed the messenger's list itself since load.
+    if (!occtMessengerRelayInstall(aState))
       return false;
 
-    // Assign, not Append: NCollection_Sequence::Append(NCollection_Sequence&) SPLICES and leaves
-    // its argument empty, and the argument here is the messenger's own live printer list.
-    aState.detached.Assign(messenger->Printers());
-    aState.printer = new OCCTMessengerCapturePrinter();
-    messenger->ChangePrinters().Clear();
-    if (!messenger->AddPrinter(aState.printer))
-    {
-      // Nothing is captured and nothing can be, so put back what was taken rather than leaving the
-      // process with no printers at all, which would silence OCCT for the rest of the run.
-      messenger->ChangePrinters().Assign(aState.detached);
-      aState.detached.Clear();
-      aState.printer.Nullify();
-      return false;
-    }
     aState.text.clear();
     aState.truncated = false;
     aState.active    = true;
@@ -598,21 +741,9 @@ const char* OCCTDefaultMessengerEndCapture()
     std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
     if (!aState.active)
       return nullptr;
-    // Cleared before the restore rather than after, so a throw out of OCCT's own allocation below
-    // leaves the capture beginnable again rather than wedged on with no way back.
+    // The relay goes back to handing messages to the host's printers. Nothing is attached or
+    // detached, so a printer the host attached during the capture is where it was.
     aState.active = false;
-
-    const Handle(Message_Messenger)& messenger = Message::DefaultMessenger();
-    if (!messenger.IsNull())
-    {
-      messenger->RemovePrinter(aState.printer);
-      // Re-attached one at a time rather than assigned back, so a printer the host attached DURING
-      // the capture survives; AddPrinter skips one already in the list.
-      for (int index = 1; index <= aState.detached.Size(); ++index)
-        messenger->AddPrinter(aState.detached.Value(index));
-    }
-    aState.detached.Clear();
-    aState.printer.Nullify();
 
     char* result = static_cast<char*>(malloc(aState.text.size() + 1));
     if (result != nullptr)
@@ -645,12 +776,17 @@ bool OCCTDefaultMessengerIsCapturing()
 
 int OCCTDefaultMessengerPrinterCount()
 {
+  OCCTMessengerCaptureState& aState = occtMessengerCaptureState();
   try
   {
-    const Handle(Message_Messenger)& messenger = Message::DefaultMessenger();
+    std::lock_guard<std::recursive_mutex> aLock(aState.mutex);
+    const Handle(Message_Messenger)&      messenger = Message::DefaultMessenger();
     if (messenger.IsNull())
       return 0;
-    return static_cast<int>(messenger->Printers().Size());
+    // What a message reaches: inside a capture the accumulating relay, outside it the printers
+    // behind the relay, and either way any printer the host attached to the messenger directly.
+    const int reached = aState.active ? 1 : static_cast<int>(aState.host.Size());
+    return reached + occtMessengerDirectPrinterCount(messenger, aState);
   }
   catch (...)
   {
@@ -669,20 +805,32 @@ int OCCTDefaultMessengerPrinterCount()
 // host owns the default messenger: src/Draw/TKDraw/Draw/Draw_BasicCommands.cxx's `dtracelevel`
 // sets the trace level of every printer on it, and a printer drops a message below its level
 // (Message_Printer.hxx). These two functions are that command, and nothing more.
+//
+// The printers whose level is the host's are the ones behind the relay, inside a capture and
+// outside it, and any the host attached to the messenger directly. The relay's own level is not
+// the host's: it passes everything and lets each of those decide. The relay hands a message to the
+// printers behind it under the state's mutex, which both functions hold, so a level set here is
+// not read half-written by a thread that is printing.
 
 namespace
 {
 
-// The printers whose level is the host's: the default messenger's own outside a capture, and the
-// ones a capture set aside inside it. The messenger holds only the capture's accumulating printer
-// while a capture runs, so reading or writing the level there would change what the capture
-// collects and leave the level of the printers that print to the host's stream where it was.
-// The caller holds occtMessengerCaptureState().mutex, since `active` and `detached` are read here.
-const NCollection_Sequence<Handle(Message_Printer)>& occtHostPrinters(
-  const Handle(Message_Messenger)& theMessenger,
-  const OCCTMessengerCaptureState& theState)
+// Calls theVisit with every printer whose trace level is the host's.
+// The caller holds theState.mutex.
+template <typename Visit>
+void occtForEachHostPrinter(const Handle(Message_Messenger)& theMessenger,
+                            const OCCTMessengerCaptureState& theState,
+                            Visit                            theVisit)
 {
-  return theState.active ? theState.detached : theMessenger->Printers();
+  for (int index = 1; index <= theState.host.Size(); ++index)
+    theVisit(theState.host.Value(index));
+  for (NCollection_Sequence<Handle(Message_Printer)>::Iterator anIter(theMessenger->Printers());
+       anIter.More();
+       anIter.Next())
+  {
+    if (!anIter.Value().IsNull() && anIter.Value() != theState.relay)
+      theVisit(anIter.Value());
+  }
 }
 
 } // namespace
@@ -697,15 +845,12 @@ int OCCTDefaultMessengerTraceLevel()
     if (messenger.IsNull())
       return -1;
 
-    const NCollection_Sequence<Handle(Message_Printer)>& printers =
-      occtHostPrinters(messenger, aState);
     int lowest = -1;
-    for (int index = 1; index <= printers.Size(); ++index)
-    {
-      const int level = static_cast<int>(printers.Value(index)->GetTraceLevel());
+    occtForEachHostPrinter(messenger, aState, [&lowest](const Handle(Message_Printer)& printer) {
+      const int level = static_cast<int>(printer->GetTraceLevel());
       if (lowest < 0 || level < lowest)
         lowest = level;
-    }
+    });
     return lowest;
   }
   catch (...)
@@ -728,11 +873,14 @@ int OCCTDefaultMessengerSetTraceLevel(int level)
     if (messenger.IsNull())
       return 0;
 
-    const NCollection_Sequence<Handle(Message_Printer)>& printers =
-      occtHostPrinters(messenger, aState);
-    for (int index = 1; index <= printers.Size(); ++index)
-      printers.Value(index)->SetTraceLevel(static_cast<Message_Gravity>(level));
-    return static_cast<int>(printers.Size());
+    int changed = 0;
+    occtForEachHostPrinter(messenger,
+                           aState,
+                           [&changed, level](const Handle(Message_Printer)& printer) {
+                             printer->SetTraceLevel(static_cast<Message_Gravity>(level));
+                             ++changed;
+                           });
+    return changed;
   }
   catch (...)
   {
