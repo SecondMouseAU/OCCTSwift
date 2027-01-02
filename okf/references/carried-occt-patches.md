@@ -102,6 +102,8 @@ without silently closing it, see
 | `0108-SplitSolid-fillets-consume-all-faces-upstream-1920` | Backport: the solid is lost when fillets consume every original face | [OCCT#1920](https://github.com/Open-Cascade-SAS/OCCT/pull/1920), merged, in no release | bundled OCCT includes the fix |
 | `0109-BRepLib-BuildCurve3d-unconverged-approximation-3745` | `BRepLib::BuildCurve3d` accepts an approximation that ran out of segments and records the requested tolerance on a 3D curve far shorter than its pcurve ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)) | not filed upstream | bundled OCCT includes the fix |
 | `0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634` | Backport of one hunk: a surface intersected with itself rebuilt its B-spline span cache at every evaluation. One of the two costs of [#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747) | [OCCT#1634](https://github.com/Open-Cascade-SAS/OCCT/pull/1634), merged, in no release | bundled OCCT includes the commit |
+| `0119-ChFi3d-fillets-meet-across-a-seam-of-a-periodic-face-upstream-1962` | Backport of our own open fix: two fillets that meet near the seam of a periodic face do not cross, and the corner is closed with most of the face cut away, reported valid ([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749), [#3755](https://github.com/SecondMouseAU/OCCTSwift/issues/3755)) | [OCCT#1961](https://github.com/Open-Cascade-SAS/OCCT/issues/1961) (report) → **[OCCT#1962](https://github.com/Open-Cascade-SAS/OCCT/pull/1962)** (our fix PR, open, base `IR`) | bundled OCCT includes the merged fix |
+| `0120-LocalAnalysis_SurfaceContinuity-IsG2-umbilic-points-of-negative-mean-curvature-3749` | `LocalAnalysis_SurfaceContinuity::IsG2` answers by rounding noise at umbilic points of negative mean curvature, so a sphere's seam is counted as a sharp edge of a fillet corner and the corner is built short. **Requires `0119`** ([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749)) | not filed: upstream rewrote the class in [OCCT#1620](https://github.com/Open-Cascade-SAS/OCCT/pull/1620), merged, in no release | bundled OCCT includes that commit |
 
 **Retired in OCCT 8.0.1** (re-pinned 2026-08-03): `0001`-`0009` and `0013`, shipped upstream as
 OCCT#1323, #1334, #1374, #1377, #1380, #1382, #1331, #1329, #1318 and #1392 respectively. Their
@@ -149,18 +151,24 @@ mistake the rest of this page is about.
 
 ### The xcframework
 
-`Scripts/patches/` holds eighty-one patches, of which the pinned asset carries eighty-one. **These
+`Scripts/patches/` holds eighty-three patches, of which the pinned asset carries eighty-one. **These
 are the counts `CLAUDE.md` used to restate and no longer does** (#2954); both are derived from
 `Scripts/patches/` and `Package.swift` by `check-inventory-prose.py`, which fails the PR that lets
-this page and the tree disagree. The kernel-8.0.2-c4 asset `Package.swift` pins lacks none of them
-(as of 2026-12-26), so **there is no native divergence**, per
-[Pinned kernel patch check](../policies/pinned-kernel-patch-check.md). `0109` is our own fix
-([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)); `0110` is one hunk of an upstream
-commit ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747), which stays open for its
-other cost). The pinned asset was built from a `V8_0_2` tree whose only modifications are the
-eighty-one patches it holds (the modified-file set was computed against the patches' own file lists:
-169 files, none unexplained, see `Package.swift`), so none of a retired patch's edits is in it.
-`0031` left at v4.0.0-kernel.6 and is not in either asset.
+this page and the tree disagree. The kernel-8.0.2-c4 asset `Package.swift` pins lacks two of them,
+`0119` and `0120`, per [Pinned kernel patch check](../policies/pinned-kernel-patch-check.md): they
+were carried for the next carry kernel, and until one is built and pinned only a source build has
+them. `0119` is a backport of our own upstream fix, which is open and not merged
+([OCCT#1962](https://github.com/Open-Cascade-SAS/OCCT/pull/1962)); `0120` is our own fix
+([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749)) and must not be carried without
+`0119`. On the pinned kernel a fillet corner on the seam of a sphere is built 0.9 to 2.4 % short
+with tolerances up to 1.6, and a fillet whose corner the seam passes near loses most of the sphere
+and is reported valid ([#3755](https://github.com/SecondMouseAU/OCCTSwift/issues/3755)). `0109` is
+our own fix ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)); `0110` is one hunk of
+an upstream commit ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747), which stays
+open for its other cost). The pinned asset was built from a `V8_0_2` tree whose only modifications
+are the eighty-one patches it holds (the modified-file set was computed against the patches' own
+file lists: 169 files, none unexplained, see `Package.swift`), so none of a retired patch's edits is
+in it. `0031` left at v4.0.0-kernel.6 and is not in either asset.
 
 **The divergence that stood until v4.0.0-kernel.9 is closed.** `0079` and `0080` were merged after
 v4.0.0-kernel.8 and were live nowhere until the v4.0.0-kernel.9 rebuild pinned both. Both are

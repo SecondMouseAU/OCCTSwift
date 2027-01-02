@@ -58,7 +58,7 @@
 # the stray check in docs/guides/building-occt.md's "Shipping a rebuild" answers it.
 #
 # occt-version: 8.0.2
-# derived against: 81 carried patch(es) in Scripts/patches/, every one of them verified
+# derived against: 83 carried patch(es) in Scripts/patches/, every one of them verified
 # derived against: applied in the tree the rows below were derived from.
 # patch: 0010-Intf_Interference-O1-tangent-zone-checkpoint-breaker-319 79fe529c26ef
 # patch: 0011-XCAFDoc_ShapeTool-AutoNamingScope-341 76898e2438a2
@@ -141,6 +141,8 @@
 # patch: 0108-SplitSolid-fillets-consume-all-faces-upstream-1920 569ed82f8c80
 # patch: 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745 d0afc244f757
 # patch: 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634 5e66a688aefa
+# patch: 0119-ChFi3d-fillets-meet-across-a-seam-of-a-periodic-face-upstream-1962 476273432646
+# patch: 0120-LocalAnalysis_SurfaceContinuity-IsG2-umbilic-points-of-negative-mean-curvature-3749 4bc1339e4afb
 #
 # totals: inline-raise       462 site(s) in  104 class(es)
 # totals: outofline-raise    827 site(s) in  283 class(es)
@@ -148,7 +150,7 @@
 # totals: outofline-throw   3813 site(s) in  834 class(es)
 # totals: outofline-delegated  6120 site(s) in  950 class(es)
 # totals: inherited-live    2586 site(s) in 2586 class(es)
-# totals: inline-dead-at-depth 10007 site(s) in  100 class(es)
+# totals: inline-dead-at-depth 10008 site(s) in  100 class(es)
 #
 # member attribution: 337 of 5069 row(s) carry at least one <file-scope> site, 264 name no member at all
 #
@@ -2968,7 +2970,7 @@ NCollection_IndexedMap inline-raise 10 Standard_NoSuchObject,Standard_OutOfRange
 NCollection_IndexedMap inline-throw 1 Standard_DomainError <file-scope>
 NCollection_IndexedMap inline-dead-at-depth 254 Standard_NoSuchObject,Standard_OutOfRange +70-more,BOPAlgo,BRepOffset,BinMDataStd,BinMDataXtd,BinMXCAFDoc,TopOpeBRep,TopOpeBRepBuild,TopOpeBRepTool
 NCollection_LinearVector inline-raise 13 Standard_OutOfMemory,Standard_OutOfRange <file-scope>
-NCollection_LinearVector inline-dead-at-depth 99 Standard_OutOfMemory,Standard_OutOfRange +23-more,BOPDS,BRepGraph,BRepGraphInc,BRepMesh,GeomFill,OpenGl,QABugs,RWGltf
+NCollection_LinearVector inline-dead-at-depth 100 Standard_OutOfMemory,Standard_OutOfRange +23-more,BOPDS,BRepGraph,BRepGraphInc,BRepMesh,ChFi3d,GeomFill,OpenGl,QABugs
 NCollection_List inline-raise 4 Standard_NoSuchObject <file-scope>
 NCollection_List inline-dead-at-depth 626 Standard_NoSuchObject +133-more,BOPAlgo,BOPTest,BRepOffsetAPI,LocOpe,TopOpeBRep,TopOpeBRepBuild,TopOpeBRepDS,TopOpeBRepTool
 NCollection_Map inline-raise 3 Standard_NoSuchObject,Standard_OutOfRange <file-scope>

@@ -125,3 +125,5 @@ F0107	crash-guard	BRepCheck_Solid copes with more than two outer shells	OCCT#181
 F0108	wrong-answer	SplitSolid keeps the solid when fillets consume every original face	OCCT#1920	-	none
 F0109	wrong-answer	BuildCurve3d does not accept an unconverged approximation	-	-	none
 F0110	hardening	Separate evaluation caches when a surface is intersected with itself	OCCT#1634	-	none
+F0119	wrong-answer	ChFi3d fillets meet across a seam of a periodic face	OCCT#1961 OCCT#1962	-	none
+F0120	wrong-answer	LocalAnalysis_SurfaceContinuity IsG2 at umbilic points of negative mean curvature	OCCT#1620	-	none

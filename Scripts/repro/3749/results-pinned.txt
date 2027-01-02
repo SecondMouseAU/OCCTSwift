@@ -1,0 +1,279 @@
+== turned 0
+vertex (5.000 -0.000 19.365) entries 6
+  edge 0x7823421000 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.5708 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420f80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.5708] G1 0 G2 0 cont 0
+  edge 0x7823420600 degen 0 nfaces 2 same 1 closed 1 type 3/3 range [4.71239 7.6013] G1 1 G2 0 cont 6
+  edge 0x7823420600 degen 0 nfaces 2 same 1 closed 1 type 3/3 range [4.71239 7.6013] G1 1 G2 0 cont 6
+  edge 0x7823420f80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.5708] G1 0 G2 0 cont 0
+  edge 0x7823421000 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.5708 1.83195] G1 0 G2 0 cont 0
+vertex (5.000 5.000 18.708) entries 6
+  edge 0x7823421000 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.5708 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420e00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823421000 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.5708 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420a00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420e00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420a00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (-5.000 5.000 18.708) entries 6
+  edge 0x7823420e00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420e80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420e00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420b00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420e80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420b00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (-5.000 -5.000 18.708) entries 6
+  edge 0x7823420e80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420f00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420e80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420c00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420f00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420c00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (5.000 -5.000 18.708) entries 6
+  edge 0x7823420f00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420f80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.5708] G1 0 G2 0 cont 0
+  edge 0x7823420f80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.5708] G1 0 G2 0 cont 0
+  edge 0x7823420d00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420f00 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420d00 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+== turned 1
+vertex (7.071 -0.000 18.708) entries 8
+  edge 0x7823421100 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823421080 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420680 degen 0 nfaces 2 same 1 closed 1 type 3/3 range [4.71239 7.49261] G1 1 G2 0 cont 6
+  edge 0x7823420680 degen 0 nfaces 2 same 1 closed 1 type 3/3 range [4.71239 7.49261] G1 1 G2 0 cont 6
+  edge 0x7823421100 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420500 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823421080 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420500 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (0.000 7.071 18.708) entries 6
+  edge 0x7823421100 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420b80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823421100 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420380 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420b80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420380 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (-7.071 0.000 18.708) entries 6
+  edge 0x7823420b80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420d80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420b80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420900 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823420d80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420900 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+vertex (-0.000 -7.071 18.708) entries 6
+  edge 0x7823420d80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823421080 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420d80 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420a80 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+  edge 0x7823421080 degen 0 nfaces 2 same 0 closed 0 type 3/0 range [1.30964 1.83195] G1 0 G2 0 cont 0
+  edge 0x7823420a80 degen 0 nfaces 2 same 0 closed 0 type 0/0 range [18.7083 35] G1 0 G2 0 cont 0
+OCCT 8.0.2
+sphere + coaxial cylinder, r 3: root edges 1, valid 1, added 30.402831, largest tolerance 1.82e-05
+    sphere   area  4826.143099
+    bspline  area   146.233845  max distance from the exact torus 7.05e-06
+    cylinder area   521.529118
+    plane    area   113.097336
+    exact added volume of the torus fillet (from the report) 30.402817
+same, sphere frame tilted: root edges 1, valid 1, added 30.402749, largest tolerance 7.14e-05
+    sphere   area  4826.143130
+    bspline  area   146.233863  max distance from the exact torus 6.89e-06
+    cylinder area   521.529118
+    plane    area   113.097336
+control, plane + cylinder: the fillet is a torus
+plane + sphere (hemisphere rim): sphere
+plane + sphere (hemisphere rim): bspline
+plane + sphere (hemisphere rim): plane
+4-gon post, apothem 5, r 2: root edges 5, valid 1, added 17.464829, exact 17.468179, relative -1.92e-04, largest tolerance 2.29e-03
+    sphere   area  4858.670664
+    bspline  area    13.853562  max distance from the exact torus 6.16e-07
+    bspline  area    27.703389  max distance from the exact torus 4.67e-07
+    bspline  area    27.707147  max distance from the exact torus 4.67e-07
+    bspline  area    13.853546  max distance from the exact torus 2.33e-07
+    bspline  area    27.707123  max distance from the exact torus 5.36e-07
+    plane    area   143.448813
+    plane    area   143.448819
+    plane    area   143.448813
+    plane    area   143.448813
+    plane    area   100.000000
+4-gon post, apothem 4.245, r 2: root edges 5, valid 1, added 16.505805, exact 16.509634, relative -2.32e-04, largest tolerance 2.58e-03
+    sphere   area  4893.948660
+    bspline  area    12.312289  max distance from the exact torus 2.66e-07
+    bspline  area    24.622629  max distance from the exact torus 4.91e-07
+    bspline  area    24.622901  max distance from the exact torus 4.60e-07
+    bspline  area    12.312266  max distance from the exact torus 3.71e-07
+    bspline  area    24.622248  max distance from the exact torus 4.60e-07
+    plane    area   119.269445
+    plane    area   119.269448
+    plane    area   119.269446
+    plane    area   119.269446
+    plane    area    72.080100
+5-gon post, apothem 4.8541, r 2: root edges 6, valid 1, added 15.630178, exact 15.632379, relative -1.41e-04, largest tolerance 3.04e-03
+    sphere   area  4881.229416
+    bspline  area     9.793064  max distance from the exact torus 2.01e-07
+    bspline  area    19.585647  max distance from the exact torus 4.40e-07
+    bspline  area    19.585615  max distance from the exact torus 4.40e-07
+    bspline  area     9.793068  max distance from the exact torus 8.43e-07
+    bspline  area    19.585616  max distance from the exact torus 4.40e-07
+    bspline  area    19.584214  max distance from the exact torus 4.40e-07
+    plane    area   100.120051
+    plane    area   100.120053
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area    85.595086
+4-gon post, apothem 5, r 2, a corner on the sphere seam: root edges 4, valid 1, added 17.181321, exact 17.468179, relative -1.64e-02, largest tolerance 8.51e-01
+    sphere   area  4859.260593
+    bspline  area     2.802339  max distance from the exact torus 5.50e-01
+    bspline  area    25.785029  max distance from the exact torus 5.15e-07
+    bspline  area    27.706681  max distance from the exact torus 5.36e-07
+    bspline  area    27.707122  max distance from the exact torus 4.67e-07
+    bspline  area    26.272602  max distance from the exact torus 5.56e-07
+    plane    area   143.448815
+    plane    area   143.448813
+    plane    area   143.448813
+    plane    area   143.448813
+    plane    area   100.000000
+4-gon post, apothem 4.245, r 2, a corner on the sphere seam: root edges 4, valid 1, added 16.192236, exact 16.509634, relative -1.92e-02, largest tolerance 2.85e-01
+    sphere   area  4894.555841
+    bspline  area     2.859347  max distance from the exact torus 5.75e-01
+    bspline  area    22.697699  max distance from the exact torus 1.41e-07
+    bspline  area    24.623016  max distance from the exact torus 4.60e-07
+    bspline  area    24.624724  max distance from the exact torus 4.60e-07
+    bspline  area    23.127426  max distance from the exact torus 1.78e-07
+    plane    area   119.269447
+    plane    area   119.269446
+    plane    area   119.269446
+    plane    area   119.269446
+    plane    area    72.080100
+5-gon post, apothem 4.8541, r 2, a corner on the sphere seam: root edges 5, valid 1, added 15.488405, exact 15.632379, relative -9.21e-03, largest tolerance 1.89e-01
+    sphere   area  4881.471195
+    bspline  area     2.173804  max distance from the exact torus 3.24e-01
+    bspline  area    18.213582  max distance from the exact torus 3.09e-07
+    bspline  area    19.585016  max distance from the exact torus 4.40e-07
+    bspline  area    19.585663  max distance from the exact torus 4.40e-07
+    bspline  area    18.551608  max distance from the exact torus 1.94e-07
+    bspline  area    19.585481  max distance from the exact torus 4.40e-07
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area   100.120051
+    plane    area    85.595086
+rect theta 45 turn 0: root edges 4, valid 1, added 17.341091, largest tolerance 8.94e-01
+    sphere   area  4859.978255
+    bspline  area     2.811894
+    bspline  area    28.323045
+    bspline  area    24.351290
+    bspline  area    31.182531
+    bspline  area    23.859253
+    plane    area   132.272876
+    plane    area   158.160013
+    plane    area   128.649161
+    plane    area   155.062031
+    plane    area    99.000000
+rect theta 45 turn 13: root edges 5, valid 1, added 17.627870, largest tolerance 5.61e-03
+    sphere   area  4859.385978
+    bspline  area    26.848936
+    bspline  area    24.351287
+    bspline  area    31.182532
+    bspline  area     3.395974
+    bspline  area    25.305530
+    plane    area   132.272876
+    plane    area   158.160007
+    plane    area   128.649161
+    plane    area   155.062031
+    plane    area    99.000000
+rect theta 30 turn 0: root edges 4, valid 1, added 17.779507, largest tolerance 6.67e-01
+    sphere   area  4858.509969
+    bspline  area     3.513691
+    bspline  area    26.751676
+    bspline  area    23.142641
+    bspline  area    32.514747
+    bspline  area    25.223967
+    plane    area   163.678974
+    plane    area   138.531350
+    plane    area   125.251226
+    plane    area   152.851653
+    plane    area    99.000000
+rect theta 30 turn 13: root edges 5, valid 1, added 17.989203, largest tolerance 6.31e-03
+    sphere   area  4858.129578
+    bspline  area    24.993222
+    bspline  area    23.142659
+    bspline  area    32.514725
+    bspline  area     4.243201
+    bspline  area    26.626168
+    plane    area   138.531350
+    plane    area   163.694873
+    plane    area   125.251226
+    plane    area   152.851653
+    plane    area    99.000000
+rect theta 60 turn 0: root edges 4, valid 1, added 17.530637, largest tolerance 1.63e-01
+    sphere   area  4859.743406
+    bspline  area     3.206716
+    bspline  area    29.742593
+    bspline  area    25.346569
+    bspline  area    29.665082
+    bspline  area    22.541621
+    plane    area   132.494687
+    plane    area   128.789548
+    plane    area   153.399172
+    plane    area   160.294572
+    plane    area    99.000000
+rect theta 60 turn 13: root edges 5, valid 1, added 17.684125, largest tolerance 2.14e-03
+    sphere   area  4859.220065
+    bspline  area    29.315815
+    bspline  area    25.346229
+    bspline  area    29.663675
+    bspline  area     2.443550
+    bspline  area    24.369104
+    plane    area   128.789548
+    plane    area   153.399172
+    plane    area   160.294572
+    plane    area   132.495941
+    plane    area    99.000000
+rect theta 10 turn 0: root edges 4, valid 1, added 18.595440, largest tolerance 1.55e+00
+    sphere   area  4854.290757
+    bspline  area     5.050977
+    bspline  area    25.849310
+    bspline  area    21.124763
+    bspline  area    34.078597
+    bspline  area    27.288486
+    plane    area   171.661057
+    plane    area   150.928516
+    plane    area   154.730260
+    plane    area   121.745984
+    plane    area    99.000000
+rect theta 10 turn 13: root edges 5, valid 1, added 19.051396, largest tolerance 7.61e-03
+    sphere   area  4854.157515
+    bspline  area    23.472851
+    bspline  area    21.124723
+    bspline  area    34.078573
+    bspline  area     5.564563
+    bspline  area    28.677656
+    plane    area   150.928516
+    plane    area   171.744078
+    plane    area   154.730260
+    plane    area   121.745984
+    plane    area    99.000000
+rect theta 80 turn 0: root edges 4, valid 1, added 18.022907, largest tolerance 2.93e-01
+    sphere   area  4857.474078
+    bspline  area     4.306396
+    bspline  area    32.004080
+    bspline  area    26.440290
+    bspline  area    27.264261
+    bspline  area    21.173682
+    plane    area   137.865716
+    plane    area   128.595056
+    plane    area   148.679960
+    plane    area   171.669182
+    plane    area    99.000000
+rect theta 80 turn 13: root edges 5, valid 1, added -31850.717699, largest tolerance 1.32e+01
+    sphere   area   771.929167
+    bspline  area    32.004078
+    bspline  area    26.440539
+    bspline  area   968.253949
+    bspline  area    27.258591
+    bspline  area    22.135178
+    plane    area   128.595056
+    plane    area   148.679960
+    plane    area   171.669182
+    plane    area   137.915004
+    plane    area    99.000000
