@@ -19,8 +19,8 @@ import Testing
 //
 // The tests mesh at 0.5 / 0.5 only, which is bounded on the folded surface as well: it takes
 // about a second and gives 14412 triangles here. The C++ probe of the same sweep gives 7346
-// folded and 314 for the surface the sweep should have built. A kernel that builds the right surface passes these tests too, so they do not pin
-// the refusal itself.
+// folded and 314 for the surface the sweep should have built. A kernel that builds the right
+// surface passes these tests too, so they do not pin the refusal itself.
 @Suite("pipeShell guided sweep fold")
 struct GuidedSweepFoldTests {
     private struct Fixture {

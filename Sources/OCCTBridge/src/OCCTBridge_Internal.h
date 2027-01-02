@@ -4585,7 +4585,8 @@ bool occtGuidedSweepIsFolded(const BRepOffsetAPI_MakePipeShell& pipeShell);
 // makes no such claim and is returned unchecked.
 //
 // #3684: `guided` is true for a sweep oriented by an auxiliary spine, which is refused when its
-// surface missed the sweep's tolerance as far as occtGuidedSweepIsFolded describes.
+// surface is more than a hundred times outside the sweep's tolerance: ErrorOnSurface() above 1e-2
+// against a Tol3d of 1e-4, the bound occtGuidedSweepIsFolded holds and gives the measurements for.
 inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell,
                                         bool                         solid,
                                         bool                         guided = false)
