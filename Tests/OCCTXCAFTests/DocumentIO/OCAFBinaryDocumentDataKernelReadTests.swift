@@ -234,10 +234,10 @@ struct OCAFBinaryDocumentDataKernelReadTests {
                 return slot != nil && !sanitized
             }()
 
-            private static let lock = NSLock()
-            nonisolated(unsafe) private static var users = 0
             /// A logger that was installed before this one (Malloc Stack Logging), still called.
-            nonisolated(unsafe) private static var previous: Logger?
+            ///
+            /// Read once, before this one is published.
+            private static let previous: Logger? = slot?.pointee
 
             // `stack_logging_type_alloc` is 2 and `stack_logging_type_dealloc` 4. A `realloc` is
             // both, and carries its new size in the third argument where `malloc` and `calloc`
@@ -250,28 +250,34 @@ struct OCAFBinaryDocumentDataKernelReadTests {
                     key, UnsafeRawPointer(bitPattern: UInt(bitPattern: count) &+ size))
             }
 
+            /// Publishes the logger, once, and leaves it in place for the life of the process.
+            ///
+            /// It is never taken out again, deliberately. Every thread of the process reads
+            /// `malloc_logger` on every allocation, with no lock, so putting the old value back
+            /// races a thread that has tested the pointer and not yet called through it. The
+            /// first version of this meter restored it after each measurement, and the whole
+            /// test process died in CI at exactly that moment, between the end of one measuring
+            /// test and the start of the next. Left in place, the logger costs a thread that is
+            /// not measuring one thread-specific read per allocation.
+            ///
+            /// Everything the logger reads is initialised before the pointer is stored.
+            private static let installed: Bool = {
+                guard let slot else { return false }
+                _ = key
+                _ = previous
+                slot.pointee = logger
+                return true
+            }()
+
             /// Runs `body` and returns its result with the bytes this thread requested in it.
             ///
             /// `body` must not suspend: a task that resumes on another thread leaves its count
             /// behind.
             static func measure<T>(_ body: () throws -> T) rethrows -> (value: T, bytes: Int) {
-                let key = key  // initialised before the logger can run
-                lock.withLock {
-                    if users == 0, let slot {
-                        previous = slot.pointee
-                        slot.pointee = logger
-                    }
-                    users += 1
-                }
+                _ = installed
                 let outer = pthread_getspecific(key)
                 pthread_setspecific(key, UnsafeRawPointer(bitPattern: 1))
-                defer {
-                    pthread_setspecific(key, outer)
-                    lock.withLock {
-                        users -= 1
-                        if users == 0, let slot { slot.pointee = previous }
-                    }
-                }
+                defer { pthread_setspecific(key, outer) }
                 let value = try body()
                 let count = pthread_getspecific(key)
                 return (value, Int(UInt(bitPattern: count)) - 1)
