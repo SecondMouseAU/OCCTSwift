@@ -51,7 +51,7 @@ if let report = box.analyze(tolerance: 1e-3) {
 
 ## Orientation: forward-facing solids
 
-A solid built by `sweep`/`loft`/`revolve` can come out **inward-oriented** (its faces point the
+A solid built by `sweep` or `revolve` can come out **inward-oriented** (its faces point the
 wrong way), which breaks downstream booleans and `volume`. `signedVolume` reveals it, negative means
 reversed, and `orientedForward()` fixes it:
 
@@ -65,6 +65,13 @@ let forward = solid.orientedForward()!   // outward-oriented; positive volume
 
 `volume` returns the **absolute** value (or `nil` if invalid); `signedVolume` keeps the sign, so it
 doubles as an orientation probe.
+
+**`loft` is the exception: refuse its negative result, do not turn it.**
+`BRepOffsetAPI_ThruSections` already reverses an inward-facing shell before it returns, so a loft
+whose `signedVolume` is still negative is not a sound solid facing the wrong way. In every case
+measured its wall crossed itself, and `orientedForward()` turns the sign and keeps the crossing
+([#3742](https://github.com/SecondMouseAU/OCCTSwift/issues/3742)). The recipe is in
+[Booleans](booleans.md#recipe-trust-a-loft-result-before-cutting-with-it).
 
 ## Repairing defects
 

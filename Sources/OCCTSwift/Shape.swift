@@ -2898,10 +2898,18 @@ public final class Shape: @unchecked Sendable {
     ///   `nil` if the check could not complete within `timeout`, or could not answer the question
     ///   at all (**indeterminate**, treat as "unknown", not "clean").
     ///
-    /// Validate-at-the-source recipe for an open loft result before using it in a boolean:
+    /// Screening an open loft result before using it in a boolean. A loft whose ``signedVolume``
+    /// is negative is refused rather than turned with ``orientedForward()``: the kernel already
+    /// reverses an inward-facing loft, so a negative one has a wall that crosses itself (#3742).
+    /// Passing both tests does not prove the loft sound, because a fold can have a positive volume
+    /// and read `false` here (#3675).
     /// ```swift
-    /// guard let solid = Shape.loft(profiles: ps, ruled: false)?.orientedForward(),
-    ///       solid.isSelfIntersecting() == false else { /* reject */ }
+    /// let ps = [0.0, 5, 10].map {
+    ///     Wire.circle(origin: SIMD3(0, 0, $0), normal: SIMD3(0, 0, 1), radius: 2)!
+    /// }
+    /// guard let solid = Shape.loft(profiles: ps, ruled: false),
+    ///       solid.signedVolume > 0,
+    ///       solid.isSelfIntersecting() == false else { /* reject */ return }
     /// ```
     public func isSelfIntersecting(timeout: Double = 30) -> Bool? {
         switch OCCTShapeSelfIntersectsBounded(handle, timeout) {
