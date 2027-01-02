@@ -32,6 +32,19 @@ A STEP file written with a material density (`AssemblyNode.setPhysicalMaterial`)
 
 The patch is carried and **not yet in the pinned kernel**: the file changes at the repin that pins it. `Kernel.hasFix("F0113")` answers `true` on a kernel that writes the corrected unit. Reported upstream by another party as [OCCT#1690](https://github.com/Open-Cascade-SAS/OCCT/issues/1690); reproducer in `Scripts/repro/3701/`.
 
+### The loft recipe in the Booleans cookbook refuses a negative `signedVolume` instead of turning it (#3742)
+
+"Trust a loft result before cutting with it" used to take `orientedForward()` of the loft and then require `isSelfIntersecting() == false`, which accepts a loft whose wall lies on itself: a cylinder lofted through z = 0, 10 and 5 reads `signedVolume == -62.83`, and turned it reads `+62.83`, `isValid == true` and `isSelfIntersecting() == false`. The kernel already reverses an inward-facing loft, so a loft that is still negative is refused:
+
+```swift
+guard let solid = Shape.loft(profiles: sections, solid: true, ruled: false),
+      solid.signedVolume > 0,
+      solid.isSelfIntersecting() == false
+else { return }
+```
+
+Neither test proves a loft sound. A loft through z = 0, 10, 5 and 20 is folded, has a positive volume and reads `false`; subtracted from a box across the fold it removed 0.0003 of the 37.70 a sound cylinder would have. The cookbook, `isSelfIntersecting(timeout:)` and `orientedForward()` now say so. Documentation only: no API or behaviour changes.
+
 ### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
 
 The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.

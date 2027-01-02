@@ -567,9 +567,16 @@ Backed by `BOPAlgo_ArgumentAnalyzer`'s self-interference test. Expensive (second
 - **Parameters:** `timeout`, seconds before the check *asks* OCCT to give up (default 30); the actual return can be later. `0` or negative = unbounded.
 - **Returns:** `true` = self-interference found; `false` = shape is clean; `nil` = indeterminate (timed out, rejected, or errored, treat as "unknown", not "clean").
 - **OCCT:** `BOPAlgo_ArgumentAnalyzer` (via `OCCTShapeSelfIntersectsBounded`), reading `GetCheckResult()` rather than `HasFaulty()`.
-- **Example:**
+- **Example:** screening an open loft before a boolean. A loft whose `signedVolume` is negative is
+  refused rather than turned with `orientedForward()`: the kernel already reverses an inward-facing
+  loft, so a negative one has a wall that crosses itself (#3742). Passing both tests does not prove
+  the loft sound, because a fold can have a positive volume and read `false` here (#3675).
   ```swift
-  guard let solid = Shape.loft(profiles: ps, ruled: false)?.orientedForward(),
+  let ps = [0.0, 5, 10].map {
+      Wire.circle(origin: SIMD3(0, 0, $0), normal: SIMD3(0, 0, 1), radius: 2)!
+  }
+  guard let solid = Shape.loft(profiles: ps, ruled: false),
+        solid.signedVolume > 0,
         solid.isSelfIntersecting() == false else { /* reject */ return }
   ```
 
@@ -1112,6 +1119,10 @@ Reverses orientation only when `signedVolume < 0`. Already-correct solids, shell
 - **Note:** This reads `signedVolume`, the flux integral, precisely so it still normalises an open
   shell. A strict volume test would report nothing for a pipe sweep and quietly stop normalising the
   case it exists for.
+- **Important:** do not use it on a `loft` result. `BRepOffsetAPI_ThruSections` already reverses an
+  inward-facing shell, so a loft whose `signedVolume` is still negative has a wall that crosses
+  itself, and this turns the sign and keeps the crossing (#3742). Refuse that loft instead; see the
+  [Booleans cookbook](../guides/cookbook/booleans.md#recipe-trust-a-loft-result-before-cutting-with-it).
 - **Example:**
   ```swift
   if let solid = Shape.sweep(profile: profile, along: path)?.orientedForward() {
