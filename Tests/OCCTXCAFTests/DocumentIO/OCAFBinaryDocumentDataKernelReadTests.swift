@@ -193,14 +193,89 @@ struct OCAFBinaryDocumentDataKernelReadTests {
     }
 
     #if canImport(Darwin)
-        /// Bytes the malloc zones hold now.
+        /// Counts the bytes the calling thread asks the allocator for, and no other thread's.
         ///
-        /// A declared span that was allocated stays in this count for as long as the loaded
-        /// document holds it.
-        private func heapInUse() -> Int {
-            var stats = malloc_statistics_t()
-            malloc_zone_statistics(nil, &stats)
-            return Int(stats.size_in_use)
+        /// The span test used to read `malloc_zone_statistics` before and after a load. That
+        /// figure is the whole process: a suite running beside this one that held a few hundred
+        /// megabytes across the load put them in the delta, and the test failed on a kernel with
+        /// nothing wrong (two full runs in ten on a loaded machine).
+        ///
+        /// libmalloc calls the function `malloc_logger` points at on every `malloc`, `calloc`,
+        /// `realloc` and `free`, on the thread that made the call, with the size requested. The
+        /// logger here adds the size to a slot in thread-specific storage, and only a thread
+        /// that is measuring has one, so what another thread allocates never reaches the count.
+        /// It also counts what a load allocates and frees before it returns, which the heap
+        /// statistics could not see.
+        ///
+        /// The logger must not allocate: it runs inside the allocator. It reads and writes
+        /// thread-specific storage and nothing else, and the count is the slot's own pointer
+        /// value, offset by one so a count of zero is not a null slot.
+        private enum ThreadAllocationMeter {
+            typealias Logger = @convention(c) (UInt32, UInt, UInt, UInt, UInt, UInt32) -> Void
+
+            private static let key: pthread_key_t = {
+                var key = pthread_key_t()
+                pthread_key_create(&key, nil)
+                return key
+            }()
+
+            /// libmalloc's `malloc_logger`, found by name: the symbol is exported and not declared
+            /// in the SDK headers. `RTLD_DEFAULT` is -2.
+            nonisolated(unsafe) private static let slot: UnsafeMutablePointer<Logger?>? = dlsym(
+                UnsafeMutableRawPointer(bitPattern: -2), "malloc_logger")?
+                .assumingMemoryBound(to: Logger?.self)
+
+            /// A sanitizer runtime interposes `malloc` itself, so libmalloc's entry points and
+            /// their logger are never reached and the meter would read zero for any load.
+            static let isAvailable: Bool = {
+                let process = UnsafeMutableRawPointer(bitPattern: -2)
+                let sanitized =
+                    dlsym(process, "__asan_init") != nil || dlsym(process, "__tsan_init") != nil
+                return slot != nil && !sanitized
+            }()
+
+            private static let lock = NSLock()
+            nonisolated(unsafe) private static var users = 0
+            /// A logger that was installed before this one (Malloc Stack Logging), still called.
+            nonisolated(unsafe) private static var previous: Logger?
+
+            // `stack_logging_type_alloc` is 2 and `stack_logging_type_dealloc` 4. A `realloc` is
+            // both, and carries its new size in the third argument where `malloc` and `calloc`
+            // carry theirs in the second.
+            private static let logger: Logger = { type, zone, second, third, result, skip in
+                previous?(type, zone, second, third, result, skip)
+                guard type & 2 != 0, let count = pthread_getspecific(key) else { return }
+                let size = type & 4 != 0 ? third : second
+                pthread_setspecific(
+                    key, UnsafeRawPointer(bitPattern: UInt(bitPattern: count) &+ size))
+            }
+
+            /// Runs `body` and returns its result with the bytes this thread requested in it.
+            ///
+            /// `body` must not suspend: a task that resumes on another thread leaves its count
+            /// behind.
+            static func measure<T>(_ body: () throws -> T) rethrows -> (value: T, bytes: Int) {
+                let key = key  // initialised before the logger can run
+                lock.withLock {
+                    if users == 0, let slot {
+                        previous = slot.pointee
+                        slot.pointee = logger
+                    }
+                    users += 1
+                }
+                let outer = pthread_getspecific(key)
+                pthread_setspecific(key, UnsafeRawPointer(bitPattern: 1))
+                defer {
+                    pthread_setspecific(key, outer)
+                    lock.withLock {
+                        users -= 1
+                        if users == 0, let slot { slot.pointee = previous }
+                    }
+                }
+                let value = try body()
+                let count = pthread_getspecific(key)
+                return (value, Int(UInt(bitPattern: count)) - 1)
+            }
         }
     #endif
 
@@ -209,15 +284,18 @@ struct OCAFBinaryDocumentDataKernelReadTests {
     /// One array or list attribute whose record declares a span far larger than it holds.
     ///
     /// `retained` is the size, in bytes, an unpatched kernel leaves allocated in the loaded
-    /// document: the attribute keeps the array it allocated, or the list nodes it appended.
+    /// document: the attribute keeps the array it allocated, or the list nodes it appended. It
+    /// requests at least that much, and a temporary array besides in the cases that use one.
     private struct SpanCase: Sendable {
         let kind: String
         let span: Int
         let retained: Int
     }
 
-    /// What a refused record may allocate: far below the 128 MiB or more every unpatched case holds.
-    private static let growthLimit = 64 << 20
+    /// What the load of a refused record may request from the allocator: far below the 128 MiB
+    /// or more every unpatched case requests, and far above the 3 MiB a load of one of these
+    /// files was measured to request (the same figure for every case, to within 40 bytes).
+    private static let requestLimit = 64 << 20
 
     private static let spanCases: [SpanCase] = [
         SpanCase(
@@ -246,23 +324,21 @@ struct OCAFBinaryDocumentDataKernelReadTests {
     func declaredSpanIsBoundedByTheRecord() throws {
         for c in Self.spanCases {
             let bytes = Self.document(kind: c.kind, payload: Blob.ints(1, c.span))
-            var result: (document: Document?, status: ReaderStatus) = (nil, .ok)
+            let result: (document: Document?, status: ReaderStatus)
             #if canImport(Darwin)
-                // The malloc zones are shared with every suite running beside this one, and their
-                // allocations only ever add to the figure, so the smallest of three loads is the
-                // one that measures this file. An unpatched kernel holds `retained` bytes on each.
-                var smallest = Int.max
-                for _ in 0..<3 {
-                    result = (nil, .ok)  // release the last attempt's document before measuring
-                    let before = heapInUse()
+                if ThreadAllocationMeter.isAvailable {
+                    // What this thread requested during the load, so a suite allocating beside
+                    // this one is not in the figure. An unpatched kernel requests `retained`
+                    // bytes or more.
+                    let measured = try ThreadAllocationMeter.measure { try load(bytes) }
+                    result = measured.value
+                    #expect(
+                        measured.bytes < Self.requestLimit,
+                        "\(c.kind) span \(c.span): the load requested \(measured.bytes) bytes (unpatched: \(c.retained) or more)"
+                    )
+                } else {
                     result = try load(bytes)
-                    smallest = min(smallest, heapInUse() - before)
-                    if smallest < Self.growthLimit { break }
                 }
-                #expect(
-                    smallest < Self.growthLimit,
-                    "\(c.kind) span \(c.span): the load allocated \(smallest) bytes (unpatched: \(c.retained))"
-                )
             #else
                 result = try load(bytes)
             #endif
@@ -273,6 +349,63 @@ struct OCAFBinaryDocumentDataKernelReadTests {
             withExtendedLifetime(result.document) {}
         }
     }
+
+    #if canImport(Darwin)
+        /// A thread that allocates and frees a mebibyte at a time until told to stop.
+        private final class AllocatingNeighbour: @unchecked Sendable {
+            private let lock = NSLock()
+            private var count = 0
+            private var stopping = false
+            private var finished = false
+
+            var rounds: Int { lock.withLock { count } }
+
+            func start() {
+                Thread.detachNewThread { [self] in
+                    while !lock.withLock({ stopping }) {
+                        free(malloc(1 << 20))
+                        lock.withLock { count += 1 }
+                    }
+                    lock.withLock { finished = true }
+                }
+            }
+
+            func stop() {
+                lock.withLock { stopping = true }
+                while !lock.withLock({ finished }) { usleep(1000) }
+            }
+        }
+
+        /// The control for the measurement the span test rests on.
+        ///
+        /// The neighbour requests 64 MiB or more while this thread requests exactly 10 MiB. A
+        /// meter that read the process, as the heap statistics did, reports both; one that is
+        /// not reached by the allocator reports none.
+        @Test(
+            "The allocation meter counts what this thread requests and not what another does",
+            .enabled(if: ThreadAllocationMeter.isAvailable))
+        func meterCountsTheCallingThreadOnly() {
+            let neighbour = AllocatingNeighbour()
+            neighbour.start()
+            defer { neighbour.stop() }
+            let mebibyte = 1 << 20
+            let measured = ThreadAllocationMeter.measure { () -> Int in
+                let before = neighbour.rounds
+                let first = malloc(3 * mebibyte)
+                let second = calloc(2, mebibyte)
+                let third = realloc(first, 5 * mebibyte)
+                while neighbour.rounds < before + 64 { usleep(1000) }
+                free(second)
+                free(third)
+                return neighbour.rounds - before
+            }
+            #expect(measured.value >= 64, "the neighbour allocated during the measurement")
+            #expect(measured.bytes >= 10 * mebibyte, "counted \(measured.bytes) bytes")
+            #expect(
+                measured.bytes < 10 * mebibyte + (64 << 10),
+                "counted \(measured.bytes) bytes, so another thread's are in it")
+        }
+    #endif
 
     @Test(
         "A span the record does hold loads, so the bound is not a refusal of every array")
