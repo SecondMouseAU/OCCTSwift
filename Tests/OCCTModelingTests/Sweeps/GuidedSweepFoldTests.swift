@@ -1,5 +1,5 @@
+import Foundation
 import Testing
-import simd
 
 @testable import OCCTSwift
 
@@ -38,10 +38,10 @@ struct GuidedSweepFoldTests {
         }
         let path = try #require(Wire.interpolate(through: points, closed: true))
         func side(_ u: Double) throws -> SIMD3<Double> {
-            simd_normalize(simd_cross(SIMD3(0, 0, 1), try #require(path.tangent(at: u))))
+            normalizedVector(crossProduct(SIMD3(0, 0, 1), try #require(path.tangent(at: u))))
         }
         let x = try side(0)
-        let y = simd_cross(simd_normalize(try #require(path.tangent(at: 0))), x)
+        let y = crossProduct(normalizedVector(try #require(path.tangent(at: 0))), x)
         let p = try #require(path.point(at: 0))
         let corners: [SIMD3<Double>] = [
             p + 2 * x + 2 * y, p - 2 * x + 2 * y, p - 2 * x - 2 * y, p + 2 * x - 2 * y,
@@ -97,6 +97,7 @@ struct GuidedSweepFoldTests {
         let line = try #require(Wire.line(from: .zero, to: SIMD3(0, 0, 20)))
         let beside = try #require(Wire.line(from: SIMD3(5, 0, 0), to: SIMD3(5, 8, 20)))
         let round = try #require(Wire.circle(radius: 2))
-        #expect(Shape.pipeShell(spine: line, profile: round, mode: .auxiliary(spine: beside)) != nil)
+        #expect(
+            Shape.pipeShell(spine: line, profile: round, mode: .auxiliary(spine: beside)) != nil)
     }
 }
