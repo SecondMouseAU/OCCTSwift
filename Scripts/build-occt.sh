@@ -8,7 +8,7 @@
 # --flavour vanilla  OCCT exactly as tagged, no carried patch: the LTS kernel. The tree must be
 #                    pristine, since this script never reverts a patch (see below).
 #
-# This script downloads OCCT source and builds it as static libraries
+# This script downloads OCCT source, at the commit OCCT_COMMIT names below, and builds it as static libraries
 # for iOS (arm64), iOS Simulator (arm64), and macOS (arm64).
 # The result is an XCFramework at Libraries/OCCT.xcframework.
 #
@@ -44,7 +44,7 @@ set -e
 # a non-zero status at all: a compiler crash, an OOM kill, a full disk.
 #
 # The list is the toolkit set of a healthy OCCT V8_0_1 or V8_0_2 build (the tags differ by no
-# public header). If an OCCT upgrade legitimately adds
+# public header), and the commit pinned below configures the same forty-nine. If an OCCT upgrade legitimately adds
 # or renames one, update it here in the same commit; a check that needs weakening is a signal to
 # look at the other measurement first.
 REQUIRED_TOOLKITS="TKBin TKBinL TKBinTObj TKBinXCAF TKBO TKBool TKBRep TKCAF TKCDF TKDE TKDECascade TKDEGLTF TKDEIGES TKDEOBJ TKDEPLY TKDESTEP TKDESTL TKDEVRML TKernel TKExpress TKFeat TKFillet TKG2d TKG3d TKGeomAlgo TKGeomBase TKHelix TKHLR TKLCAF TKMath TKMesh TKOffset TKPrim TKRWMesh TKService TKShHealing TKStd TKStdL TKTObj TKTopAlgo TKV3d TKVCAF TKXCAF TKXMesh TKXml TKXmlL TKXmlTObj TKXmlXCAF TKXSBase"
@@ -77,8 +77,14 @@ require_toolkits() {
 }
 
 
-OCCT_VERSION="8.0.2"
+OCCT_VERSION="8.1.0"
 OCCT_RC=""
+# This branch builds an untagged commit of upstream's development branch (IR), so the source is
+# pinned by commit and not by tag. OCCT_VERSION is what that source calls itself in
+# adm/cmake/version.cmake (8.1.0, with OCC_VERSION_DEVELOPMENT "dev1"): it names no release, and
+# no V8_1_0 tag exists. When OCCT_COMMIT is empty the tag rule below applies again, which is how
+# this returns to a release once 8.1.0 is tagged.
+OCCT_COMMIT="2a8aecd51e438ea3d940cd92924588b53db195a0"
 # Pre-release tags use format V8_0_0_rc5 / V8_0_0_beta2; the p1 hot-patch is V8_0_0_p1; GA is V8_0_0
 # and the 8.0.1 and 8.0.2 maintenance releases are V8_0_1 and V8_0_2, all plain, so OCCT_RC is empty
 # for a GA tag. This line is the one place the version lives: Scripts/build-occt-wasm.sh reads it
@@ -88,6 +94,8 @@ if [ -n "$OCCT_RC" ]; then
 else
     OCCT_TAG="V${OCCT_VERSION//./_}"
 fi
+# The name the checks and messages below use for the pinned source: the commit when there is one.
+[ -n "$OCCT_COMMIT" ] && OCCT_TAG="$OCCT_COMMIT"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -191,8 +199,16 @@ FILE_PREFIX_MAP="$(file_prefix_map_flags)"
 
 if [ ! -d "occt-src" ]; then
     echo ">>> Downloading OCCT source..."
-    git clone --depth 1 --branch "$OCCT_TAG" \
-        https://github.com/Open-Cascade-SAS/OCCT.git occt-src
+    if [ -n "$OCCT_COMMIT" ]; then
+        # `git clone --branch` takes a branch or a tag, not a commit, so fetch the one commit.
+        git init -q occt-src
+        git -C occt-src remote add origin https://github.com/Open-Cascade-SAS/OCCT.git
+        git -C occt-src fetch --depth 1 origin "$OCCT_COMMIT"
+        git -C occt-src checkout -q --detach FETCH_HEAD
+    else
+        git clone --depth 1 --branch "$OCCT_TAG" \
+            https://github.com/Open-Cascade-SAS/OCCT.git occt-src
+    fi
 else
     # Reuse the tree only when it is at the tag this script names. Testing for the directory alone
     # (what this did until the 8.0.1 re-pin) makes a version bump a silent no-op on any machine that
@@ -204,7 +220,11 @@ else
     # HEAD), so a repeated run of the same version still reuses the tree. A mismatch aborts rather
     # than resetting: an investigation may have left a diagnostic probe or a half-written patch here,
     # and destroying that silently would be worse than one manual step per version bump.
-    CURRENT_TAG="$(git -C occt-src describe --tags --exact-match HEAD 2>/dev/null || true)"
+    if [ -n "$OCCT_COMMIT" ]; then
+        CURRENT_TAG="$(git -C occt-src rev-parse HEAD 2>/dev/null || true)"
+    else
+        CURRENT_TAG="$(git -C occt-src describe --tags --exact-match HEAD 2>/dev/null || true)"
+    fi
     if [ "$CURRENT_TAG" = "$OCCT_TAG" ]; then
         echo ">>> OCCT source already at $OCCT_TAG, skipping download"
     else
