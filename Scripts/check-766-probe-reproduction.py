@@ -148,7 +148,9 @@ only place that says what the defect was (`GPropCylConeTests.swift`, `BisectorDo
 and `Scripts/repro/2992/README.md` cite them for that); leaving it red teaches people to read past
 a failing check. Four were in that position on the `kernel-8.0.2-c1` pin (#3537), explained by
 carried patches `0075`, `0050`/`0051` and `0073`/`0074`, and the same four are on
-`kernel-8.0.2-c4`, where each was run again and its changed lines read (#3728). A difference
+`kernel-8.0.2-c4`, where each was run again and its changed lines read (#3728). That pin adds a
+fifth, `766-stress-builder-lifecycle`, whose transcript records a second `Build()` of a fillet
+handing back the input, which carried patches `0099` and `0100` fix. A difference
 that is the machine and not the kernel is better removed at the probe: `766-foundation-osd-io`
 printed the host's OS release, and prints the comparison it was there to make instead (#3551).
 
@@ -274,8 +276,9 @@ LIB = "OCCT-macos"
 # `PINNED_KEY` is the release tag these rows were last adjudicated against, and it has to be the tag
 # `Package.swift` pins: `retired_row_keys` below names any row that is not, and `--self-test` fails
 # on one (#3728). Last adjudicated 2027-01-02 against `kernel-8.0.2-c4`, proven pinned by SwiftPM's
-# record: every changed line of the four probes is covered by its row, and the rerun output is the
-# patched output each reason describes.
+# record: every changed line of the four probes carried over from `kernel-8.0.2-c1` is covered by
+# its row, and the rerun output is the patched output each reason describes. The fifth row is new
+# on this pin.
 PINNED_KEY = "kernel-8.0.2-c4"
 ACKNOWLEDGED = {
     (PINNED_KEY, "766-geom2d-bisector-domain-nonfinite/probe.mm"): {
@@ -331,6 +334,20 @@ ACKNOWLEDGED = {
                   "and make them stop at a failed stream, so the hardened kernel throws "
                   "Standard_Failure. Both were rebased onto OCCT 8.0.2; the output is identical "
                   "on kernel.9, kernel-8.0.2-c1 and kernel-8.0.2-c4.",
+    },
+    (PINNED_KEY, "766-stress-builder-lifecycle/probe.mm"): {
+        "explained_by": ("0099", "0100"),
+        "covers": (
+            r"^doubleBuild: second Build IsDone=1 volume=(1000|997\.8539816|995)$",
+        ),
+        "reason": "The transcript records the unpatched kernel handing back the input box (volume "
+                  "1000) from a second Build() of one BRepFilletAPI_MakeFillet or MakeChamfer, "
+                  "which is why the bridge builds on a new maker each time (#3588; "
+                  "`StressBuilderLifecycleTests.swift` cites it). Carried patches 0099 and 0100, "
+                  "the two that change how ChFi3d_Builder::Compute runs again, make the second "
+                  "Build return the fillet (997.8539816) and the chamfer (995). The probe matches "
+                  "its transcript on kernel-8.0.2-c2, which carries neither, and differs on "
+                  "kernel-8.0.2-c4; the two patches were not separated from each other.",
     },
 }
 ACK_VERDICTS = ("DIFF-VALUES", "TRANSCRIPT-EXTRA", "RERUN-EXTRA")
