@@ -1,0 +1,165 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix IsDeleted of fillet and chamfer for edges and vertices
+
+Backport of Open-Cascade-SAS/OCCT#1836 (f65b5a013c4480e6973d76326b2e6ee15795605b), merged
+upstream 2026-12-19.
+
+Upstream author: gsdali.
+
+IsDeleted of a fillet or chamfer reports edges and vertices that are in the result as deleted.
+
+Context merged three-way over carried patch 0065 (MakeChamfer::Build) with no conflict.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
+index 531a10695b..95b231ec0f 100644
+--- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
++++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
+@@ -20,7 +20,8 @@
+ #include <BRepLib.hxx>
+ #include <Precision.hxx>
+ #include <ChFiDS_Spine.hxx>
+-#include <TopExp_Explorer.hxx>
++#include <TopAbs_State.hxx>
++#include <TopExp.hxx>
+ #include <TopoDS_Edge.hxx>
+ #include <TopoDS_Face.hxx>
+ #include <TopoDS_Shape.hxx>
+@@ -300,12 +301,9 @@ void BRepFilletAPI_MakeChamfer::Build(const Message_ProgressRange& /*theRange*/)
+     Done();
+     myShape = myBuilder.Shape();
+ 
+-    // creation of the Map.
+-    TopExp_Explorer ex;
+-    for (ex.Init(myShape, TopAbs_FACE); ex.More(); ex.Next())
+-    {
+-      myMap.Add(ex.Current());
+-    }
++    // creation of the Map of all the sub-shapes of the result
++    myMap.Clear();
++    TopExp::MapShapes(myShape, myMap);
+   }
+ }
+ 
+@@ -360,11 +358,23 @@ const NCollection_List<TopoDS_Shape>& BRepFilletAPI_MakeChamfer::Modified(const
+ 
+ //=================================================================================================
+ 
+-bool BRepFilletAPI_MakeChamfer::IsDeleted(const TopoDS_Shape& F)
++bool BRepFilletAPI_MakeChamfer::IsDeleted(const TopoDS_Shape& theShape)
+ {
+-  return !(myMap.Contains(F) || myBuilder.Builder()->IsSplit(F, TopAbs_OUT)
+-           || myBuilder.Builder()->IsSplit(F, TopAbs_IN)
+-           || myBuilder.Builder()->IsSplit(F, TopAbs_ON));
++  if (myMap.Contains(theShape))
++  {
++    return false;
++  }
++  // not in the result: deleted unless some shape replaces it
++  const TopAbs_State aStates[] = {TopAbs_OUT, TopAbs_IN, TopAbs_ON};
++  for (const TopAbs_State aState : aStates)
++  {
++    if (myBuilder.Builder()->IsSplit(theShape, aState)
++        && !myBuilder.Builder()->Splits(theShape, aState).IsEmpty())
++    {
++      return false;
++    }
++  }
++  return true;
+ }
+ 
+ //=================================================================================================
+diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.hxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.hxx
+index 7a900b2d76..da21feb8d9 100644
+--- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.hxx
++++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.hxx
+@@ -281,7 +281,11 @@ public:
+   //! <F>.
+   Standard_EXPORT const NCollection_List<TopoDS_Shape>& Modified(const TopoDS_Shape& F) override;
+ 
+-  Standard_EXPORT bool IsDeleted(const TopoDS_Shape& F) override;
++  //! Returns true if <theShape> is not a sub-shape of the result and Modified() gives nothing for
++  //! it.
++  //! @param[in] theShape a sub-shape of the initial shape
++  //! @return true if the shape is deleted
++  Standard_EXPORT bool IsDeleted(const TopoDS_Shape& theShape) override;
+ 
+   Standard_EXPORT void Simulate(const int IC) override;
+ 
+diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
+index f192eb5fad..2e207ba4d1 100644
+--- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
++++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
+@@ -20,7 +20,8 @@
+ #include <Geom_Surface.hxx>
+ #include <Law_Linear.hxx>
+ #include <Precision.hxx>
+-#include <TopExp_Explorer.hxx>
++#include <TopAbs_State.hxx>
++#include <TopExp.hxx>
+ #include <TopoDS_Edge.hxx>
+ #include <TopoDS_Shape.hxx>
+ #include <TopoDS_Vertex.hxx>
+@@ -376,12 +377,9 @@ void BRepFilletAPI_MakeFillet::Build(const Message_ProgressRange& /*theRange*/)
+     Done();
+     myShape = myBuilder.Shape();
+ 
+-    // creation of the Map.
+-    TopExp_Explorer ex;
+-    for (ex.Init(myShape, TopAbs_FACE); ex.More(); ex.Next())
+-    {
+-      myMap.Add(ex.Current());
+-    }
++    // creation of the Map of all the sub-shapes of the result
++    myMap.Clear();
++    TopExp::MapShapes(myShape, myMap);
+   }
+ }
+ 
+@@ -473,11 +471,23 @@ const NCollection_List<TopoDS_Shape>& BRepFilletAPI_MakeFillet::Modified(const T
+ 
+ //=================================================================================================
+ 
+-bool BRepFilletAPI_MakeFillet::IsDeleted(const TopoDS_Shape& F)
++bool BRepFilletAPI_MakeFillet::IsDeleted(const TopoDS_Shape& theShape)
+ {
+-  return !(myMap.Contains(F) || myBuilder.Builder()->IsSplit(F, TopAbs_OUT)
+-           || myBuilder.Builder()->IsSplit(F, TopAbs_IN)
+-           || myBuilder.Builder()->IsSplit(F, TopAbs_ON));
++  if (myMap.Contains(theShape))
++  {
++    return false;
++  }
++  // not in the result: deleted unless some shape replaces it
++  const TopAbs_State aStates[] = {TopAbs_OUT, TopAbs_IN, TopAbs_ON};
++  for (const TopAbs_State aState : aStates)
++  {
++    if (myBuilder.Builder()->IsSplit(theShape, aState)
++        && !myBuilder.Builder()->Splits(theShape, aState).IsEmpty())
++    {
++      return false;
++    }
++  }
++  return true;
+ }
+ 
+ //=================================================================================================
+diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.hxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.hxx
+index c44880d8ba..7014ac4eaf 100644
+--- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.hxx
++++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.hxx
+@@ -322,7 +322,11 @@ public:
+   //! <F>.
+   Standard_EXPORT const NCollection_List<TopoDS_Shape>& Modified(const TopoDS_Shape& F) override;
+ 
+-  Standard_EXPORT bool IsDeleted(const TopoDS_Shape& F) override;
++  //! Returns true if <theShape> is not a sub-shape of the result and Modified() gives nothing for
++  //! it.
++  //! @param[in] theShape a sub-shape of the initial shape
++  //! @return true if the shape is deleted
++  Standard_EXPORT bool IsDeleted(const TopoDS_Shape& theShape) override;
+ 
+   //! returns the number of surfaces
+   //! after the shape creation.

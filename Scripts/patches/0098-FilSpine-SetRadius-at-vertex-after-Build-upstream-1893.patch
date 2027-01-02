@@ -1,0 +1,28 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix crash of SetRadius at a vertex after Build()
+
+Backport of Open-Cascade-SAS/OCCT#1893 (6fa1f9fd12eea1a73cd8e59ffbdbe350787954a1), merged
+upstream 2026-12-16.
+
+Upstream author: gsdali.
+
+SetRadius at a vertex after Build() crashes on an empty list of elementary spines.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFiDS/ChFiDS_FilSpine.cxx b/src/ModelingAlgorithms/TKFillet/ChFiDS/ChFiDS_FilSpine.cxx
+index a4667e7784..d10eeb40ed 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFiDS/ChFiDS_FilSpine.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFiDS/ChFiDS_FilSpine.cxx
+@@ -190,7 +190,7 @@ void ChFiDS_FilSpine::SetRadius(const gp_XY& UandR, const int IinC)
+ 
+   // si le split est done il faut rejouer la law
+   // correspondant au parametre W
+-  if (splitdone)
++  if (splitdone && !elspines.IsEmpty())
+   {
+     NCollection_List<occ::handle<ChFiDS_ElSpine>>::Iterator It(elspines);
+     NCollection_List<occ::handle<Law_Function>>::Iterator   Itl(laws);

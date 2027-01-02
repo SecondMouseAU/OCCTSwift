@@ -439,6 +439,23 @@ extension Shape {
     /// print(upright?.volume ?? 0)   // 150.00
     /// ```
     ///
+    /// Under ``PipeSweepMode/frenet`` the section turns with the curve's own normal, which turns at
+    /// once where the curvature of one edge jumps at a knot. Such an edge is swept as one edge per
+    /// piece between those knots, so the result has a face for each (#3746). The curve is the same,
+    /// and the other modes take the spine as it is.
+    ///
+    /// ```swift
+    /// // Two quadratic pieces in a plane, bending one way and then the other.
+    /// let s = Curve3D.bspline(poles: [SIMD3(0, 0, 0), SIMD3(10, 0, 0), SIMD3(10, 10, 0),
+    ///                                 SIMD3(10, 20, 0), SIMD3(20, 20, 0)],
+    ///                         knots: [0, 1, 2], multiplicities: [3, 2, 3], degree: 2)!
+    /// let edge = Shape.edgeFromCurve(s)!
+    /// let path = Wire(Shape.wireFromEdges([edge])!)!
+    /// let section = Wire.circle(origin: .zero, normal: SIMD3(1, 0, 0), radius: 1)!
+    /// let tube = Shape.pipeShell(spine: path, profile: section, mode: .frenet)!
+    /// print(tube.volume! / (Double.pi * Edge(edge)!.length))  // 1.000
+    /// ```
+    ///
     /// - Parameters:
     ///   - spine: Path wire along which to sweep
     ///   - profile: Profile wire to sweep
@@ -539,12 +556,13 @@ extension Shape {
     /// print(vase?.volume ?? 0)   // 58.64
     /// ```
     ///
-    /// **On a B-spline spine the solid can miss sections that change from one to the next**
-    /// (#3720). OCCT places each section at its arc length along the spine, then runs between
-    /// them linearly in the curve parameter inside each edge (`BRepFill_Sweep`). On a line, arc
-    /// or helix the two agree. On a B-spline edge they need not, and the solid then carries a
-    /// turned or resized section to the wrong point. Adding sections does not help, and equal
-    /// sections are not affected. Use a spine whose parameter is its arc length:
+    /// **Sections that change along a B-spline spine are met where they were placed** (#3720).
+    /// OCCT as released places each section at its arc length along the spine and then runs
+    /// between them linearly in the curve parameter inside each edge (`BRepFill_Sweep`), so on a
+    /// B-spline or Bezier edge a turned or resized section was carried to the wrong point. The
+    /// default kernel carries a fix (patch 0081, ``Kernel/hasFix(_:)`` `"F0081"`). The LTS kernel
+    /// is OCCT as released and still misses; there, use a spine whose parameter is its arc
+    /// length:
     ///
     /// ```swift
     /// let bez = Curve3D.bezier(poles: [.zero, SIMD3(2, 0, 0), SIMD3(20, 0, 0)])!
@@ -561,10 +579,6 @@ extension Shape {
     ///     spine: spine, profiles: sections, mode: .fixed(binormal: SIMD3(0, 0, 1)))
     /// print(solid?.isValid ?? false)  // true
     /// ```
-    ///
-    /// On a closed spline, ``Shape/curvilinearParameter(tolerance:maxDegree:maxSegments:)``
-    /// gave an edge this call refused with 64 sections. Interpolating a new spine through points
-    /// spaced evenly in arc length worked there.
     ///
     /// - Parameters:
     ///   - spine: Path wire along which to sweep.

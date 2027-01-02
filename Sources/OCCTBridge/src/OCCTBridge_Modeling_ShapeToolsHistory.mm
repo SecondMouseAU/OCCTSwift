@@ -830,7 +830,7 @@ int32_t OCCTShapeGetEdgePoints(OCCTShapeRef shape,
     TopoDS_Edge edge = TopoDS::Edge(edgeMap(edgeIndex + 1)); // OCCT is 1-based
 
     // Ensure 3D curve exists (lofted shapes may only have pcurves)
-    BRepLib::BuildCurves3d(edge);
+    occtBuildCurves3d(edge, 1.0e-5);
 
     // Get curve from edge
     Standard_Real      first, last;

@@ -1,0 +1,30 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Size faces from the computed density in BRepLib_PointCloudShape
+
+Backport of Open-Cascade-SAS/OCCT#1551 (43b9c3cfc377bbf6f4aaf5c125863f17c4b71b1a), merged
+upstream 2026-12-06.
+
+Upstream author: gsdali.
+
+BRepLib_PointCloudShape divides by the requested density, which is zero for the automatic one.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib_PointCloudShape.cxx b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib_PointCloudShape.cxx
+index c901bd1ff6..69e16117e4 100644
+--- a/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib_PointCloudShape.cxx
++++ b/src/ModelingAlgorithms/TKTopAlgo/BRepLib/BRepLib_PointCloudShape.cxx
+@@ -60,7 +60,9 @@ int BRepLib_PointCloudShape::NbPointsByDensity(const double theDensity)
+   {
+     double anArea = faceArea(aExpF.Current());
+ 
+-    int aNbPnts = std::max((int)std::ceil(anArea / theDensity), 1);
++    // aDensity, not theDensity: theDensity is 0 whenever the density was computed rather than
++    // given.
++    int aNbPnts = std::max((int)std::ceil(anArea / aDensity), 1);
+     myFacePoints.Bind(aExpF.Current(), aNbPnts);
+     aNbPoints += aNbPnts;
+   }

@@ -3,7 +3,7 @@ import Testing
 
 @testable import OCCTSwift
 
-/// `BRepFilletAPI_MakeFillet::Add` silently does nothing for an edge it cannot fillet (most
+/// `Add` on `BRepFilletAPI_MakeFillet` silently does nothing for an edge it cannot fillet (most
 /// commonly a free-boundary edge of an open shell, which has only one adjacent face where a
 /// fillet needs two), so `filleted(edges:radius:)` and its siblings build successfully and skip
 /// the edge with no way for a caller to learn which one, or how many.

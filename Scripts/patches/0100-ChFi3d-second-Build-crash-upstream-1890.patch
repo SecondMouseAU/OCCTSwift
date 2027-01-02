@@ -1,0 +1,38 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Fix crash of a second Build() of a fillet or chamfer
+
+Backport of Open-Cascade-SAS/OCCT#1890 (2ae0d3653cd7dcb7dd096826878823f206171823), merged
+upstream 2026-12-16.
+
+Upstream author: gsdali.
+
+A second Build() of a fillet or chamfer crashes on a stripe without a spine.
+
+Context adapted: V8_0_2 has #ifdef OCCT_DEBUG code around the start of Compute(); the change
+(Reset() moved before UpdateTolesp()) is the same.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
+index d0f36a38f8..236670238b 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.cxx
+@@ -222,6 +222,9 @@ void ChFi3d_Builder::Compute()
+   ChFi3d_InitChron(cl_total);
+   ChFi3d_InitChron(cl_extent);
+ #endif
++  // Reset() removes the stripes without a spine that a previous run leaves in the list,
++  // and UpdateTolesp() reads the spine of every stripe.
++  Reset();
+   UpdateTolesp();
+ 
+   if (myListStripe.IsEmpty())
+@@ -229,7 +232,6 @@ void ChFi3d_Builder::Compute()
+     throw Standard_Failure("There are no suitable edges for chamfer or fillet");
+   }
+ 
+-  Reset();
+   myDS                             = new TopOpeBRepDS_HDataStructure();
+   TopOpeBRepDS_DataStructure& DStr = myDS->ChangeDS();
+   done                             = true;

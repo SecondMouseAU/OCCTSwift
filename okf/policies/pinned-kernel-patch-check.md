@@ -62,12 +62,13 @@ is the half nothing performed.
 
 What it reports, and why it reports it that way:
 
-- **Confirmed present.** Evidence found in every slice. Sixteen of the twenty-nine today, fifteen
-  through the header rule, which is exact: the xcframework ships the patched header verbatim.
-- **Not derivable.** Thirteen today. A patch that changes a comparison or reorders an argument
+- **Confirmed present.** Evidence found in every slice: 32 of the 81 on `kernel-8.0.2-c4`,
+  measured 2026-12-26 (sixteen of twenty-nine when this page was written, fifteen of those through
+  the header rule). The header rule is exact: the xcframework ships the patched header verbatim.
+- **Not derivable.** 49 of the 81 on that asset (thirteen of twenty-nine then). A patch that changes a comparison or reorders an argument
   contributes no name, no literal and no new reference, and `0033` contributes a function name that
   libc++ optimises out of existence at `-O2`. **Absence of a symbol is not absence of a patch**, and
-  a checker reporting those thirteen as missing would be worse than no checker. The bucket is the
+  a checker reporting those as missing would be worse than no checker. The bucket is the
   point: a verdict the tool cannot reach is printed as one it cannot reach.
 - **Unexpectedly present.** A retired patch found in the asset. This is what #2190 is.
 - **Acknowledged.** A divergence with a written reason, in the script's `ACKNOWLEDGED` table, keyed

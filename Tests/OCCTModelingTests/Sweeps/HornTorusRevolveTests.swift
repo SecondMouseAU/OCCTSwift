@@ -7,6 +7,9 @@ import Testing
 /// Whether OCCT builds a `Geom_ToroidalSurface` for it turns on the last bit of the two radii, so
 /// each case is walked round sixteen bearings. The expected area is `angle r^2` times the integral
 /// of `1 + cos v` over the arc.
+///
+/// The expectations hold on every kernel: the bridge repairs the face, and a kernel holding the fix
+/// for ledger row F0082 builds it right to begin with.
 @Suite("Revolved horn torus")
 struct HornTorusRevolveTests {
 

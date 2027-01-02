@@ -1,0 +1,80 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Skip degenerated edges in BRepFeat_RibSlot and the LocOpe edge finders
+
+Backport of Open-Cascade-SAS/OCCT#1901 (0e3c7906ac9dd63047a8e6e27bc8a3a33d3eccf7), merged
+upstream 2026-12-19.
+
+Upstream author: gsdali.
+
+BRepFeat_RibSlot and the LocOpe edge finders dereference the missing 3D curve of a degenerated
+edge.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKFeat/BRepFeat/BRepFeat_RibSlot.cxx b/src/ModelingAlgorithms/TKFeat/BRepFeat/BRepFeat_RibSlot.cxx
+index 44a42c5c25..779a3e9dcf 100644
+--- a/src/ModelingAlgorithms/TKFeat/BRepFeat/BRepFeat_RibSlot.cxx
++++ b/src/ModelingAlgorithms/TKFeat/BRepFeat/BRepFeat_RibSlot.cxx
+@@ -1356,12 +1356,9 @@ void BRepFeat_RibSlot::PtOnEdgeVertex(const bool          RevolRib,
+     {
+       continue;
+     }
+-    if (!RevolRib)
++    if (BRep_Tool::Degenerated(e))
+     {
+-      if (BRep_Tool::Degenerated(e))
+-      {
+-        continue;
+-      }
++      continue;
+     }
+     double                  fff, lll;
+     occ::handle<Geom_Curve> ccc = BRep_Tool::Curve(e, fff, lll);
+diff --git a/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdges.cxx b/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdges.cxx
+index b5bdfcc698..e47c73f30c 100644
+--- a/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdges.cxx
++++ b/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdges.cxx
+@@ -50,7 +50,11 @@ void LocOpe_FindEdges::Set(const TopoDS_Shape& FFrom, const TopoDS_Shape& FTo)
+   for (expf.Init(myFFrom, TopAbs_EDGE); expf.More(); expf.Next())
+   {
+     const TopoDS_Edge& edgf = TopoDS::Edge(expf.Current());
+-    Cf                      = BRep_Tool::Curve(edgf, Loc, ff, lf);
++    if (BRep_Tool::Degenerated(edgf))
++    {
++      continue;
++    }
++    Cf = BRep_Tool::Curve(edgf, Loc, ff, lf);
+     if (!Loc.IsIdentity())
+     {
+       occ::handle<Geom_Geometry> GGf = Cf->Transformed(Loc.Transformation());
+@@ -71,7 +75,11 @@ void LocOpe_FindEdges::Set(const TopoDS_Shape& FFrom, const TopoDS_Shape& FTo)
+     for (expt.Init(myFTo, TopAbs_EDGE); expt.More(); expt.Next())
+     {
+       const TopoDS_Edge& edgt = TopoDS::Edge(expt.Current());
+-      Ct                      = BRep_Tool::Curve(edgt, Loc, ft, lt);
++      if (BRep_Tool::Degenerated(edgt))
++      {
++        continue;
++      }
++      Ct = BRep_Tool::Curve(edgt, Loc, ft, lt);
+       if (!Loc.IsIdentity())
+       {
+         occ::handle<Geom_Geometry> GGt = Ct->Transformed(Loc.Transformation());
+diff --git a/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdgesInFace.cxx b/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdgesInFace.cxx
+index f9f1a48dea..f5d9af533b 100644
+--- a/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdgesInFace.cxx
++++ b/src/ModelingAlgorithms/TKFeat/LocOpe/LocOpe_FindEdgesInFace.cxx
+@@ -98,6 +98,10 @@ void LocOpe_FindEdgesInFace::Set(const TopoDS_Shape& Sh, const TopoDS_Face& F)
+       continue;
+     }
+ 
++    if (BRep_Tool::Degenerated(edg))
++    {
++      continue;
++    }
+     C  = BRep_Tool::Curve(edg, Loc, f, l);
+     C  = occ::down_cast<Geom_Curve>(C->Transformed(Loc.Transformation()));
+     Tc = C->DynamicType();

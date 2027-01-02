@@ -1,0 +1,29 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - Make the V sample grid symmetric in Contap_HContTool::SamplePoint
+
+Backport of Open-Cascade-SAS/OCCT#1562 (5c3a725adf39b9de0ae8da7c5b1d252cad475873), merged
+upstream 2026-12-07.
+
+Upstream author: polygoro.
+
+Contap_HContTool::SamplePoint leaves the upper V band of a surface unsampled.
+
+Context adapted: V8_0_2 names the bounds vinf and vsup where master has aBounds.VMin and
+aBounds.VMax; the one change, nbIntV + 2 to nbIntV + 1, is the same.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/ModelingAlgorithms/TKHLR/Contap/Contap_HContTool.cxx b/src/ModelingAlgorithms/TKHLR/Contap/Contap_HContTool.cxx
+index eb919ab365..904cebd886 100644
+--- a/src/ModelingAlgorithms/TKHLR/Contap/Contap_HContTool.cxx
++++ b/src/ModelingAlgorithms/TKHLR/Contap/Contap_HContTool.cxx
+@@ -193,7 +193,7 @@ void Contap_HContTool::SamplePoint(const occ::handle<Adaptor3d_Surface>& S,
+       int indV = (Index - 1) - indU * nbIntU; //----   0 --> nbIntU
+ 
+       U = uinf + ((usup - uinf) / ((double)(nbIntU + 1))) * (double)(indU + 1);
+-      V = vinf + ((vsup - vinf) / ((double)(nbIntV + 2))) * (double)(indV + 1);
++      V = vinf + ((vsup - vinf) / ((double)(nbIntV + 1))) * (double)(indV + 1);
+ 
+       //-- std::cout<<"Index :"<<Index<<"  uinf:"<<uinf<<"  usup:"<<usup<<"  vinf:"<<vinf<<"
+       // vsup:"<<vsup<<"  ";

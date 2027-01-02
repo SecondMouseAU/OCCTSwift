@@ -621,8 +621,10 @@ The underlying algorithm uses `HLRBRep_Algo` for exact edge-geometry HLR, slower
 - **A torus's outline can come out hidden** (#3639). When the torus's seam meridian lies on the
   silhouette, OCCT's exact HLR puts the outer half of the outline on that side in the hidden edges.
   A seam 0.001 degrees off the silhouette is drawn correctly, and a cylinder and a sphere seen the
-  same way lost nothing. No bridge or kernel fix is in place. Turn the solid so its seam leaves the
-  silhouette, or use `projectFast`:
+  same way lost nothing. Carried kernel patch `0083` fixes it, so a kernel holding that fix
+  (`Kernel.hasFix("F0083") == true`) draws the outline as visible. The bridge has no mitigation:
+  on a kernel without the fix, turn the solid so its seam leaves the silhouette, or use
+  `projectFast`:
   ```swift
   let torus = Shape.torus(majorRadius: 30, minorRadius: 8)!  // seam at +X
   let along = SIMD3<Double>(0, -1, 0)
@@ -630,7 +632,7 @@ The underlying algorithm uses `HLRBRep_Algo` for exact edge-geometry HLR, slower
   // The view's y axis is model X here.
   let exact = Drawing.project(torus, direction: along)!
   let clear = Drawing.project(turned, direction: along)!
-  print(exact.visibleEdges!.bounds!.max.y)  // 30.0..., the outline to 38 is hidden
+  print(exact.visibleEdges!.bounds!.max.y)  // 38.0... with F0083, else 30.0...
   print(clear.visibleEdges!.bounds!.max.y)  // 38.0...
   ```
 - **Example:**

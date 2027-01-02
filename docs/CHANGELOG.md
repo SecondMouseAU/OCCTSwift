@@ -7,25 +7,54 @@ nav_order: 13
 
 All notable changes to OCCTSwift.
 
-## Current: v4.1.0
+## Current: v4.1.1
 
-**macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the fifty-one carried patches `0010` to
-`0080`, retired numbers absent) | kernel `kernel-8.0.2-c2`**
+**macOS / iOS (device + simulator) | OCCT 8.0.2 (`V8_0_2`, plus the seventy-nine carried patches `0010` to
+`0108`, retired numbers absent) | kernel `kernel-8.0.2-c3`**
 
-**The first release numbered `UPSTREAM.BREAKING.COMPATIBLE`: pin
-`.upToNextMinor(from: "4.1.0")`.** The first number now follows upstream OCCT, so this release,
-which holds breaking changes, moves the second number. Drawing views follow OCCT's Z-up
-orientations, so `frontView`, `sideView` and the isometric views draw a different picture, and
-`DrawingAnnotation` has a new case. Threads, fillets, chamfers, the PDF writer and `Shape.volume`
-have correctness fixes, some of which refuse a request they used to accept. `Shape.sweep` returns a
-solid for a closed profile, and the lofts and pipe-shell sweeps return `nil` for a solid OCCT built
-invalid or flat. `Shape.surfaceArea` is corrected the same way, and `DXFWriter` writes R12 that R12
-readers load. The kernel is the one
-4.0.1 pins. Read [the v4.1.0 break set](SEMVER.md#v410) before updating.
+**A fix release on a rebuilt kernel: no breaking change, and the pin stays
+`.upToNextMinor(from: "4.1.0")`.** The kernel moves to `kernel-8.0.2-c3`, which adds three fixes of
+our own and twenty-five that upstream merged after OCCT 8.0.2: a multi-section pipe-shell sweep
+meets its sections on any spine, a revolved horn torus is right in the kernel, exact hidden-line
+removal draws a torus's whole outline, and fillet, chamfer, STEP and mesh reader fixes come with
+them. Threads gain an opt-in ISO 2901 crest clearance, buttress threads take DIN 513's pitch
+diameter, and a thread cut whose volume cannot be read is refused. `Shape.volume` is corrected for
+plane-cut helical sweeps, and `FilletBuilder.radius(contour:)` answers `-1` where a contour has no
+single radius.
 
 ---
 
 ## Unreleased
+
+### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
+
+The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.
+
+- **A 3D curve built from a pcurve matches it, or the edge says by how much it does not (#3745, patch `0109`).** The kernel accepted a curve its approximator had not finished, so a long helix as a low-degree pcurve could get a 3D curve 42 % short on an edge claiming `1e-7`. This covers the kernel's own callers, sweeps among them, which the bridge cannot reach.
+- **`isSelfIntersecting` on a face that covers several turns of a helix is faster (#3747, patch `0110`).** The face-against-itself intersection of a helical pipe face: 0.54 s to 0.067 s at two turns, 16.1 s to 1.37 s at four. The cost at eight turns and more is still high.
+
+A result that `0109` changes was wrong before it. No Swift or bridge signature changes.
+
+### Building a 3D curve no longer reports success for a curve cut short (#3745)
+
+`Shape.buildCurves3d`, `buildCurve3d(edge:)`, `buildEdgeCurve3d`, `Edge.curve3D` and the builders that make 3D curves from pcurves returned success for long curves on a curved surface, such as a helix of 30 turns, whose 3D curve was 42 % to 79 % short. The curve is now measured against its pcurve and rebuilt with more approximation segments. Where it still cannot meet the tolerance (at least `1e-7`), no curve is left on the edge and the call reports failure. OCCT's own internal callers, such as sweeps, are not covered until the kernel is patched.
+
+### A Frenet pipe shell along an edge whose curvature jumps is no longer narrowed at the jump (#3746)
+
+`Shape.pipeShell(mode: .frenet)`, `pipeShellMultiSection(mode: .frenet)` and `PipeShellBuilder.setFrenet(true)` returned a valid solid of the wrong volume, with no error, where one spine edge's curvature vector turned at a knot inside it (a straight stretch running into a bend within one B-spline, a planar S made of two quadratic pieces, a helix-like line whose pitch changes). OCCT joins the Frenet frames between spine edges and not inside one, so the approximated surface blended the two sides: a circle of radius 1 narrowed to as little as 0.17. The bridge now sweeps such an edge as one edge per piece between those knots, which is the same curve. The result has a face for each piece. `PipeShellBuilder` cuts the spine at construction, so its other modes also give a face per piece on such a spine. An inflection inside a single polynomial piece is not covered (#3754).
+
+## v4.1.1
+
+### The kernel is `kernel-8.0.2-c3`: three fixes of our own and twenty-five from upstream (#3720, #3702, #3639)
+
+The carry kernel is rebuilt on OCCT `V8_0_2` with seventy-nine carried patches, twenty-eight of them new, and the wasm kernel with it.
+
+- **`Shape.pipeShellMultiSection` meets its sections on any spine (#3720, patch `0081`).** On a spine edge whose parameter is not its arc length, a B-spline or Bezier spine for instance, the swept surface missed the sections it was given, by 0.055 on a closed spline of length 51. It now meets them to 0.00003.
+- **A revolve that makes a horn torus is right in the kernel (#3702, patch `0082`).** `BRepSweep_Rotation` gave both meridians the same parameter, so some bearings produced a face of no area. The bridge repair that already corrected `Shape.revolve` stays; the kernel fix also covers revolved features.
+- **Exact hidden-line removal draws a torus's whole outline (#3639, patch `0083`).** With the seam on the silhouette, the outer half of the outline was returned among the hidden edges.
+- **Twenty-five upstream fixes merged after OCCT 8.0.2 (patches `0084` to `0108`).** Among them: fillet and chamfer rebuild crashes (OCCT#1890, #1891, #1893), `IsDeleted` on fillet makers (#1836), a thick solid from a shell in several pieces (#1674), coaxial circles in `Extrema` (#1860), mirrored conical faces in `UnifySameDomain` (#1705, #1778), circular wire offset direction (#1760), a STEP representation with no items (#1899), and hardening of the OBJ, STL, VRML and XBF readers (#1514, #1528).
+
+A result that one of these fixes changes was wrong before it. No Swift or bridge signature changes.
 
 ### Trapezoidal threads can be built with ISO 2901's crest clearance (#3653)
 

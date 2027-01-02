@@ -1,0 +1,30 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Data Exchange - Allowed small vector length in STEP
+
+Backport of Open-Cascade-SAS/OCCT#1814 (dec1ff17cc3a1c7ad2e4e6e5e6e77de77d449fe1), merged
+upstream 2026-12-12.
+
+Upstream author: julia-dorovskikh.
+
+A STEP line whose vector has a small nonzero magnitude is refused.
+
+Applied whole.
+
+Upstream's test and Draw files are not included.
+
+---
+diff --git a/src/DataExchange/TKDESTEP/StepToGeom/StepToGeom.cxx b/src/DataExchange/TKDESTEP/StepToGeom/StepToGeom.cxx
+index a765775aae..e02aae0300 100644
+--- a/src/DataExchange/TKDESTEP/StepToGeom/StepToGeom.cxx
++++ b/src/DataExchange/TKDESTEP/StepToGeom/StepToGeom.cxx
+@@ -1731,10 +1731,6 @@ occ::handle<Geom_Line> StepToGeom::MakeLine(const occ::handle<StepGeom_Line>& SC
+     occ::handle<Geom_VectorWithMagnitude> D = MakeVectorWithMagnitude(SC->Dir(), theLocalFactors);
+     if (!D.IsNull())
+     {
+-      if (D->Vec().SquareMagnitude() < Precision::Confusion() * Precision::Confusion())
+-      {
+-        return nullptr;
+-      }
+       const gp_Dir V(D->Vec());
+       return new Geom_Line(P->Pnt(), V);
+     }

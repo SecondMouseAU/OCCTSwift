@@ -5,7 +5,7 @@ import Testing
 
 /// A duplicated edge index is last-wins in `blendedEdges(_:)`, and nothing said so.
 ///
-/// `BRepFilletAPI_MakeFillet::Add(radius, edge)` resolves the edge's own slot within its fillet
+/// `Add(radius, edge)` on `BRepFilletAPI_MakeFillet` resolves the edge's own slot within its fillet
 /// contour and writes there, so a second `Add` call naming the same edge index silently overwrites
 /// the first radius rather than combining the two or erroring. `blendedEdges(_:)` never deduplicates
 /// its `edgeRadii` list, so a caller who names one edge twice (by accident, or by building the list

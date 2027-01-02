@@ -1,0 +1,48 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - BRepSweep_Rotation puts the rotated meridian of a torus at
+ the rotation angle when it starts on the axis
+
+BRepPrimAPI_MakeRevol of an arc that starts at the centre of a horn torus, on the axis, gave a face
+of zero area below a half turn and the area of a whole turn above it.
+
+BRepSweep_Rotation::SetGeneratingPCurve, GeomAbs_Torus, takes u of a meridian from its first point.
+When that point is within Precision::Confusion() of the torus centre u is not defined there, and it
+was set to 0 without asking which of the two meridians is being given its pcurve. Both got u = 0,
+and the AdjustPeriodic that follows turns u = 0 of the rotated meridian into 0 or 2 PI. It is now
+myAng for the rotated meridian, as the Sphere branch below does and as SetDirectingPCurve assumes
+(u1 = 0, u2 = u1 + myAng).
+
+The branch is reached only when the surface is a torus, MajorRadius > the radius of the circle
+(GeomAdaptor_SurfaceOfRevolution::GetType, a strict comparison), and the arc starts within
+Precision::Confusion() of the axis: a horn torus on which rounding, or a gap of up to 1e-7, leaves
+the major radius the larger. With the two radii exactly equal the surface is a
+Geom_SurfaceOfRevolution, so the same geometry was right at one bearing and wrong at the next.
+
+Measured on V8_0_2:
+- eighth of a circle from the axis, eight bearings: at 270 and 315 degrees area 0 and invalid for
+  90, 180 and -90 degrees, 4/3 of the expected area for 270; all 1 and valid after.
+- quarter disk whose arc ends 1e-12 to 1e-7 off the axis, revolved 90, 180, 270 degrees: volume
+  0.80, 0.87, 1.07 of Pappus before, 1 after.
+- BRepFeat_MakeRevol (LocOpe_Revol, the same sweep) on a box with a quarter disk profile: 75.838
+  and invalid at 90 degrees, 0 volume at 270; 79.173 and 117.518, both expected, after.
+- ring, spindle and sphere cases print the same areas and validity before and after.
+
+Tracked as SecondMouseAU/OCCTSwift#3702.
+
+---
+diff --git a/src/ModelingAlgorithms/TKPrim/BRepSweep/BRepSweep_Rotation.cxx b/src/ModelingAlgorithms/TKPrim/BRepSweep/BRepSweep_Rotation.cxx
+index 91c1d4f9..f2f564de 100644
+--- a/src/ModelingAlgorithms/TKPrim/BRepSweep/BRepSweep_Rotation.cxx
++++ b/src/ModelingAlgorithms/TKPrim/BRepSweep/BRepSweep_Rotation.cxx
+@@ -457,8 +457,9 @@ void BRepSweep_Rotation::SetGeneratingPCurve(const TopoDS_Shape& aNewFace,
+     if (point.Distance(tor.Location()) < Precision::Confusion())
+     {
+       v = M_PI;
+-      //  modified by NIZHNY-EAP Wed Mar  1 17:49:29 2000 ___BEGIN___
+-      u = 0.;
++      // The point is on the axis, where u is not defined. As in SetDirectingPCurve, the frame of
++      // the surface has the generating meridian at u = 0 and the rotated one at u = myAng.
++      u = aDirV.Index() == 2 ? myAng : 0.;
+     }
+     else
+     {

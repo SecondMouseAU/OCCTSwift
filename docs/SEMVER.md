@@ -2308,8 +2308,23 @@ change because the old ones were wrong:
 
 The LTS preview `v4.0.1-lts.1` is cut on v4.0.1 and does not carry these fixes.
 
-No LTS preview is cut on v4.1.0: `v4.0.1-lts.1` stays the latest, on the vanilla `kernel-8.0.2`
-asset, and carries none of the fixes in v4.0.2 or v4.1.0.
+#### v4.1.1
+
+A third-number release: no break set. `Package.swift` pins `kernel-8.0.2-c3`, a rebuild on OCCT
+`V8_0_2` with twenty-eight more carried patches, and every answer it changes replaces a crash, a
+refusal or a plainly wrong result. Three merged pull requests state a corrected answer that a
+consumer comparing against a stored value may notice:
+
+| Change | What a consumer sees |
+|---|---|
+| Buttress pitch diameter is d - 0.75 P, per DIN 513 (#3734) | buttress shafts and holes are 0.0123 P larger at the pitch line, and `ThreadProfile.buttress.vertices` moves by up to 0.004 P |
+| `FilletBuilder.radius(contour:)` on a contour with no single radius (#3554) | `-1`, the documented refusal, where it returned `0`; test for `< 0`, not `== 0` |
+| A thread cut whose volume cannot be read (#3735) | `nil`, where it returned an unverified shape |
+
+One additive API: `ThreadSpec` takes an optional crest clearance (#3653).
+
+No LTS preview is cut on v4.1.0 or v4.1.1: `v4.0.1-lts.1` stays the latest, on the vanilla `kernel-8.0.2`
+asset, and carries none of the fixes in v4.0.2, v4.1.0 or v4.1.1.
 
 ## Cohort coordination
 
