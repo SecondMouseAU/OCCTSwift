@@ -1,0 +1,7 @@
+OCC_VERSION_COMPLETE 8.1.0
+0021 ellipse(10,1) length: one call 40.639741801, 64 pieces 40.639741801, relative 1.50e-13
+0057 cylinder R=5 H=10: area 314.159265 (expect 314.159265), Izz 7853.9816 (expect 7853.9816)
+0112 r = 1: (contours 2) IsDone 1, done and BRepCheck-valid 1
+0112 r = 2: (contours 2) IsDone 1, done and BRepCheck-valid 1
+0112 r = 2.000000001: (contours 2) IsDone 0, done and BRepCheck-valid 0
+0112 r = 3: (contours 2) IsDone 0, done and BRepCheck-valid 0

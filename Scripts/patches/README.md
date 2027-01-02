@@ -26,7 +26,16 @@ Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 00
 (0053, 0073, 0074).
 Moving the base to upstream master `bac8398664` on 2026-12-24 retired four (0023, 0053, 0059, 0072)
 and rebased the rest where they needed it, which each rebased file's header records.
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0022, 0024–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0055–0058, 0065–0066, 0068–0071, 0073–0110.
+Moving it on to upstream `IR` `2a8aecd51e` on 2027-01-02, and merging what `main` had added since,
+retired thirty-six more: 0017, 0050, 0051, 0055, 0070 and 0082 absorbed by our own merged pull
+requests, 0084 to 0108 and 0110 because the upstream commits they backported are in the base, and
+0011, 0046, 0056 and 0057 because upstream rewrote or removed the code they corrected. It rebased
+seven (0010, 0016, 0018, 0021, 0024, 0065, 0071) and added two that have no 8.0.2 form (0111, 0112).
+Every one of those has a dated line at the top of its section below.
+**This branch builds no released OCCT**: `Scripts/build-occt.sh` pins the commit, the tree calls
+itself 8.1.0 `dev1`, and no kernel asset has been built from this set, so nothing below that says
+"pinned by" describes this branch.
+The carried sequence now reads 0010, 0012, 0014–0016, 0018, 0020–0022, 0024–0028, 0030, 0033, 0036–0042, 0047, 0058, 0065–0066, 0068–0069, 0071, 0073–0081, 0083, 0109, 0111–0112.
 The gaps are the retirements, not missing files:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
@@ -47,6 +56,8 @@ somehow must, record it here the way this paragraph does.
 
 ## 0010-Intf_Interference-O1-tangent-zone-checkpoint-breaker-319.patch
 
+**On `IR` `2a8aecd51e` (2027-01-02): rebased.** Upstream rewrote the face self-intersection functor in `BOPAlgo_CheckerSI.cxx`, which is why the rebase onto master left this file not applying. The file is now the source hunks of our upstream pull request [OCCT#1386](https://github.com/Open-Cascade-SAS/OCCT/pull/1386) as its branch stood on this base, without its GTests.
+
 **Fixes the upstream OCCT hang behind [#319](https://github.com/SecondMouseAU/OCCTSwift/issues/319)**: `isSelfIntersecting`'s `hardTimeout:` bound could not actually interrupt the self-interference search on a pathological artifact, running 619s+ of CPU (and observed to run far longer, uninterrupted) against a 30s deadline. Reported upstream as [Open-Cascade-SAS/OCCT#1385](https://github.com/Open-Cascade-SAS/OCCT/issues/1385) (reproducer at
 [`Scripts/repro/319-selfintersection`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/319-selfintersection)), fix as [OCCT#1386](https://github.com/Open-Cascade-SAS/OCCT/pull/1386) (CI green on all 3 platforms, ready for review).
 
@@ -58,63 +69,6 @@ Two independent, compounding defects in `BOPAlgo_ArgumentAnalyzer`'s self-interf
 **Fix:** (1) `Intf_TangentZone::Points()` builds and caches a true `NCollection_Array1` per zone in one linear pass on first use, invalidated by any mutation (`Append`/`InsertAfter`/`InsertBefore`); `Insert()` now indexes through the cached array instead of calling `GetPoint` in the nested loop, same comparisons, same result, O(1) lookup. (2) `Intf_Interference::SetBreaker` (a thread-local, RAII-scoped via `Intf_InterferenceBreakerScope`) lets `Insert()` poll a `Message_ProgressScope` every 256 calls (not every call, to avoid taxing the common case) and abort by throwing `Standard_Failure`, unwinding the deep `IntTools_FaceFace`/`Intf_Interference` call stack safely. `BOPAlgo_CheckerSI`'s self-intersect functor wires this up around `IntTools_FaceFace::Perform`, gated on `!myRunParallel`, an exception thrown from a worker thread of `OSD_Parallel::For`'s parallel path would be unsafe (risks `std::terminate()`), so the checkpoint is only active on the single-threaded path.
 
 **Validation:** verified on the linked artifact, with both fixes, a 0.5s deadline returns in 0.547s and a 30s deadline returns in 30.1s (vs. 619s+ CPU / never returning on stock p1), with correct `HasFaulty()` results at every deadline tested (0.5s/1s/2s/3s/5s/30s), clean across a 10x repeated-run stress test. Zero regression on clean, overlapping, and grid self-intersection sanity cases (byte-identical `HasFaulty()`/point output). An empty-zone edge case (`Intf_TangentZone::Points()` on a zone with zero points) is guarded explicitly, `NCollection_Array1::Resize(1, 0, false)` throws `Standard_RangeError` for an empty range, caught by a dedicated GTest before it could reach a real caller. New upstream GTests `Intf_TangentZone_Test.cxx` (`Points()` correctness and cache invalidation, including the empty-zone case) and `Intf_Interference_Test.cxx` (breaker aborts `Insert()` promptly; a non-tripping or absent breaker leaves behavior unchanged) pass on Linux/Windows/macOS in OCCT's own CI, alongside the full regression/GTest/build matrix, all green on the first PR submission.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0011-XCAFDoc_ShapeTool-AutoNamingScope-341.patch
-
-**Fixes the upstream OCCT thread-safety defect behind [#341](https://github.com/SecondMouseAU/OCCTSwift/issues/341)**: concurrent OBJ/glTF import or PLY/OBJ/glTF export races on `XCAFDoc_ShapeTool`'s global auto-naming mode.
-
-`XCAFDoc_ShapeTool::theAutoNaming` is a file-scope `static bool`, a single process-wide setting, by design (the header says so explicitly: "This setting is global; it cannot be made a member function"). Three independent call sites do the same unsynchronized save/modify/restore dance around it: `RWMesh_CafReader::fillDocument()` (shared base of `RWObj_CafReader` and `RWGltf_CafReader`, OBJ **and** glTF import both hit this), `RWGltf_CafReader::fillDocument()` (a *separate*, near-duplicate override, not a call into the base class's version), and `XCAFDoc_Editor::Expand()` (which additionally recurses into itself while the dance is still in flight). `XCAFDoc_ShapeTool::AddShape`/`addShape` reads the same flag internally to decide whether to auto-generate a name.
-
-ThreadSanitizer on an 8-10 thread concurrent-OBJ-round-trip stress (each thread its own uniquely-named file, V8_0_0_p1 + patches `0001`–`0010`) reports 9-17 races per run, `SetAutoNaming`/`AutoNaming`/`addShape`'s internal read, all on `theAutoNaming`, confirming two distinct problems: (1) two threads' save/modify/restore critical sections can interleave, so one thread's restore stomps another's still-in-progress override (a *logical* bug: the wrong auto-naming mode is active for part of a build, independent of memory safety); (2) `theAutoNaming` itself is a plain `bool` read and written with no synchronization from *any* caller, including ordinary `AddShape` calls made outside any of the three save/restore call sites above, a genuine data race (undefined behavior) on every access, not just inside the three call sites.
-
-**Fix, both layers.** `XCAFDoc_ShapeTool::AutoNamingScope` is a new RAII helper (`AutoNamingScope(bool)` constructor / destructor) that holds a `std::recursive_mutex` for its *entire* lifetime, not just around the individual get/set calls, so two threads' save-modify-restore sequences serialize against each other instead of interleaving (recursive because `XCAFDoc_Editor::Expand()` needs to reenter it on the same thread). All three call sites now use it instead of a bare `AutoNaming()`/`SetAutoNaming()` pair, collapsing `XCAFDoc_Editor::Expand()`'s two duplicate manual-restore-before-return sites into one destructor-driven restore that fires on every exit path. Separately, `theAutoNaming` itself is now `std::atomic<bool>` instead of a plain `bool`, so *every* access anywhere in the file, including `AddShape`'s internal read, which participates in none of the three scoped sections, is well-defined and TSan-clean, closing the residual gap the mutex alone doesn't reach (an unscoped `AddShape` call has no scope to be excluded by; it was never going to get a *stable* value while another thread's scope is active, since the flag is deliberately global, but it must at least get a *real*, non-torn one).
-
-**Validation:** the same TSan stress (10 threads × 200 iterations, 2000 concurrent OBJ round-trips) reports **zero** `XCAFDoc_ShapeTool` races after the patch, across 4 separate runs, only the already-known, unrelated `Message_PrinterOStream`/`std::cout` console-write race remains (OCCT's default messenger has no internal locking; cosmetic, not fixed here). Regression-clean on the `create_fillet_boolean` (#298) and `mesh_independent` scenarios, only the already-known benign `BOPAlgo_InitMessages` lazy-init race, unchanged. `RWGltf_CafReader`'s copy of the fix could not be exercised under TSan directly (this repo's minimal-module TSan build excludes `TKDEGLTF`, it requires RapidJSON, disabled for the faster build) but compiles cleanly and is mechanically identical to the `RWMesh_CafReader`/`RWObj_CafReader` path that *was* verified.
-
-Superseded the interim bridge-side mitigation (`meshCafMutex()` in `OCCTBridge_IO.mm`, shipped v1.15.4), removed once this kernel patch made the underlying OCCT calls safe on their own.
-
-Reported and isolated at SecondMouseAU/OCCTSwift#341; filed upstream as [Open-Cascade-SAS/OCCT#1387](https://github.com/Open-Cascade-SAS/OCCT/issues/1387) (repro), fix as [OCCT#1388](https://github.com/Open-Cascade-SAS/OCCT/pull/1388).
-
-**Revised (SecondMouseAU/OCCTSwift#363), patch content above updated in place, not a new patch
-number.** Upstream reviewer gkv311 caught something this writeup's own "closing the residual gap"
-framing above got wrong: the mutex only serialized the three known override call sites against each
-other, not the many *other* reads of `theAutoNaming` scattered through `XCAFDoc_ShapeTool.cxx`
-(`AddShape`, `MakeReference`, `SetSHUO`), those stayed outside any scope, so an unrelated unscoped
-caller on another thread could still observe another thread's temporary override. The atomic
-conversion made that access memory-safe; it did not make the override *behavior* correct for callers
-outside the three scoped sites. The "the flag is deliberately global" framing above was itself the
-mistake: `theAutoNaming` was never meant to express per-document intent, the three overriding call
-sites each want to suppress naming for their own document's build, not change a process-wide
-setting, and `XCAFDoc_ShapeTool` is already one instance per document. The override belongs there.
-
-**Fixed properly this time.** `XCAFDoc_ShapeTool::OwnAutoNamingScope` replaces `AutoNamingScope`,
-saving/restoring a per-instance `myOwnAutonaming` field (`-1` inherits the process-wide default,
-`0`/`1` is a local override) instead of the shared flag. No locking needed at all, two threads
-working on two different documents (two different `ShapeTool` instances) never touch each other's
-state. `AddShape`/`MakeReference`/`SetSHUO` now read a new `OwnAutoNaming()` accessor instead of
-`theAutoNaming` directly; `MakeReference` is no longer `static`, since it now reads instance state.
-One subtlety a naive port of gkv311's one-line sketch would have missed: `XCAFDoc_Editor::Expand()`
-recurses into itself on the same document, so a bare `SetOwnAutoNaming()`/`UnsetOwnAutoNaming()`
-pair at entry/exit would clobber an outer call's still-active override mid-recursion (the inner
-call's unconditional "reset to inherit global" would win). `OwnAutoNamingScope` does a proper
-save/restore of whatever override state the instance had on entry, so nested scopes on the same
-instance compose correctly, same reentrancy guarantee the old `recursive_mutex` gave, achieved here
-by symmetric save/restore instead of a lock. `theAutoNaming` itself stays `std::atomic<bool>`,
-`SetAutoNaming()`/`AutoNaming()` remain callable concurrently from any thread at any time,
-independent of any instance's own override.
-
-**Re-validated:** the same TSan stress (10 threads × 200 iterations, `obj_roundtrip_unique`) reports
-zero `theAutoNaming` races, matching the prior result. New scenario
-(`Scripts/repro/363-own-autonaming/occt_363_isolation.cpp`, `isolation` mode) directly checks the
-property the mutex fix couldn't guarantee: half the threads locally override via
-`OwnAutoNamingScope` on their own document while the other half do plain unscoped `AddShape()` on
-independent documents relying on the process-wide default, concurrently, 3000 operations, zero
-instances of the unscoped threads observing another thread's override.
-
-Upstream PR #1388 updated to the new design; CI green on all 3 platforms (build/GTest/regression/
-test), all originally-green checks stayed green.
 
 **Retire** once the bundled OCCT includes this fix.
 
@@ -192,6 +146,8 @@ See [`Scripts/repro/353-cdm-metadata-lookup-table/`](https://github.com/SecondMo
 
 ## 0016-Resource_Manager-atomic-Debug-Storage_Schema-per-instance-374.patch
 
+**On `IR` `2a8aecd51e` (2027-01-02): rebased.** Upstream [OCCT#1926](https://github.com/Open-Cascade-SAS/OCCT/pull/1926) (`a4f7775546`) removed the static `Debug` flag of `Resource_Manager.cxx`, so that half is absorbed and dropped. The `Storage_Schema` half is the source hunks of our upstream pull request [OCCT#1399](https://github.com/Open-Cascade-SAS/OCCT/pull/1399) on this base.
+
 **Fixes the two upstream OCCT races behind [#374](https://github.com/SecondMouseAU/OCCTSwift/issues/374)**, found by the confirmation harness written for [#371](https://github.com/SecondMouseAU/OCCTSwift/issues/371), the bridge-side change that stopped every document sharing one `XCAFApp_Application::GetApplication()` singleton and gave each its own `TDocStd_Application`.
 
 1. **`Resource_Manager::Debug`** (`Resource_Manager.cxx`) is a file-scope `static bool` written on *every* construction, unsynchronized. Each fresh `TDocStd_Application`'s first `DefineFormat()` lazily constructs its own `Resource_Manager` via `Resources()`, and the per-instance lazy-init mutex added by `0012` only serializes repeat calls on the *same* instance, not first-construction across different instances built concurrently.
@@ -215,27 +171,9 @@ See [`Scripts/repro/374-resource-manager-storage-schema-race/`](https://github.c
 
 **Retire** once the bundled OCCT includes this fix.
 
-## 0017-null-reshape-context-ComposeShell-WireDivide-484.patch
-
-**Fixes two upstream OCCT crashes found while auditing the `ShapeFix_Face` call sites in [#484](https://github.com/SecondMouseAU/OCCTSwift/issues/484)**: the same defect class as `0005`/#317 (an unguarded null `ShapeBuild_ReShape` context dereference), in two classes that were never patched or filed.
-
-`ShapeFix_ComposeShell::Perform()`, `ShapeFix_ComposeShell::SplitEdges()` and `ShapeUpgrade_WireDivide::Perform()` dereference `Context()` unconditionally. `Context()` returns `ShapeFix_Root::myContext`, which the base constructor leaves **null** and only an explicit `SetContext()` ever fills, so the ordinary `Init(...)` + `Perform()` pair those classes' public API invites is an immediate null-handle dereference, an uncatchable SIGSEGV at Address 0. No exotic geometry needed: a plain 4-edge planar square face crashes both classes 100% of the time.
-
-Both are the odd ones out in their own package. `ShapeUpgrade_FaceDivide::Perform()`, the in-kernel driver of *both* classes, and the reason neither crash shows up in OCCT's own test suite, opens with exactly the guard this patch adds, then hands its context down to the compose shell (`ShapeUpgrade_FaceDivide.cxx:185`) and the wire divide (`:238`). Reached that way, neither class ever sees a null context. Reached directly, both crash. `ShapeFix_Shape::Init`, `ShapeFix_Shell::Perform`, `ShapeFix_Solid::Perform`, `ShapeFix_FixSmallFace::Init`, `ShapeFix_SplitCommonVertex::Init`, `ShapeFix_Wireframe` (both entry points), `ShapeFix_Wire::FixGap3d`/`FixGap2d`, `ShapeFix_Face::FixMissingSeam` and `ShapeUpgrade_ShapeDivide::Perform` all carry the same self-creating guard already.
-
-**Fix:** the guard OCCT itself uses in those ten places, `if (Context().IsNull()) { SetContext(new ShapeBuild_ReShape); }`, at the three public entry points missing it. `ShapeFix_ComposeShell`'s other context-dereferencing methods (`LoadWires`, `SplitWire`, `SplitByLine`, `MakeFacesOnPatch`, `DispatchWires`) are all reached through `Perform()` or `SplitEdges()`, so guarding those two covers them; they are also `const`, so they could not create a context themselves.
-
-**Validation** (fast path, no full rebuild, see the `#0001` entry above for the override-link technique): a 4-edge planar square face and an unbounded-cylinder face, run through both classes with no `SetContext()` call, SIGSEGV 100% of the time on stock `V8_0_0_p1` + patches `0001`–`0016` and complete normally after this patch. On the *with-context* path, the only one that worked before, the result is **byte-identical** before and after (BREP dump hash plus face/wire/edge/vertex counts compared for both surfaces and both classes), and the no-context path now produces that same result instead of crashing.
-
-**Confirmed against the real binary** ([#512](https://github.com/SecondMouseAU/OCCTSwift/issues/512)): `Libraries/OCCT.xcframework` has since been rebuilt from source with all 17 patches, and both reproducers were re-run against it with **no** override-linked TUs: the two `ctx=NO` cases that were `KILLED BY SIGNAL 11` now complete, and all four `ctx=yes` fingerprints are identical to the values recorded pre-rebuild in the reproducer's README. Full `swift test` (4842 tests / 1346 suites) clean.
-
-Both crashes were already closed **bridge-side**, before this patch existed: `OCCTShapeFixComposeShell` and `OCCTShapeUpgradeWireDivide` (`OCCTBridge_Healing.mm`) each call `SetContext(new ShapeBuild_ReShape())` with a comment naming the SIGSEGV. This patch fixes the kernel so those workarounds can eventually retire, and so the crash is closed for every other OCCT consumer following the documented `Init` + `Perform` usage.
-
-See [`Scripts/repro/484-null-reshape-context/`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/484-null-reshape-context) for the reproducer and full writeup. Filed upstream as [Open-Cascade-SAS/OCCT#1409](https://github.com/Open-Cascade-SAS/OCCT/issues/1409) (repro) / [OCCT#1410](https://github.com/Open-Cascade-SAS/OCCT/pull/1410) (fix), both still open with the PR unmerged as of 2026-07-30. Both defects are still present on upstream `master` (verified against `37dd5686` at filing time), and the PR branch's post-edit blobs hash identically to this patch's output, so the fix is the same on `master` as on our `V8_0_0_p1` pin.
-
-**Retire** once the bundled OCCT includes this fix.
-
 ## 0018-GCPnts-degenerate-count-and-duplicate-end-point-555.patch
+
+**On `IR` `2a8aecd51e` (2027-01-02): rebased.** Upstream renamed the sampler's parameters in `GCPnts_UniformAbscissa.cxx` and already passes it a length tolerance. The file is now the hunks of our upstream pull request [OCCT#1457](https://github.com/Open-Cascade-SAS/OCCT/pull/1457) on this base: the same two changes against upstream's names.
 
 **Fixes two upstream OCCT defects in the arc-length samplers, behind [#555](https://github.com/SecondMouseAU/OCCTSwift/issues/555)**, both about the requested point count. [#501](https://github.com/SecondMouseAU/OCCTSwift/issues/501) had already closed the OCCTSwift-reachable half of the first one at the bridge layer; this is the kernel side, which every other OCCT consumer still carried.
 
@@ -316,6 +254,8 @@ Filed upstream as [Open-Cascade-SAS/OCCT#1447](https://github.com/Open-Cascade-S
 **Retire** once the bundled OCCT includes this fix.
 
 ## 0021-CPnts-adaptive-arc-length-integration-603.patch
+
+**On `IR` `2a8aecd51e` (2027-01-02): rebased, and smaller.** Upstream [OCCT#1943](https://github.com/Open-Cascade-SAS/OCCT/pull/1943) (`1575cce2cd`) removed `math_GaussSingleIntegration` and gave the package `CPnts_Integration.pxx`, whose `CPnts_Integrate` subdivides until it converges when it is given a tolerance. `CPnts_AdaptiveIntegration.hxx`, which this patch added, is gone from it. What is left is the defect: the two `Length(C, U1, U2)` overloads and `CPnts_MyRootFunction::Init(X0, L)` still asked for one Gauss rule, and now ask for `Precision::Confusion()`. That is the form the rework of our upstream pull request [OCCT#1420](https://github.com/Open-Cascade-SAS/OCCT/pull/1420) takes on this base; the rework was not yet pushed when the file was written, so the two want comparing again when it is. The measurements below are of the 8.0.x form.
 
 **Fixes the upstream OCCT defect behind [#603](https://github.com/SecondMouseAU/OCCTSwift/issues/603)**, which OCCTSwift already works around bridge-side: `CPnts_AbscissaPoint::Length` integrates `|C'(u)|` with **one** fixed-order Gauss rule over the whole range it is handed, `order()` gives 10 to a conic, 5 to a parabola, `2 * Degree` to a Bezier, `min(24, 2 * NbPoles - 1)` to a B-spline.
 
@@ -403,6 +343,8 @@ for the reproducers. Filed upstream as [Open-Cascade-SAS/OCCT#1431](https://gith
 **Retire** once the bundled OCCT includes this fix.
 
 ## 0024-Extrema_ExtCC-Points-bound-against-mypoints-636.patch
+
+**On `IR` `2a8aecd51e` (2027-01-02): rebased, and smaller.** Upstream [OCCT#1966](https://github.com/Open-Cascade-SAS/OCCT/pull/1966) (`1fd3b48a4e`) rewrote `Geom2dAPI_ExtremaCurveCurve` over `ExtremaCC_Solver`: it holds no `Extrema_ExtCC2d`, and its `Points()` raises `StdFail_InfiniteSolutions` for a pair with a distance and no points, so the `IsParallel()` accessor this patch added to that header is dropped (a caller reads `Extrema().IsInfinite()`). The `Extrema_ExtCC::Points` bound is kept, beside upstream's own `N > NbExt()` test.
 
 **Fixes the upstream OCCT defect behind [#636](https://github.com/SecondMouseAU/OCCTSwift/issues/636)**,
 already mitigated bridge-side (`OCCTCurve3DExtrema`, `Sources/OCCTBridge/src/OCCTBridge_Curve3D.mm`,
@@ -1466,98 +1408,6 @@ in `TKShHealing`.
 
 **Retire** once the bundled OCCT includes this fix.
 
-## 0046-math_Uzawa-Errinit-row-dimension-2860.patch
-
-**The initial-error vector is sized by unknowns and written by constraints**
-([#2860](https://github.com/SecondMouseAU/OCCTSwift/issues/2860), finding 1). Both `math_Uzawa`
-constructors size `Errinit` on the column count (`math_Uzawa.cxx:47` and `:67`):
-
-```cpp
-    : Resul(1, Cont.ColNumber()),
-      Erruza(1, Cont.ColNumber()),
-      Errinit(1, Cont.ColNumber()),
-```
-
-and `Perform` then writes the whole thing by row (`:101`, `:104`):
-
-```cpp
-  for (i = 1; i <= Nlig; i++)        // Nlig = Cont.RowNumber()
-    Errinit(i) = Cont(i, 1) * StartingPoint(1) - Secont(i);
-```
-
-Every read is a row index too: `:131`-`:138` in the direct branch and `:215` in the iterative one.
-The accessor's own declaration says what the vector is, "the initial error
-`Cont*StartingPoint-Secont`", which has one entry per constraint. So `RowNumber()` is the
-documented length as well as the written one, and the fix is one word at each of the two
-constructors.
-
-**The dimension check above it cannot catch this.**
-`Standard_DimensionError_Raise_if((Secont.Length() != Nlig) || ((Nce + Nci) != Nlig), " ")` relates
-`Secont` and `Nce + Nci` to the row count and never relates rows to columns, so restoring it with
-`-DBUILD_RELEASE_DISABLE_EXCEPTIONS=OFF` would not catch an overdetermined system. That is this
-finding's bearing on
-[`okf/policies/occt-validation-is-compiled-out.md`](../../okf/policies/occt-validation-is-compiled-out.md):
-it is a kernel defect on its own terms, not a compiled-out check.
-
-`math_Uzawa.cxx` also `#define`s `No_Standard_OutOfRange` and `No_Standard_DimensionError` itself,
-at the top of the file, so `NCollection_Array1`'s inline bounds check is gone here even in a Debug
-build and nothing reports the overrun.
-
-**The three sibling members are correct and are left alone.** `Resul` and `Erruza` are indexed by
-unknown (`:144`-`:147`, `:194`-`:198`), `Vardua` and `CTCinv` by constraint. Only `Errinit` is
-indexed by one and sized by the other.
-
-### Measured, macOS arm64, before and after
-
-`Scripts/repro/2860-uzawa-errinit-dimension/`, one process per size because the largest faults,
-the translation unit override-linked ahead of the pinned macOS slice. `math_Vector` inlines 32
-doubles, so the outcome is decided by size rather than by validity, and the probe carries cases
-either side of that threshold. Transcript committed as `transcript.txt`.
-
-| constraints x unknowns | `InitialError().Length()` before | after | exit before / after |
-|---|---|---|---|
-| 2 x 2, the shape every existing test uses | 2, correct | 2 | 0 / 0 |
-| 4 x 2, below the inline buffer | 2, expected 4 | **4** | 0 / 0 |
-| 33 x 32, one slot past the inline buffer | 32, expected 33 | **33** | 0 / 0 |
-| 40 x 33, seven past a heap block | 33, expected 40 | **40** | 0 / 0 |
-| 100 x 2 | fault | **100** | **139** / 0 |
-
-`IsDone()` and `Value(1)` are unchanged on every size that returned at all, including the
-`-0.0234375` at 33 x 32 that #2860 recorded. Only the vector's length, and the write it bounds,
-move.
-
-### Compiled, three slices
-
-`math_Uzawa.cxx` compiled by hand for all three xcframework slices, `-std=c++17 -O3 -DNDEBUG
--DNo_Exception -arch arm64` against each slice's own SDK and headers: `arm64-apple-macos12`,
-`arm64-apple-ios15` and the iOS simulator. Three compiles, no warnings and no errors. The log is
-committed as `Scripts/repro/2875-bezier-insertpole-bound/compile-log.txt`, which covers all three
-translation units of both patches in one run.
-
-### CI coverage, and the pin
-
-**Pinned.** Unlike `0044`, this one left something exposed before the repin: the fault was in the
-kernel and `OCCTMathUzawa`'s `nConstraints > nVars` guard was the only thing between a Swift caller
-and it. That guard was added for exactly this, so nothing was exposed in practice, but the exposure
-was to a future bridge author rather than nil.
-
-**The bridge guard stays now that this is pinned**, a deliberate exception to the rule in
-[`okf/policies/pinned-kernel-patch-check.md`](../../okf/policies/pinned-kernel-patch-check.md) that
-a repin retires the mitigation its patch supersedes. Patched, the kernel returns a correctly sized
-initial error for an overdetermined system instead of faulting, which is a behaviour the Swift
-surface has not decided to expose: `MathSolver.uzawa` refusing `nConstraints > nVars` is an API
-decision as well as a crash guard, and relaxing it is a SemVer change, not a cleanup. The guard
-also still covers anyone pinning an older asset.
-
-**Retargeting risk at 8.0.2.** No other carried patch touches `math_Uzawa.cxx`, and the two
-constructors have not changed shape, so the hunks are expected to apply to `V8_0_2` unchanged.
-Re-run the apply check at the repin rather than assuming it.
-
-Filed upstream as [OCCT#1588](https://github.com/Open-Cascade-SAS/OCCT/pull/1588) against `master`; the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07. #2860 already
-names this as the upstream-worthy item of its cluster, and the reading above is the report.
-
-**Retire** once the bundled OCCT includes this fix, keeping the bridge guard.
-
 ## 0047-BRepMesh_IncrementalMesh-initParameters-refuses-NaN-2879-2900.patch
 
 **`initParameters` validates five meshing parameters with five tests NaN defeats**
@@ -1696,540 +1546,6 @@ twenty-line body that has not moved since `MinSize` was added to it. Re-run
 `git -C occt-src apply --check` at the repin rather than assuming it.
 
 Filed upstream as [OCCT#1598](https://github.com/Open-Cascade-SAS/OCCT/pull/1598) against `IR`; the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0050-GProp_SelGProps-cone-lateral-area-drops-cos-semiangle-2992.patch
-
-**`GProp_SelGProps::Perform(gp_Cone)` returns `cos(semiAngle)` times the lateral area**
-([#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992)). `GProp_SelGProps.cxx:123-125`
-in the pinned tree:
-
-```cpp
-  double Auxi1 = R + (Z2 + Z1) * Snt / 2.;
-  double Auxi2 = (Z2 * Z2 + Z1 * Z2 + Z1 * Z1) / 3.;
-  dim          = (Alpha2 - Alpha1) * Cnt * (Z2 - Z1) * Auxi1;
-```
-
-`gp_Cone`'s `v` runs along the generatrix:
-
-    P(u, v) = Loc + (R + v sin a)(cos u X + sin u Y) + v cos a Z
-
-so `dP/du = (R + v sin a)(-sin u X + cos u Y)` and `dP/dv = sin a (cos u X + sin u Y) + cos a Z`.
-The two are orthogonal, `|dP/du|` is `R + v sin a`, `|dP/dv|` is 1, and the area element is
-therefore `(R + v sin a) du dv`. Integrated over `u in [Alpha1, Alpha2]`, `v in [Z1, Z2]`:
-
-    A = (Alpha2 - Alpha1) (Z2 - Z1) (R + (Z2 + Z1) sin a / 2)
-
-which is `Auxi1` times `(Alpha2 - Alpha1) (Z2 - Z1)`. The `Cnt` has no term to come from, so the
-fix is to delete it and nothing else.
-
-**No reading of `Z` saves it.** Were `Z` the axial coordinate rather than the slant, the correction
-would be a *division* by `cos(a)`. And the factor goes to 1 as `a` does, which is why the
-`gp_Cylinder` overload beside it (`dim = R (Z2 - Z1) (Alpha2 - Alpha1)`, exact) never showed this.
-
-**The centre of mass in the same function is untouched by this patch, and is correct for `z`.**
-`Iz = Cnt (R (Z2 + Z1) / 2 + Snt * Auxi2) / Auxi1` is the first moment of the same area element
-divided by `Auxi1`, so it is independent of how `dim` is scaled. The override-link run below
-confirms it does not move. (This entry once called the whole centre correct. `x` and `y` are only
-correct over a full turn; [`0055`](#0055-gprop_selgprops-gprop_velgprops-cone-matrix-of-inertia-3010patch)
-fixes the `sin^2 a` term that a partial turn exposes.)
-
-### Why the closed form is the arbiter, and not a call site
-
-`GProp_SelGProps` and `GProp_VelGProps` have **no caller anywhere in `Libraries/occt-src`**:
-
-```
-grep -rn 'GProp_SelGProps\|GProp_VelGProps' --include=*.cxx --include=*.hxx
-```
-
-returns only their own definitions. So
-[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)'s usual answer,
-copy what OCCT's own callers do, has nothing to copy, and its "when OCCT does not answer" branch
-applies. The two arbiters used instead are the closed form above and the **cylinder limit**: a cone
-of vanishing semi-angle is the cylinder that the same class answers exactly, and the patched form
-converges on it while the unpatched one does not.
-
-### The derivation was re-checked, not inherited
-
-#2992 derived the fix rather than measuring it, and
-[#2970](https://github.com/SecondMouseAU/OCCTSwift/issues/2970) is about exactly that failure mode.
-The surface integral above was re-derived from `gp_Cone`'s parametrisation before the hunk was
-written, evaluated symbolically against the kernel's own expression, and then measured in the
-kernel by override-link. All three agree.
-
-### Measured, macOS arm64, before and after
-
-`Scripts/repro/2992/probe.cxx` against the pinned `v4.0.0-kernel.3` asset with
-`GProp_SelGProps.cxx` and `GProp_VelGProps.cxx` override-linked, per
-[`okf/policies/upstream-occt-patch-process.md`](../../okf/policies/upstream-occt-patch-process.md)
-section 3. The transcript is `Scripts/repro/2992/override-link-transcript.txt`.
-`gp_Cone(gp::XOY(), pi/6, 5)`, `u in [0, 2 pi]`, `v in [0, 10]`:
-
-| quantity | before | after | closed form |
-|---|---|---|---|
-| `Mass()` | `408.10485695269909` | `471.23889803846896` | `471.23889803846896` |
-| ratio to the closed form | `0.86602540378443882` | `1` exactly | `cos(pi/6)` is `0.86602540378443871` |
-| `CentreOfMass()` | `(0, 0, 4.81125224325)` | identical | unchanged by the patch |
-
-Cylinder limit, same R and slant height, against the cylinder's `314.15926535897933`:
-
-| semiAngle | before | after |
-|---|---|---|
-| `1e-3` | `314.47326733528` | `314.47342457198` |
-| `1e-6` | `314.15957951809` | `314.15957951824` |
-| `1e-9` | `314.15926567314` | `314.15926567314` |
-
-Both converge, because the defect is a factor rather than a term, which is also why the area half
-of #2992 took a closed-form comparison to find at all. The residual at `1e-9` is the first-order
-term `pi h^2 sin a`, `3.14e-7`, not an error.
-
-### What was deliberately NOT fixed
-
-The inertia terms below `dim` carry a **separate** discrepancy, found while re-deriving this one
-and measured, not fixed here. `Dm(3, 3) = IR2 * (Alpha2 - Alpha1)` should be the second moment
-about the axis:
-
-    int r^2 dA = (A2 - A1) int (R + v s)^3 dv = (A2 - A1)(Z2 - Z1)(R1^3 + R1^2 R2 + R1 R2^2 + R2^3) / 4
-
-and the kernel's `IR2 = ZZ * Snt * (...) / 4` with `ZZ = (Z2 - Z1) * Cnt` is that times
-`cos a sin a`: `12753.276779771842` against `29452.43112740431`, a ratio of `0.4330127018922193`
-where `cos(pi/6) sin(pi/6)` is `0.4330127018922193`. `IZ2` is wrong in a third way (an extra
-`(Z2 - Z1) Cnt`, and a `/ 4` applied to a term that should not have it). None of that is in this
-patch: it is a distinct defect with its own derivation, nothing in the bridge reads it, and
-changing a second result under cover of this one is how a patch stops being reviewable. Filed
-separately as [#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010).
-
-### CI coverage, and the pin
-
-**Pinned, like `0051` and `0052`.** It was carried before it was pinned, and `ci.yml`'s
-`build-and-test` resolves the pinned asset, so `Tests/OCCTAnalysisTests/MassProperties/GPropCylConeTests.swift`
-was **red there** until the repin; `kernel-integration.yml` triggers on `Scripts/patches/**`, builds
-`V8_0_1` plus every carried patch from source, and is where those tests passed in the meantime. That
-split is #585 and it was the expected state of a PR carrying a kernel fix and its regression
-together. The repin closed it.
-
-**Unlike `0044`, this one left a value a caller reads wrong**, through
-`GeometryProperties.coneSurfaceArea(semiAngle:refRadius:height:)`, which is `0043`'s situation
-rather than `0044`'s. No bridge-side mitigation was added anyway: dividing the factor back out in
-the bridge would have had to be retired at the repin, and would have double-corrected a kernel that
-already carried the patch in the window between. The rebuild was same-night, so the window was
-hours.
-
-**Retargeting risk at 8.0.2.** No other carried patch touches this file and the expression has not
-changed since the class was written, so the hunk is expected to apply to `V8_0_2` unchanged. Re-run
-`git -C occt-src apply --check` at the repin rather than assuming it.
-
-Filed upstream with `0051` and `0055` as one PR, [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR` (the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07). `0055`'s hunks need `0050`'s and `0051`'s context. They are one
-defect in two files and the old `GProp_VelGProps` `dim` is exactly this one's old `dim` times
-`(Z2 - Z1) sin a`.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0051-GProp_VelGProps-cone-volume-is-the-frustum-2992.patch
-
-**`GProp_VelGProps::Perform(gp_Cone)` returns a quantity that vanishes at the cylinder limit**
-([#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992)). `GProp_VelGProps.cxx:168-171`
-in the pinned tree:
-
-```cpp
-  double ZZ    = (Z2 - Z1) * (Z2 - Z1) * Cnt * Snt;
-  double Auxi1 = 2 * R + (Z2 + Z1) * Snt;
-
-  dim = ZZ * (Alpha2 - Alpha1) * Auxi1 / 2.;
-```
-
-The `Snt` in `ZZ` carries straight into `dim`, so the reported volume goes to **zero** as the
-semi-angle does. The `gp_Cylinder` overload in the same class answers that same solid exactly with
-`dim = (Alpha2 - Alpha1) R^2 (Z2 - Z1) / 2`, so the two disagree in the limit where they describe
-the same thing.
-
-### The frustum, derived
-
-The solid between the axis and the cone patch. With `z = v cos a` and `r(z) = R + v sin a`:
-
-    V = int du int r(z)^2 / 2 dz
-      = (Alpha2 - Alpha1) cos a / 2 int_{Z1}^{Z2} (R + v sin a)^2 dv
-      = (Alpha2 - Alpha1) cos a (Z2 - Z1) (R1^2 + R1 R2 + R2^2) / 6
-
-with `R1 = R + Z1 sin a`, `R2 = R + Z2 sin a`, which over a full turn is the familiar
-`pi H (R1^2 + R1 R2 + R2^2) / 3` with `H = (Z2 - Z1) cos a`. That is the convention the cylinder and
-sphere overloads of this class both use (sphere: `4 pi R^3 / 3` over the full range).
-
-Expanded in `R` and `sin a`, `R1^2 + R1 R2 + R2^2` is
-
-    3 R^2 + 3 R (Z1 + Z2) sin a + (Z1^2 + Z1 Z2 + Z2^2) sin^2 a
-
-which is the form the hunk uses, so that the existing `R1`, `R2` and `Coef0` locals keep their
-position after `dim` and clang-format's declaration-alignment block is left alone. At `a = 0` it
-collapses to `(Alpha2 - Alpha1) R^2 (Z2 - Z1) / 2`, exactly the cylinder overload.
-
-### Why the closed form is the arbiter, and the derivation re-checked
-
-Same as `0050`: neither class has a caller anywhere in `Libraries/occt-src`, so
-[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)'s "when OCCT does
-not answer" branch applies and the arbiters are the closed form plus the cylinder limit. The
-integral above was re-derived from `gp_Cone`'s parametrisation rather than taken from #2992, and
-#2992's own candidate expression,
-`(A2 - A1) cos a / 2 [R^2 (Z2 - Z1) + R sin a (Z2^2 - Z1^2) + sin^2 a (Z2^3 - Z1^3) / 3]`, was
-checked against it and agrees to the last bit. The form carried differs from it by one ulp and is
-preferred only for the diff shape.
-
-**Note the relationship between the two halves of #2992**: the old `dim` here is exactly `0050`'s
-old `dim` times `(Z2 - Z1) sin a`, confirmed numerically (`4.999999999999999` against
-`(Z2 - Z1) sin a = 4.999999999999999`). One was derived from the other, which is why the two
-patches are one upstream PR.
-
-### Measured, macOS arm64, before and after
-
-Same probe and transcript as `0050`, `gp_Cone(gp::XOY(), pi/6, 5)`, `u in [0, 2 pi]`,
-`v in [0, 10]`:
-
-| quantity | before | after | frustum |
-|---|---|---|---|
-| `Mass()` | `2040.524284763495` | `1587.0744437049409` | `1587.0744437049404` |
-| error | `453` | `4.6e-13` | |
-
-Cylinder limit, against the cylinder's `785.39816339744823`, which is the decisive evidence:
-
-| semiAngle | before | after |
-|---|---|---|
-| `1e-3` | `3.14473214923` | `786.96961317468` |
-| `1e-6` | `0.00314159580` | `785.39973419443` |
-| `1e-9` | `0.00000314159` | `785.39816496824` |
-
-Before, it converges on zero. After, on the cylinder. The residual at `1e-9` is the first-order
-term `pi R h^2 sin a`, `1.57e-6`. The centre of mass is unchanged on every case.
-
-### What was deliberately NOT fixed
-
-As in `0050`, the inertia terms below `dim` carry their own discrepancy: `IR2` is built from a
-four-term quartic over 4 where the second moment about the axis integrates to
-`cos a (Z2 - Z1)(R1^4 + R1^3 R2 + R1^2 R2^2 + R1 R2^3 + R2^4) / 20`, a five-term quartic over 20,
-and it keeps the same spurious `sin a` in `ZZ`. Out of scope here, for the same reason, and filed
-as [#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010) with `0050`'s half.
-
-### CI coverage, and the pin
-
-Identical to `0050`'s, and for the same reason: `GeometryProperties.coneVolume(semiAngle:refRadius:height:)`
-returned the wrong value on the asset pinned before the repin, so this was `0043`'s situation and
-not `0044`'s. Filed upstream with `0050` as one PR,
-[OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR`.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0055-GProp_SelGProps-GProp_VelGProps-cone-matrix-of-inertia-3010.patch
-
-**`GProp_SelGProps::Perform(gp_Cone)` and `GProp_VelGProps::Perform(gp_Cone)` compute the matrix of
-inertia wrongly, and `GProp_VelGProps` the centre of mass of the solid**
-([#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010)), separately from the `dim`
-defect [#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992) that `0050` and `0051` fix.
-`Scripts/repro/3010-cone-inertia/` holds the probe, `run.sh` and the transcript.
-
-The issue named two lines, `Dm(3, 3)` of each class. Measuring the whole matrix against an
-independent integral found more, and the extra part is necessary: with the two lines fixed alone the
-matrix a caller reads is still wrong, so the patch fixes what makes the result right and no more.
-`Dm` is the matrix of inertia about the cone's location in the cone's axes. With
-`r = R + v sin a`, `z = v cos a`, the surface element `r dv du` and, for the volume, the solid swept
-between the axis and the patch, `dV = rho drho du dz` (the convention `0051` documents), the entries
-per unit angle are:
-
-| quantity | surface | volume |
-|---|---|---|
-| `Dm(3, 3)` | `int r^3 dv` = `(Z2 - Z1)(R1^3 + R1^2 R2 + R1 R2^2 + R2^3) / 4` | `cos a (Z2 - Z1)(R1^4 + R1^3 R2 + R1^2 R2^2 + R1 R2^3 + R2^4) / 20` |
-| `z^2` moment | `cos^2 a (Z2 - Z1)(R Auxi2 + sin a (Z2^3 + Z2^2 Z1 + Z2 Z1^2 + Z1^3) / 4)` | `cos^3 a / 2 int v^2 r^2 dv` |
-| `x z` moment | `cos a int r^2 v dv`, times `(Sn2 - Sn1)` | `cos^2 a / 3 int v r^3 dv`, times `(Sn2 - Sn1)` |
-
-with `R1 = R + Z1 sin a`, `R2 = R + Z2 sin a`, `Auxi2 = (Z2^2 + Z1 Z2 + Z1^2) / 3`, and the angular
-factors `(Delta + Cn2 Sn2 - Cn1 Sn1) / 2` for `cos^2 u`, the same with the sign flipped for `sin^2 u`,
-`(Sn2^2 - Sn1^2) / 2` for `sin u cos u`.
-
-### What was wrong
-
-The issue's two lines hold: `GProp_SelGProps` `IR2` carries a spurious `cos a sin a` (the issue's
-`Dm(3, 3)` of 12753.28 against 29452.43), and `GProp_VelGProps` `IR2` is a four-term cubic over 4
-where the moment is a five-term quartic over 20, with the `sin a` that `0051` took out of `dim`. The
-rest, all in the two cone overloads:
-
-- **`GProp_SelGProps`.** `IZ2` carries an extra `(Z2 - Z1) cos a` and divides both of its terms by 4
-  where only the `sin a` term takes it. `ISn2` is a copy of `ICn2`, with a plus where the sine
-  integral has a minus. `ICnSn` is `(Cn2^2 - Cn1^2)` where the integral is `(Sn2^2 - Sn1^2) / 2`.
-  `ICnz` and `ISnz` are a different polynomial. The `x` and `y` of the centre of mass use `sin a`
-  where the quadratic term is `sin^2 a`, which a full turn hides because it multiplies terms in
-  `sin u` and `cos u` that integrate to zero. `0050` said the centre was already right; for `z`, and
-  for a full turn, it is.
-- **`GProp_VelGProps`.** The centre of mass is the one of the lateral surface in all three
-  coordinates (`Iz` is `GProp_SelGProps`'s expression), not of the solid: 4.81125224325 against
-  5.25801138012 at the issue's `gp_Cone`. `ISn2`, `IZ2`, `ICnSn`, `ICnz` and `ISnz` are wrong as above.
-- **Both: the assembly.** `inertia` is built as `gp_Mat` of the rows `lambda_i * v_i` from
-  `math_Jacobi(Dm)`, which is `diag(lambda) V^T` and not `V diag(lambda) V^T`: the order and sign Jacobi gives
-  the eigenvectors change the matrix, and the kernel's matrix for the issue's own cone has its
-  74394 off the diagonal. And `Dm`, which is about the cone's location, is added to the Huyghens term of the
-  centre of mass as if it were already about the centre of mass.
-
-The patch computes every entry from the integrals above and assembles
-`inertia = P Dm P^T - H(g, Location) + H(g, loc)`, `P` being the columns of the cone's axes and `H`
-the `GProp::HOperator` term. That is the matrix of inertia about `loc` whatever `loc` is. The mass is
-not touched, and neither is the Jacobi assembly of the cylinder, sphere and torus overloads.
-
-**It applies on top of `0050` and `0051` and not without them:** its hunks take their context from
-the lines those two change (`git apply --check` on the bare `V8_0_1` files fails; on the files with
-`0050` and `0051` applied it passes, and the reverse applies too).
-
-### Why an independent integral is the arbiter
-
-As for `0050` and `0051`, neither class has a caller in OCCT, so there is no call site to copy
-([`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)). The arbiter is a
-Gauss-Legendre integral over the cone's own parameter space (24 nodes, a triple integral for the
-solid) written in `probe.cxx`; it shares no formula with the kernel's code or this patch. It
-reproduces the issue's closed form: `29452.431127404328` for `Dm(3, 3)` at `a` = pi/6, `R` = 5,
-`v` in [0, 10].
-
-### Measured, macOS arm64, before and after
-
-`run.sh`: the control is `GProp_SelGProps.cxx` and `GProp_VelGProps.cxx` recompiled from source with
-`0050` and `0051` applied and linked ahead of `libOCCT-macos.a`; the variant is the same with `0055`.
-Compared with the integral: mass, centre of mass, the matrix of inertia about the centre of mass, and
-the moment about an oblique axis through (2, -1, 3) from a `loc` there. Sixteen cases (semi-angles
-pi/6, pi/12, pi/3, -pi/6, -pi/12 and -pi/4; full and partial turns; one straddling `v` = 0) in a
-frame untilted at the origin and a frame tilted and translated, 64 checks:
-
-| case (untilted frame) | class | largest matrix entry error, before | after | centre of mass error, before | after |
-|---|---|---|---|---|---|
-| pi/6, R 5, v 0..10 (the issue) | surface | 2.5 | 1.2e-15 | 1.2e-14 | 1.2e-14 |
-| | volume | 2.4 | 6.3e-15 | 0.45 | 1.9e-14 |
-| pi/12, R 8, v 0.5..6 | surface | 0.75 | 7.6e-16 | 5.0e-15 | 5.0e-15 |
-| | volume | 1.0 | 4.2e-15 | 0.071 | 1.6e-14 |
-| pi/3, R 8, v 0.5..6 | surface | 1.0 | 4.8e-16 | 1.6e-15 | 1.5e-15 |
-| | volume | 1.7 | 1.3e-15 | 0.098 | 4.8e-15 |
-| -pi/6, R 8, v 0.5..6 | surface | 1.4 | 7.8e-16 | 1.4e-15 | 1.4e-15 |
-| | volume | 2.7 | 3.4e-15 | 0.17 | 1.4e-14 |
-| -pi/12, R 8, v 1..7 | surface | 1.2 | 4.9e-16 | 4.1e-15 | 4.1e-15 |
-| | volume | 1.9 | 2.8e-15 | 0.11 | 2.8e-15 |
-| pi/6, R 5, v 1..9, u 0.3..2.2 | surface | 4.9 | 3.9e-15 | 0.87 | 1.0e-14 |
-| | volume | 8.2 | 3.4e-14 | 5.4 | 2.4e-14 |
-| -pi/4, R 9, v 0.5..7, u 0.3..4 | surface | 0.83 | 3.5e-16 | 1.7 | 5.1e-15 |
-| | volume | 4.9 | 2.8e-15 | 2.8 | 1.2e-14 |
-| pi/6, R 5, v -3..4 | surface | 0.60 | 2.6e-16 | 7.9e-16 | 7.9e-16 |
-| | volume | 2.4 | 4.4e-15 | 0.31 | 1.9e-15 |
-
-Matrix entry errors are relative to the largest entry of the exact matrix. 64 of 64 checks fail
-before and 0 of 64 after, with the largest matrix deviation 3.8e-14 and the largest centre-of-mass
-deviation 7.9e-14. The negative semi-angles are `gp_Cone`'s own: its `v` then runs toward the apex,
-and the cases keep `r` positive.
-
-**The same probe on `gp_Cylinder` and `gp_Sphere` fails 16 of 16 and is not fixed here.** For the
-full `gp_Cylinder` surface of radius 5 and height 10 `Dm(3, 3)` is 314.159 where the second moment
-about the axis is 7853.98, which is the `R^2` the cylinder's `Dm(3, 3) = Alpha2 - Alpha1` drops, and
-the same Jacobi assembly flips signs in its matrix. `GProp_VelGProps`'s cylinder and sphere centre
-of mass is wrong for a partial turn too (1.4 and 1.0 in the probe). Measured and not diagnosed: it
-is another cluster, the first question #3010 asked and left open, and a fix belongs in its own
-patch. That patch is [`0057`](#0057-gprop_selgprops-gprop_velgprops-cylinder-sphere-torus-inertia-3091patch).
-
-**Nothing in the bridge reads any of it.** `GeometryProperties.coneSurfaceArea` and `.coneVolume`
-read `Mass()` alone, so no Swift test reaches these values and there is no `OCCTSWIFT_LOCAL`-gated
-test for this patch; `probe.cxx` and `run.sh` are the regression, and `run.sh` exits 1 unless the
-control fails and the variant passes.
-*Since #3091:* `GProps.cone` reads them, and `Issue3091GPropsTests` compares the cone overloads with
-the same independent integral (gated on `OCCTSWIFT_LOCAL=1` until `v4.0.0-kernel.5`).
-
-**Filed upstream** with `0050` and `0051` as one PR, [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR`, because its hunks need their context lines.
-
-**Retire** once the bundled OCCT includes this fix.
-
-## 0056-BRepLib-Plane-creates-the-default-plane-under-the-magic-static-lock-3039.patch
-
-**`BRepLib::Plane()` creates its process-global plane on first use with no lock, so concurrent
-first use of `BRepLib_MakeEdge2d` reads a plane the losing thread has released**
-([#3039](https://github.com/SecondMouseAU/OCCTSwift/issues/3039)). `Scripts/repro/3039-brep-lib-plane/`
-holds the probe, `run.sh`, the harness and the transcript.
-
-`BRepLib_MakeEdge2d` builds every vertex through `BRepLib::Plane()->Value(x, y)` (`Point`, line 52),
-projects through it (`Project`, line 64) and attaches it to the edge (`UpdateEdge`, line 621). The
-plane is a file-scope handle the getter creates when it finds it null:
-
-```cpp
-static occ::handle<Geom_Plane> thePlane;
-...
-if (thePlane.IsNull()) { thePlane = new Geom_Plane(gp::XOY()); }
-return thePlane;
-```
-
-Two threads making their first 2D edge together both see a null handle and both assign. The losing
-assignment releases the plane the other thread has already read through, so a vertex is read from
-freed memory: coordinates of zero or denormal garbage, or a SIGSEGV, SIGBUS or SIGTRAP, with no
-diagnostic. `Scripts/repro/342-boolean-ops/README.md` looked at these statics and concluded that
-nothing calls the setters "so there is no write to race against"; the getter itself writes.
-
-### The fix
-
-The plane is held by a function-local static, which C++11 initialises under a lock:
-
-```cpp
-static occ::handle<Geom_Plane>& thePlane()
-{
-  static occ::handle<Geom_Plane> aPlane = new Geom_Plane(gp::XOY());
-  return aPlane;
-}
-```
-
-`Message::DefaultMessenger()` creates its messenger the same way, which is the call site this follows
-([`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)). The setter keeps
-its behaviour, including that a null argument restores the default plane, which the old getter did by
-re-creating it on the next read. The setter is still unsynchronised, as `BRepLib::Precision`'s is, and
-`BRepLib::Precision`'s static, one line above, is untouched. `BRepBuilderAPI::Plane()` forwards to the
-same function and is covered with it.
-
-**No other patch touches `BRepLib.cxx`, so it applies to the bare `V8_0_1` file.** It adds no raise or
-throw, and `Scripts/occt-raise-if-map.txt` changes only in its stamp.
-
-### Measured, macOS arm64, before and after
-
-`run.sh`, 3000 fresh processes per row, N threads released together from a spin barrier, each
-building a half circle and reading both vertices (the race can only happen on the first call in a
-process). `asset` is the archive as shipped; `control` is the unmodified `BRepLib.cxx` recompiled and
-linked ahead of it (same defect, higher rate: the flags are not the build's own); `warm` is `control`
-with `BRepLib::Plane()` called once before the threads start.
-
-| threads | row | clean | wrong vertex | SIGSEGV | SIGBUS | other signal |
-|---|---|---|---|---|---|---|
-| 4 | asset | 2921 | 12 | 13 | 53 | 1 |
-| 4 | control | 2251 | 743 | 4 | 2 | 0 |
-| 4 | **patched** | **3000** | 0 | 0 | 0 | 0 |
-| 4 | warm | 3000 | 0 | 0 | 0 | 0 |
-| 16 | asset | 2871 | 13 | 54 | 52 | 10 |
-| 16 | control | 2632 | 339 | 14 | 13 | 2 |
-| 16 | **patched** | **3000** | 0 | 0 | 0 | 0 |
-| 16 | warm | 3000 | 0 | 0 | 0 | 0 |
-
-The warm row is the control for the cause: initialising the plane first removes every failure, so
-the lazy initialisation is what fails and not the thread count or the edge construction.
-
-### The Swift test
-
-`Issue3039BRepLibPlaneFirstUseTests` (`OCCTThreadTests`) runs the same race through
-`Shape.edge2dFromCircle` and `Shape.edge2d(from:to:)`. One process can only test it once, so the
-parent test re-runs the test runner as 64 fresh child processes (same executable and arguments minus
-`--filter` and `--skip`, plus a filter for the suite and `OCCTSWIFT_3039_CHILD=1`), each of which
-builds its first `edge2d*` edges on 16 threads. It was gated on `OCCTSWIFT_LOCAL=1` while the pinned
-asset lacked the patch, and is ungated since `v4.0.0-kernel.5` pinned it (passed in 135 s against that
-asset, 2026-10-07). Against the unpatched archive 7, 6 and 12 of 64 children failed in three
-runs, one of them by SIGSEGV; with `BRepLib.cxx` recompiled at `-O0 -g` with this patch swapped into a
-copy of the archive, 0 of 64 failed in each of four runs.
-
-**Upstream checked 2026-10-07:** no PR or issue; `IR` and `master` carry the same lines at
-`BRepLib.cxx` lines 83-85 and 138-145, and dpasukhi's "Eliminate mutable static state" series
-(OCCT#1519, #1180) did not touch this file. **Filed upstream as [OCCT#1597](https://github.com/Open-Cascade-SAS/OCCT/pull/1597) against `IR`**, with the GTest `BRepLib_Test.Plane_ConcurrentFirstUse` and a death-test child; the failure rates are in the PR.
-
-**Retire** once the bundled OCCT includes this fix.
-
-
-## 0057-GProp_SelGProps-GProp_VelGProps-cylinder-sphere-torus-inertia-3091.patch
-
-**`GProp_SelGProps::Perform` and `GProp_VelGProps::Perform` compute the matrix of inertia of a
-`gp_Cylinder`, `gp_Sphere` and `gp_Torus` wrongly, the centre of mass of the solid for a partial turn,
-and the area and volume of a torus over part of the tube**
-([#3091](https://github.com/SecondMouseAU/OCCTSwift/issues/3091)), the cluster
-[`0055`](#0055-gprop_selgprops-gprop_velgprops-cone-matrix-of-inertia-3010patch) left open beside the
-`gp_Cone` overloads. `Scripts/repro/3091/` holds the probe, `run.sh` and the transcript.
-
-The issue measured the cylinder and the sphere (16 of 16 failing); measuring the torus the same way
-found it fails too, so it is in the patch. Six overloads, one defect pattern:
-
-- **The assembly.** Each builds `Dm`, the matrix of inertia about the location of the surface in its own
-  axes, then `gp_Mat(rows of lambda_i * v_i)` from the Jacobi decomposition of `Dm`. That is
-  `diag(lambda) V^T` and not `V diag(lambda) V^T`, so the sign Jacobi happens to give an eigenvector
-  changes the matrix, and `Dm`, which is about the location, is added to the Huyghens term of the
-  centre of mass as if it were already about the centre of mass. The patch assembles
-  `inertia = P Dm P^T - H(g, Location) + H(g, loc)` as `0055` does.
-- **`Dm` itself.** The cylinder surface has `Dm(3, 3) = Alpha2 - Alpha1` where the second moment about
-  the axis is `R^3 (Z2 - Z1) (Alpha2 - Alpha1)` (the issue's 314.159 against 7853.98: the `R^2` and the
-  height), and its `xz` and `yz` entries drop a factor `R`. The volume overloads carry polynomials
-  that match no integral. Every entry is now the closed form of the integral, per the table in the
-  patch header.
-- **The solid's centre of mass.** `GProp_VelGProps`, `gp_Cylinder`, partial turn: `R` times the mean unit
-  vector where the sector of a disc has `2 R / 3` times it. `gp_Sphere`: `R` where the wedge of a ball
-  has `3 R / 4`, and `R (sin v2 + sin v1) / 2` in `z` where it is `3 R (sin v2 + sin v1) / 8`, so a
-  part of the latitude reads wrong even over a full turn. A full cylinder turn hides the first, a
-  whole sphere hides both.
-- **`gp_Torus`.** Both classes read the area (`R r (u2 - u1)(v2 - v1)`) and the volume
-  (`R r^2 (u2 - u1)(v2 - v1) / 2`) as if the tube were a full turn: over part of the tube the area
-  is `r (R (v2 - v1) + r (sin v2 - sin v1))(u2 - u1)`, and the solid below is
-  `r^2 (R (v2 - v1) / 2 + r (sin v2 - sin v1) / 3)(u2 - u1)`. The centre of mass of both reads the plain mean of
-  `rho = R + r cos v` in `x` and `y` and of `r sin v` in `z`, where the element weights them: the
-  surface by `int rho^2 dv / int rho dv`, the solid by the matching ratios of `t`-weighted integrals.
-  And `GProp_VelGProps::Perform(gp_Torus)` reads `cos(Alpha2)` where `cos(Teta2)` is meant, in
-  the one line that sets `Cnt2`.
-
-**The torus volume of a part of the tube is a convention OCCT does not state, and this patch chooses
-one.** The patch takes the solid swept by the segment from the circle through the centres of the tube
-to the patch, `P = ((R + t r cos v) cos u, (R + t r cos v) sin u, t r sin v)` with `t` in [0, 1] and
-`dV = (R + t r cos v) t r^2 dt dv du`. A full range gives `2 pi^2 R r^2` as the code already read, and
-the other volume overloads sweep the solid from the axis or the centre to the patch in the same
-way. A different choice (the solid between the patch and the torus's axis, say) would change only
-the partial-tube torus volume.
-
-**Not fixed, and not scoped here:** `Perform` stores `g` in global coordinates, where `CentreOfMass()` and
-`MatrixOfInertia()` read it relative to `loc` (and `GProp_GProps::Add` reads it as `loc + g`), so
-both are right only when `loc` is the origin. It is the same in every `Perform` of both classes,
-including the cone's, and older than `0055`. `GProps` (Swift) therefore leaves the reference point
-out and fixes it at the origin.
-
-`GProp_SelGProps` and `GProp_VelGProps` still have no caller in `Libraries/occt-src`, so
-[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md) has no call site to
-copy. The arbiter is an independent Gauss-Legendre integral over the surface's parameter space,
-written in `Scripts/repro/3091/probe.cxx` and in `Issue3091GPropsTests`, which shares no formula
-with the kernel's.
-
-### Measured, macOS arm64, before and after
-
-`run.sh`: the two translation units recompiled from source at `-O3`, once with `0050`, `0051` and
-`0055` (the control) and once with `0057` on top (the variant), linked ahead of `libOCCT-macos.a`.
-96 checks: three shapes, the surface and the solid, four ranges each (a full turn and three partial
-ranges in `u` and `v`), the frame untilted and tilted and translated, each checking mass, centre of
-mass, the matrix of inertia about it, and `MomentOfInertia` about an oblique axis through (2, -1, 3).
-**96 fail before and 0 after**, the largest deviation 1.1e-13.
-
-| shape, class | largest matrix entry error, control | variant | largest centre-of-mass error, control | variant |
-|---|---|---|---|---|
-| cylinder, surface | 4.4 | 2.6e-14 | 1.2e-14 | 1.2e-14 |
-| cylinder, volume | 13 | 1.1e-13 | 2.1 | 1.4e-13 |
-| sphere, surface | 3.4 | 4.4e-14 | 9.0e-15 | 9.0e-15 |
-| sphere, volume | 5.2 | 5.2e-14 | 1.0 | 1.9e-14 |
-| torus, surface | 2.5 | 8.0e-15 | 1.2 | 1.2e-14 |
-| torus, volume | 2.3 | 2.2e-14 | 2.8 | 5.5e-14 |
-
-Matrix errors are relative to the largest entry of the exact matrix. The torus mass over part of
-the tube is off by up to 81% (surface) and 43% (volume) in the control and exact in the variant. The
-issue's number reproduces: the full cylinder surface, `R` = 5, height 10, reads 314.15926535897933
-about its axis in the control against 7853.981633974483 in the variant and in the integral.
-
-The patch was authored against the patched tree (`0050`, `0051` and `0055` applied) and applies only
-on top of them. It adds no raise or throw, so `Scripts/occt-raise-if-map.txt` changes only in its
-stamp.
-
-### The Swift test
-
-`GProps` (#3091), the wrapper of both classes, is the first Swift API that reads these values, so the
-regression test goes through it: `Issue3091GPropsTests` (`OCCTAnalysisTests`).
-`everyOverloadAgreesWithTheIndependentIntegral` compares all 48 combinations of shape, class, range
-and frame with a Gauss-Legendre integral written in the test. It and three more tests (the issue's
-number, the solid's centres for a partial turn and the principal properties) were gated on
-`OCCTSWIFT_LOCAL=1` while the pinned asset lacked the patch, and are ungated since
-`v4.0.0-kernel.5` pinned it; they pass against that asset. The counterfactual below was measured
-before the repin and is the record that they fail without the patch. Measured by swapping the two members of a copy of the pinned archive (the `ar r` shortcut, not a
-rebuild), on macOS arm64, with `OCCTSWIFT_LOCAL=1`: on the archive as shipped 4 of the suite's 10 tests
-fail (the four gated ones) and 6 pass; with the members built from `0050`, `0051` and `0055` only,
-the same 4 fail, on 112 cylinder, sphere and torus findings and none for the cone; with `0057` on top
-all 10 pass, the 48-combination test in 9 s (its tolerance is 1e-9; the probe's largest deviation is 1.1e-13). The six that run on
-the asset were each broken with their subject (a range order left unchecked, the frame origin
-ignored, the kind inverted, `add` reporting success without composing, a non-finite axis let through)
-and each failed.
-
-**Upstream checked 2026-10-07:** no PR or issue about either class; both files last changed upstream
-on 2026-03-10 (OCCT#1156, an LProp unification already in the pinned tree). **Not yet filed
-upstream**; it goes up with `0050`, `0051` and `0055` as one report on the cone, cylinder, sphere
-and torus, with a GTest of its own then, since upstream's reviewers ask for one on every PR.
 
 **Retire** once the bundled OCCT includes this fix.
 
@@ -2389,6 +1705,8 @@ prism, faces 0 and 2) and the contract above stated in its description.
 
 ## 0065-BRepBlend_Walking-Perform-reports-not-done-for-a-non-finite-range-3350.patch
 
+**On `IR` `2a8aecd51e` (2027-01-02): rebased, context only.** Upstream [OCCT#1943](https://github.com/Open-Cascade-SAS/OCCT/pull/1943) and [OCCT#1966](https://github.com/Open-Cascade-SAS/OCCT/pull/1966) replaced the include block of `BRepBlend_Walking.cxx`; the changed lines are the same.
+
 **A chamfer with parallel spine tangents is declined instead of killing the process, and a chamfer that is not a valid solid is not returned** ([#3350](https://github.com/SecondMouseAU/OCCTSwift/issues/3350), upstream [OCCT#1576](https://github.com/Open-Cascade-SAS/OCCT/issues/1576) and FreeCAD#21369), `src/ModelingAlgorithms/TKFillet/` (`BRepBlend/BRepBlend_Walking.cxx`, `ChFi3d/ChFi3d_ChBuilder.cxx`, `BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx`). **Upstream: [OCCT#1576](https://github.com/Open-Cascade-SAS/OCCT/issues/1576) (open) reports the same crash and no PR exists** (checked 2026-11-25). A comment on it with the `ExtentSpineOnCommonFace` cause is drafted. The number is 0065: 0060 to 0063 are held by fillet branches that are not merged yet and 0064 is #3335's (#3460).
 
 On the OCCT#1576 model (36 edges), `BRepFilletAPI_MakeChamfer` at d = 1 on each edge one at a time is a SIGSEGV on 12 of them (edges 14 and 16 to 26) on the pinned kernel. The stack is `Extrema_GGExtPC::Perform` under `BRepBlend_Walking::CorrectExtremityOnOneRst`, with the walk's `Pmax = -inf`, `Fleche = inf` and a NaN point. Override-linking `BRepBlend_Walking`, `ChFi3d_Builder_2` and `ChFi3d_ChBuilder` and printing at each stage gives the origin: `ExtentSpineOnCommonFace` (`ChFi3d_ChBuilder.cxx`, reached from `ExtentTwoCorner`) prints `cos=1 sin=0 dis1=1 dis2=1 d1plus=inf d2plus=inf`. For parallel spine tangents `tga = sinalpha / temp` is 0 and `d1plus = dis1 / tga` is infinity, which passes `if (d1plus > 0.)` into `Spine->SetFirstParameter(-inf)`. The ElSpine range `(-inf, +inf)` is then `wf` and `wl` in `PerformSetOfSurfOnElSpine`, and `Perform(..., Pmax, ..., Fleche)` is called with `Pmax = -inf` and `Fleche = inf`.
@@ -2477,21 +1795,9 @@ Measured on 1586 generated files (every prefix of the first 400 bytes plus a str
 
 **Retire** once the bundled OCCT includes this fix.
 
-## 0070-BinObjMgt_Persistent-compares-a-size-from-the-file-without-overflow-3489.patch
-
-**A tag count read from a binary OCAF file no longer overflows the room check** ([#3489](https://github.com/SecondMouseAU/OCCTSwift/issues/3489), follow-up to [#3486](https://github.com/SecondMouseAU/OCCTSwift/issues/3486) and [#3477](https://github.com/SecondMouseAU/OCCTSwift/issues/3477)).
-
-`BinObjMgt_Persistent::GetLabel` reads a count of tags and asks `noMoreData(aLen * BP_INTSIZE)` whether that many ints are left. Both the product and `noMoreData`'s own `Position() + theSize > mySize` are `int` arithmetic on values from the file. A count of 2^29 makes the product `INT_MIN`, 2^30 makes it 0 and `INT_MAX` makes it -4, and each passes the test; the loop that follows then appends a tag list node per count and walks `myData` past its last piece. A `TDF_Reference` record whose payload is the single int 2^30 does not return in 60 s on the `v4.0.0-kernel.7` macOS slice (2^28, whose product fits, is refused at once). `GetIntArray`, `GetRealArray`, `GetShortRealArray` and `GetExtCharArray` form the same product, and `GetByteArray` and `GetCharArray` pass the length unscaled into the same `Position() + theSize`.
-
-The comparison is now `theSize > mySize - Position()` (a negative size is an error), and the four multiplied callers and `GetLabel` ask a new public `BinObjMgt_Persistent::HasItems(theNbItems, theItemSize)`, which divides what is left by the item size, so the count times the size is never formed. All of them leave the reader in the `IsError` state every caller already checks. `HasItems` is public so that `0071` can bound a count before it allocates for it.
-
-With the patch every tag count tried (2^20, 2^28, 2^29, 2^30, `INT_MAX`, -1) returns at once with the load's status unchanged.
-
-**Upstream checked 2026-10-18:** `BinObjMgt_Persistent.{cxx,hxx,lxx}` are unchanged on master apart from cleanups (the last commit touching the directory is `e521a4a7a`, dead headers), and no open issue or PR names them. **Not yet filed upstream.**
-
-**Retire** once the bundled OCCT includes this fix.
-
 ## 0071-BinMDataStd-array-and-list-drivers-bound-a-declared-span-by-the-data-left-3489.patch
+
+**On `IR` `2a8aecd51e` (2027-01-02): rebased to one hunk.** Upstream [OCCT#1871](https://github.com/Open-Cascade-SAS/OCCT/pull/1871) (`d4288b786c`, merged 2026-12-31), our own pull request, checks `HasItems` in fourteen of the fifteen drivers this patch touched. `BinMDataStd_ReferenceArrayDriver` is not among them, so its check is what the file now holds, against upstream's `HasItems`.
 
 **A declared array or list span is checked against the record before memory is allocated for it** ([#3489](https://github.com/SecondMouseAU/OCCTSwift/issues/3489)).
 
@@ -2854,16 +2160,6 @@ This answers the issue's "not measured": the Boolean operations do not reach `Co
 
 **Pinned by `kernel-8.0.2-c3`.** **Retire** once the bundled OCCT includes this fix.
 
-## 0082-BRepSweep_Rotation-meridian-pcurve-from-the-torus-centre-3702.patch
-
-**A revolved horn torus gives each meridian its own u** ([#3702](https://github.com/SecondMouseAU/OCCTSwift/issues/3702); reported upstream as [OCCT#1566](https://github.com/Open-Cascade-SAS/OCCT/issues/1566), open with no fix).
-
-`BRepSweep_Rotation::SetGeneratingPCurve`, `GeomAbs_Torus`, takes u of a meridian from its first point. Within `Precision::Confusion()` of the torus centre u is not defined there and was set to 0 for both meridians, so `BRepPrimAPI_MakeRevol` of an arc starting on the axis gave a face of zero area below a half turn and the area of a whole turn above it. It is now `myAng` for the rotated meridian, as the Sphere branch does.
-
-**Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3702/`): an eighth of a circle from the axis at bearings 270 and 315 degrees gave area 0 and an invalid face for 90, 180 and -90 degrees, and 4/3 of the expected area for 270; all are right after. A quarter disk whose arc ends 1e-12 to 1e-7 off the axis gave 0.80 to 1.07 of the Pappus volume, 1 after. `BRepFeat_MakeRevol`, which the bridge repair does not cover, is fixed too. Ring, spindle and sphere cases print the same before and after.
-
-**Pinned by `kernel-8.0.2-c3`.** The bridge repair `occtRepairHornTorusMeridians` stays: it is correct on a kernel with the fix, and the vanilla kernel needs it. **Retire** once the bundled OCCT includes this fix.
-
 ## 0083-Contap_Contour-split-a-restriction-contour-at-multiple-walking-points-3639.patch
 
 **Exact hidden-line removal splits a seam contour where two walking lines meet on it** ([#3639](https://github.com/SecondMouseAU/OCCTSwift/issues/3639); not reported upstream).
@@ -2874,7 +2170,801 @@ A seam meridian on the silhouette is a contour over its whole length, which `Con
 
 **Pinned by `kernel-8.0.2-c3`.** **Retire** once the bundled OCCT includes this fix.
 
+## 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745.patch
+
+**`BRepLib::BuildCurve3d` no longer records the requested tolerance on a curve that does not meet it** ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745); our own fix, not reported upstream).
+
+`BuildCurve3d` with no `MaxSegment` allows `AdvApprox_ApproxAFunction` 30 segments plus the larger of the B-spline surface's knot count and the B-spline pcurve's knot count. When the budget is spent the approximator keeps the unconverged segments and still answers `IsDone` and `HasResult` (the `ErrorCode=-1` line is commented out), and `BuildCurve3d` discarded the deviation it got back. The patch retries with 256, 2048 and 16384 segments while the deviation exceeds the tolerance, and records the deviation on the edge when it still does.
+
+**Measured on `V8_0_2`** (the patch header and #3745; reproducer `Scripts/repro/3745/`, run before and after by override-link): a helix of 30 turns on a cylinder of radius 100, as a degree-2 B-spline pcurve, got a 3D curve 42 % short and 157 units from its pcurve on an edge claiming `1e-7`; all 40 helices of the reproducer (radius 10 to 10000, 16 to 100 turns, tolerance `1e-5` and `1e-7`) match their pcurve within the tolerance after. A curve that converged within the first budget is built and recorded as before.
+
+Two limits. A caller who passes `MaxSegment` gets no retry, and now has the measured deviation recorded as the edge tolerance. The call still answers true for a curve that misses after the last retry; the edge tolerance says by how much, as the approximator estimates it. A retry whose approximator returned no result at all would leave the previous curve with a deviation of zero, because `GeomLib::BuildCurve3d` zeroes `MaxDeviation` on entry and writes the curve only on a result; no input that does this has been found. A retry replaces the curve only when it built a closer one: `GeomLib::BuildCurve3d` zeroes the deviation and leaves the curve as it was when the approximator has no result, so taking its outputs directly could have kept a short curve with a deviation of zero.
+
+**Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes a fix.
+
+## 0111-ChFi3d-fillets-that-meet-across-a-seam-of-a-periodic-face-3749.patch
+
+**Fillets that meet across a seam of a periodic face cross each other** ([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749), upstream [OCCT#1961](https://github.com/Open-Cascade-SAS/OCCT/issues/1961)). Added 2027-01-02 on the `IR` base; it has no 8.0.2 form and no kernel asset holds it.
+
+The extension of a fillet past the end of its edge stopped at a seam of its own face, so two fillets that meet near the seam of a sphere, cylinder, cone or torus did not cross. The corner was then built by `PerformMoreThreeCorner` and most of the face was lost: done, valid, a small extra B-spline face at the corner, the added volume 0.9 to 1.9 per cent short and tolerances raised to between 0.19 and 0.85 (the measurements are in #3749, on the 8.0.2 kernel). Three changes: `ChFi3d_Builder::ComputeData` lets the extension cross a seam of its own face, `ChFi3d_IntTraces` retries with the second trace moved by the period of the face, and `ChFi3d_FilDS` splits a tangency line where it crosses a seam and cuts the seam there.
+
+The file is the source hunks of our upstream pull request [OCCT#1962](https://github.com/Open-Cascade-SAS/OCCT/pull/1962), open against `IR`; its GTest is not carried. It compiles in the macOS slice and was not measured again for this commit.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0112-BRepFilletAPI_MakeFillet-a-result-that-is-not-a-valid-solid-is-a-failure-occt-pr-1669.patch
+
+**A fillet whose result is not a valid shape is reported as not done, unless the input was already invalid** (upstream [OCCT#1568](https://github.com/Open-Cascade-SAS/OCCT/issues/1568) and [OCCT#1177](https://github.com/Open-Cascade-SAS/OCCT/issues/1177); no OCCTSwift issue of its own, hence the file name). Added 2027-01-02 on the `IR` base; no kernel asset holds it.
+
+`BRepFilletAPI_MakeFillet::Build` checks the builder's result with `BRepCheck_Analyzer` and does not call `Done()` when it is not valid. A result that is invalid only until `BRepLib::SameParameter` is applied, as callers do next, is accepted; that is tested on a copy. The rule about the input is the second half: a shape that `BRepCheck_Analyzer` already rejects before the fillet, such as two prisms that touch along an edge, keeps its result. The check is in the fillet API and not in `ChFi3d_Builder::Compute`, so chamfers are not affected (`0065` has their own check).
+
+This is commit `21498dec77` of our upstream pull request [OCCT#1669](https://github.com/Open-Cascade-SAS/OCCT/pull/1669), open against `IR`. **It is not that branch verbatim.** The branch is stacked on [OCCT#1667](https://github.com/Open-Cascade-SAS/OCCT/pull/1667) and [OCCT#1668](https://github.com/Open-Cascade-SAS/OCCT/pull/1668), which are not carried, so here the test is one condition on the existing `if` of `Build()`, and the inline accessor `ChFi3d_Builder::InitialShape()` that OCCT#1668 adds, and the input rule reads, comes with this patch. Whether to carry OCCT#1667 and OCCT#1668 as well is open.
+
+The cost is one more `BRepCheck_Analyzer` run per fillet; the pull request measured 3.5 ms to 5.2 ms on a 13 face solid and 12 per cent on a 19 face one. On the macOS slice built from this base, fillets on the two long top edges of a 4 x 10 x 6 box are done and valid at r = 1 and r = 2 and not done at r = 2 + 1e-9 and r = 3 (`Scripts/repro/v5-ir-kernel-smoke/`); the slice was not built without this patch, so that is the answer with it and not a before and after.
+
+**Retire** once the bundled OCCT includes this fix.
+
+# Retired patches
+
+The `.patch` files below are **deleted**. Each fix now comes from the pinned OCCT release itself, so
+re-applying it would fail (the change is already in the source tree) and `build-occt.sh` would abort.
+The writeups are kept because for several of these they are the only record of the root cause at
+this depth; read them as history, not as a description of anything the build still does.
+
+Before each file was deleted its hunks were checked against the as-merged upstream form in the
+pinned tag, because review can change a patch between submission and merge, and for `0001` it did.
+Each section opens with that verdict.
+
+## 0011-XCAFDoc_ShapeTool-AutoNamingScope-341.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Not absorbed as written: upstream [OCCT#1926](https://github.com/Open-Cascade-SAS/OCCT/pull/1926) (`a4f7775546`) removed the process-wide `theAutoNaming` flag this patch worked around. `XCAFDoc_ShapeTool` now holds `myAutoNaming` per instance, `SetAutoNaming` and `AutoNaming` are instance methods, and upstream's own `XCAFDoc_ShapeTool::AutoNamingScope` restores the mode of one tool; `RWGltf_CafReader`, `RWMesh_CafReader` and `XCAFDoc_Editor` use it. The race cannot occur. **The name differs from ours**: this patch added `OwnAutoNamingScope`, so a caller of that name does not compile against this base.
+
+**Fixes the upstream OCCT thread-safety defect behind [#341](https://github.com/SecondMouseAU/OCCTSwift/issues/341)**: concurrent OBJ/glTF import or PLY/OBJ/glTF export races on `XCAFDoc_ShapeTool`'s global auto-naming mode.
+
+`XCAFDoc_ShapeTool::theAutoNaming` is a file-scope `static bool`, a single process-wide setting, by design (the header says so explicitly: "This setting is global; it cannot be made a member function"). Three independent call sites do the same unsynchronized save/modify/restore dance around it: `RWMesh_CafReader::fillDocument()` (shared base of `RWObj_CafReader` and `RWGltf_CafReader`, OBJ **and** glTF import both hit this), `RWGltf_CafReader::fillDocument()` (a *separate*, near-duplicate override, not a call into the base class's version), and `XCAFDoc_Editor::Expand()` (which additionally recurses into itself while the dance is still in flight). `XCAFDoc_ShapeTool::AddShape`/`addShape` reads the same flag internally to decide whether to auto-generate a name.
+
+ThreadSanitizer on an 8-10 thread concurrent-OBJ-round-trip stress (each thread its own uniquely-named file, V8_0_0_p1 + patches `0001`–`0010`) reports 9-17 races per run, `SetAutoNaming`/`AutoNaming`/`addShape`'s internal read, all on `theAutoNaming`, confirming two distinct problems: (1) two threads' save/modify/restore critical sections can interleave, so one thread's restore stomps another's still-in-progress override (a *logical* bug: the wrong auto-naming mode is active for part of a build, independent of memory safety); (2) `theAutoNaming` itself is a plain `bool` read and written with no synchronization from *any* caller, including ordinary `AddShape` calls made outside any of the three save/restore call sites above, a genuine data race (undefined behavior) on every access, not just inside the three call sites.
+
+**Fix, both layers.** `XCAFDoc_ShapeTool::AutoNamingScope` is a new RAII helper (`AutoNamingScope(bool)` constructor / destructor) that holds a `std::recursive_mutex` for its *entire* lifetime, not just around the individual get/set calls, so two threads' save-modify-restore sequences serialize against each other instead of interleaving (recursive because `XCAFDoc_Editor::Expand()` needs to reenter it on the same thread). All three call sites now use it instead of a bare `AutoNaming()`/`SetAutoNaming()` pair, collapsing `XCAFDoc_Editor::Expand()`'s two duplicate manual-restore-before-return sites into one destructor-driven restore that fires on every exit path. Separately, `theAutoNaming` itself is now `std::atomic<bool>` instead of a plain `bool`, so *every* access anywhere in the file, including `AddShape`'s internal read, which participates in none of the three scoped sections, is well-defined and TSan-clean, closing the residual gap the mutex alone doesn't reach (an unscoped `AddShape` call has no scope to be excluded by; it was never going to get a *stable* value while another thread's scope is active, since the flag is deliberately global, but it must at least get a *real*, non-torn one).
+
+**Validation:** the same TSan stress (10 threads × 200 iterations, 2000 concurrent OBJ round-trips) reports **zero** `XCAFDoc_ShapeTool` races after the patch, across 4 separate runs, only the already-known, unrelated `Message_PrinterOStream`/`std::cout` console-write race remains (OCCT's default messenger has no internal locking; cosmetic, not fixed here). Regression-clean on the `create_fillet_boolean` (#298) and `mesh_independent` scenarios, only the already-known benign `BOPAlgo_InitMessages` lazy-init race, unchanged. `RWGltf_CafReader`'s copy of the fix could not be exercised under TSan directly (this repo's minimal-module TSan build excludes `TKDEGLTF`, it requires RapidJSON, disabled for the faster build) but compiles cleanly and is mechanically identical to the `RWMesh_CafReader`/`RWObj_CafReader` path that *was* verified.
+
+Superseded the interim bridge-side mitigation (`meshCafMutex()` in `OCCTBridge_IO.mm`, shipped v1.15.4), removed once this kernel patch made the underlying OCCT calls safe on their own.
+
+Reported and isolated at SecondMouseAU/OCCTSwift#341; filed upstream as [Open-Cascade-SAS/OCCT#1387](https://github.com/Open-Cascade-SAS/OCCT/issues/1387) (repro), fix as [OCCT#1388](https://github.com/Open-Cascade-SAS/OCCT/pull/1388).
+
+**Revised (SecondMouseAU/OCCTSwift#363), patch content above updated in place, not a new patch
+number.** Upstream reviewer gkv311 caught something this writeup's own "closing the residual gap"
+framing above got wrong: the mutex only serialized the three known override call sites against each
+other, not the many *other* reads of `theAutoNaming` scattered through `XCAFDoc_ShapeTool.cxx`
+(`AddShape`, `MakeReference`, `SetSHUO`), those stayed outside any scope, so an unrelated unscoped
+caller on another thread could still observe another thread's temporary override. The atomic
+conversion made that access memory-safe; it did not make the override *behavior* correct for callers
+outside the three scoped sites. The "the flag is deliberately global" framing above was itself the
+mistake: `theAutoNaming` was never meant to express per-document intent, the three overriding call
+sites each want to suppress naming for their own document's build, not change a process-wide
+setting, and `XCAFDoc_ShapeTool` is already one instance per document. The override belongs there.
+
+**Fixed properly this time.** `XCAFDoc_ShapeTool::OwnAutoNamingScope` replaces `AutoNamingScope`,
+saving/restoring a per-instance `myOwnAutonaming` field (`-1` inherits the process-wide default,
+`0`/`1` is a local override) instead of the shared flag. No locking needed at all, two threads
+working on two different documents (two different `ShapeTool` instances) never touch each other's
+state. `AddShape`/`MakeReference`/`SetSHUO` now read a new `OwnAutoNaming()` accessor instead of
+`theAutoNaming` directly; `MakeReference` is no longer `static`, since it now reads instance state.
+One subtlety a naive port of gkv311's one-line sketch would have missed: `XCAFDoc_Editor::Expand()`
+recurses into itself on the same document, so a bare `SetOwnAutoNaming()`/`UnsetOwnAutoNaming()`
+pair at entry/exit would clobber an outer call's still-active override mid-recursion (the inner
+call's unconditional "reset to inherit global" would win). `OwnAutoNamingScope` does a proper
+save/restore of whatever override state the instance had on entry, so nested scopes on the same
+instance compose correctly, same reentrancy guarantee the old `recursive_mutex` gave, achieved here
+by symmetric save/restore instead of a lock. `theAutoNaming` itself stays `std::atomic<bool>`,
+`SetAutoNaming()`/`AutoNaming()` remain callable concurrently from any thread at any time,
+independent of any instance's own override.
+
+**Re-validated:** the same TSan stress (10 threads × 200 iterations, `obj_roundtrip_unique`) reports
+zero `theAutoNaming` races, matching the prior result. New scenario
+(`Scripts/repro/363-own-autonaming/occt_363_isolation.cpp`, `isolation` mode) directly checks the
+property the mutex fix couldn't guarantee: half the threads locally override via
+`OwnAutoNamingScope` on their own document while the other half do plain unscoped `AddShape()` on
+independent documents relying on the process-wide default, concurrently, 3000 operations, zero
+instances of the unscoped threads observing another thread's override.
+
+Upstream PR #1388 updated to the new design; CI green on all 3 platforms (build/GTest/regression/
+test), all originally-green checks stayed green.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0017-null-reshape-context-ComposeShell-WireDivide-484.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1410](https://github.com/Open-Cascade-SAS/OCCT/pull/1410) (`b2c386788d`, merged 2026-12-24), our own pull request; relation to this patch: the same code, with the comments reworded in review (every code line the patch adds is in the base, four comment lines differ).
+
+**Fixes two upstream OCCT crashes found while auditing the `ShapeFix_Face` call sites in [#484](https://github.com/SecondMouseAU/OCCTSwift/issues/484)**: the same defect class as `0005`/#317 (an unguarded null `ShapeBuild_ReShape` context dereference), in two classes that were never patched or filed.
+
+`ShapeFix_ComposeShell::Perform()`, `ShapeFix_ComposeShell::SplitEdges()` and `ShapeUpgrade_WireDivide::Perform()` dereference `Context()` unconditionally. `Context()` returns `ShapeFix_Root::myContext`, which the base constructor leaves **null** and only an explicit `SetContext()` ever fills, so the ordinary `Init(...)` + `Perform()` pair those classes' public API invites is an immediate null-handle dereference, an uncatchable SIGSEGV at Address 0. No exotic geometry needed: a plain 4-edge planar square face crashes both classes 100% of the time.
+
+Both are the odd ones out in their own package. `ShapeUpgrade_FaceDivide::Perform()`, the in-kernel driver of *both* classes, and the reason neither crash shows up in OCCT's own test suite, opens with exactly the guard this patch adds, then hands its context down to the compose shell (`ShapeUpgrade_FaceDivide.cxx:185`) and the wire divide (`:238`). Reached that way, neither class ever sees a null context. Reached directly, both crash. `ShapeFix_Shape::Init`, `ShapeFix_Shell::Perform`, `ShapeFix_Solid::Perform`, `ShapeFix_FixSmallFace::Init`, `ShapeFix_SplitCommonVertex::Init`, `ShapeFix_Wireframe` (both entry points), `ShapeFix_Wire::FixGap3d`/`FixGap2d`, `ShapeFix_Face::FixMissingSeam` and `ShapeUpgrade_ShapeDivide::Perform` all carry the same self-creating guard already.
+
+**Fix:** the guard OCCT itself uses in those ten places, `if (Context().IsNull()) { SetContext(new ShapeBuild_ReShape); }`, at the three public entry points missing it. `ShapeFix_ComposeShell`'s other context-dereferencing methods (`LoadWires`, `SplitWire`, `SplitByLine`, `MakeFacesOnPatch`, `DispatchWires`) are all reached through `Perform()` or `SplitEdges()`, so guarding those two covers them; they are also `const`, so they could not create a context themselves.
+
+**Validation** (fast path, no full rebuild, see the `#0001` entry above for the override-link technique): a 4-edge planar square face and an unbounded-cylinder face, run through both classes with no `SetContext()` call, SIGSEGV 100% of the time on stock `V8_0_0_p1` + patches `0001`–`0016` and complete normally after this patch. On the *with-context* path, the only one that worked before, the result is **byte-identical** before and after (BREP dump hash plus face/wire/edge/vertex counts compared for both surfaces and both classes), and the no-context path now produces that same result instead of crashing.
+
+**Confirmed against the real binary** ([#512](https://github.com/SecondMouseAU/OCCTSwift/issues/512)): `Libraries/OCCT.xcframework` has since been rebuilt from source with all 17 patches, and both reproducers were re-run against it with **no** override-linked TUs: the two `ctx=NO` cases that were `KILLED BY SIGNAL 11` now complete, and all four `ctx=yes` fingerprints are identical to the values recorded pre-rebuild in the reproducer's README. Full `swift test` (4842 tests / 1346 suites) clean.
+
+Both crashes were already closed **bridge-side**, before this patch existed: `OCCTShapeFixComposeShell` and `OCCTShapeUpgradeWireDivide` (`OCCTBridge_Healing.mm`) each call `SetContext(new ShapeBuild_ReShape())` with a comment naming the SIGSEGV. This patch fixes the kernel so those workarounds can eventually retire, and so the crash is closed for every other OCCT consumer following the documented `Init` + `Perform` usage.
+
+See [`Scripts/repro/484-null-reshape-context/`](https://github.com/SecondMouseAU/OCCTSwift/tree/main/Scripts/repro/484-null-reshape-context) for the reproducer and full writeup. Filed upstream as [Open-Cascade-SAS/OCCT#1409](https://github.com/Open-Cascade-SAS/OCCT/issues/1409) (repro) / [OCCT#1410](https://github.com/Open-Cascade-SAS/OCCT/pull/1410) (fix), both still open with the PR unmerged as of 2026-07-30. Both defects are still present on upstream `master` (verified against `37dd5686` at filing time), and the PR branch's post-edit blobs hash identically to this patch's output, so the fix is the same on `master` as on our `V8_0_0_p1` pin.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0046-math_Uzawa-Errinit-row-dimension-2860.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Obsolete: upstream [OCCT#1943](https://github.com/Open-Cascade-SAS/OCCT/pull/1943) (`1575cce2cd`) deleted `math_Uzawa` with the rest of the `math` package. Its replacement, `MathOpt_Uzawa.cxx`, sizes the initial-error vector by the number of rows (`MathUtils_Vector aErrinit(aNbRows);`), which is the correction this patch made, so the overrun has no place to occur.
+
+**The initial-error vector is sized by unknowns and written by constraints**
+([#2860](https://github.com/SecondMouseAU/OCCTSwift/issues/2860), finding 1). Both `math_Uzawa`
+constructors size `Errinit` on the column count (`math_Uzawa.cxx:47` and `:67`):
+
+```cpp
+    : Resul(1, Cont.ColNumber()),
+      Erruza(1, Cont.ColNumber()),
+      Errinit(1, Cont.ColNumber()),
+```
+
+and `Perform` then writes the whole thing by row (`:101`, `:104`):
+
+```cpp
+  for (i = 1; i <= Nlig; i++)        // Nlig = Cont.RowNumber()
+    Errinit(i) = Cont(i, 1) * StartingPoint(1) - Secont(i);
+```
+
+Every read is a row index too: `:131`-`:138` in the direct branch and `:215` in the iterative one.
+The accessor's own declaration says what the vector is, "the initial error
+`Cont*StartingPoint-Secont`", which has one entry per constraint. So `RowNumber()` is the
+documented length as well as the written one, and the fix is one word at each of the two
+constructors.
+
+**The dimension check above it cannot catch this.**
+`Standard_DimensionError_Raise_if((Secont.Length() != Nlig) || ((Nce + Nci) != Nlig), " ")` relates
+`Secont` and `Nce + Nci` to the row count and never relates rows to columns, so restoring it with
+`-DBUILD_RELEASE_DISABLE_EXCEPTIONS=OFF` would not catch an overdetermined system. That is this
+finding's bearing on
+[`okf/policies/occt-validation-is-compiled-out.md`](../../okf/policies/occt-validation-is-compiled-out.md):
+it is a kernel defect on its own terms, not a compiled-out check.
+
+`math_Uzawa.cxx` also `#define`s `No_Standard_OutOfRange` and `No_Standard_DimensionError` itself,
+at the top of the file, so `NCollection_Array1`'s inline bounds check is gone here even in a Debug
+build and nothing reports the overrun.
+
+**The three sibling members are correct and are left alone.** `Resul` and `Erruza` are indexed by
+unknown (`:144`-`:147`, `:194`-`:198`), `Vardua` and `CTCinv` by constraint. Only `Errinit` is
+indexed by one and sized by the other.
+
+### Measured, macOS arm64, before and after
+
+`Scripts/repro/2860-uzawa-errinit-dimension/`, one process per size because the largest faults,
+the translation unit override-linked ahead of the pinned macOS slice. `math_Vector` inlines 32
+doubles, so the outcome is decided by size rather than by validity, and the probe carries cases
+either side of that threshold. Transcript committed as `transcript.txt`.
+
+| constraints x unknowns | `InitialError().Length()` before | after | exit before / after |
+|---|---|---|---|
+| 2 x 2, the shape every existing test uses | 2, correct | 2 | 0 / 0 |
+| 4 x 2, below the inline buffer | 2, expected 4 | **4** | 0 / 0 |
+| 33 x 32, one slot past the inline buffer | 32, expected 33 | **33** | 0 / 0 |
+| 40 x 33, seven past a heap block | 33, expected 40 | **40** | 0 / 0 |
+| 100 x 2 | fault | **100** | **139** / 0 |
+
+`IsDone()` and `Value(1)` are unchanged on every size that returned at all, including the
+`-0.0234375` at 33 x 32 that #2860 recorded. Only the vector's length, and the write it bounds,
+move.
+
+### Compiled, three slices
+
+`math_Uzawa.cxx` compiled by hand for all three xcframework slices, `-std=c++17 -O3 -DNDEBUG
+-DNo_Exception -arch arm64` against each slice's own SDK and headers: `arm64-apple-macos12`,
+`arm64-apple-ios15` and the iOS simulator. Three compiles, no warnings and no errors. The log is
+committed as `Scripts/repro/2875-bezier-insertpole-bound/compile-log.txt`, which covers all three
+translation units of both patches in one run.
+
+### CI coverage, and the pin
+
+**Pinned.** Unlike `0044`, this one left something exposed before the repin: the fault was in the
+kernel and `OCCTMathUzawa`'s `nConstraints > nVars` guard was the only thing between a Swift caller
+and it. That guard was added for exactly this, so nothing was exposed in practice, but the exposure
+was to a future bridge author rather than nil.
+
+**The bridge guard stays now that this is pinned**, a deliberate exception to the rule in
+[`okf/policies/pinned-kernel-patch-check.md`](../../okf/policies/pinned-kernel-patch-check.md) that
+a repin retires the mitigation its patch supersedes. Patched, the kernel returns a correctly sized
+initial error for an overdetermined system instead of faulting, which is a behaviour the Swift
+surface has not decided to expose: `MathSolver.uzawa` refusing `nConstraints > nVars` is an API
+decision as well as a crash guard, and relaxing it is a SemVer change, not a cleanup. The guard
+also still covers anyone pinning an older asset.
+
+**Retargeting risk at 8.0.2.** No other carried patch touches `math_Uzawa.cxx`, and the two
+constructors have not changed shape, so the hunks are expected to apply to `V8_0_2` unchanged.
+Re-run the apply check at the repin rather than assuming it.
+
+Filed upstream as [OCCT#1588](https://github.com/Open-Cascade-SAS/OCCT/pull/1588) against `master`; the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07. #2860 already
+names this as the upstream-worthy item of its cluster, and the reading above is the report.
+
+**Retire** once the bundled OCCT includes this fix, keeping the bridge guard.
+
+## 0050-GProp_SelGProps-cone-lateral-area-drops-cos-semiangle-2992.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) (`b4f6acac5d`, merged 2026-12-24), our own pull request, which carried `0050`, `0051` and `0055` together. [OCCT#1943](https://github.com/Open-Cascade-SAS/OCCT/pull/1943) (`1575cce2cd`) then replaced the closed forms with the meridian integrals of `GProp_Revolution.pxx`, so the lines this patch wrote are no longer in the file; the corrected area is.
+
+**`GProp_SelGProps::Perform(gp_Cone)` returns `cos(semiAngle)` times the lateral area**
+([#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992)). `GProp_SelGProps.cxx:123-125`
+in the pinned tree:
+
+```cpp
+  double Auxi1 = R + (Z2 + Z1) * Snt / 2.;
+  double Auxi2 = (Z2 * Z2 + Z1 * Z2 + Z1 * Z1) / 3.;
+  dim          = (Alpha2 - Alpha1) * Cnt * (Z2 - Z1) * Auxi1;
+```
+
+`gp_Cone`'s `v` runs along the generatrix:
+
+    P(u, v) = Loc + (R + v sin a)(cos u X + sin u Y) + v cos a Z
+
+so `dP/du = (R + v sin a)(-sin u X + cos u Y)` and `dP/dv = sin a (cos u X + sin u Y) + cos a Z`.
+The two are orthogonal, `|dP/du|` is `R + v sin a`, `|dP/dv|` is 1, and the area element is
+therefore `(R + v sin a) du dv`. Integrated over `u in [Alpha1, Alpha2]`, `v in [Z1, Z2]`:
+
+    A = (Alpha2 - Alpha1) (Z2 - Z1) (R + (Z2 + Z1) sin a / 2)
+
+which is `Auxi1` times `(Alpha2 - Alpha1) (Z2 - Z1)`. The `Cnt` has no term to come from, so the
+fix is to delete it and nothing else.
+
+**No reading of `Z` saves it.** Were `Z` the axial coordinate rather than the slant, the correction
+would be a *division* by `cos(a)`. And the factor goes to 1 as `a` does, which is why the
+`gp_Cylinder` overload beside it (`dim = R (Z2 - Z1) (Alpha2 - Alpha1)`, exact) never showed this.
+
+**The centre of mass in the same function is untouched by this patch, and is correct for `z`.**
+`Iz = Cnt (R (Z2 + Z1) / 2 + Snt * Auxi2) / Auxi1` is the first moment of the same area element
+divided by `Auxi1`, so it is independent of how `dim` is scaled. The override-link run below
+confirms it does not move. (This entry once called the whole centre correct. `x` and `y` are only
+correct over a full turn; [`0055`](#0055-gprop_selgprops-gprop_velgprops-cone-matrix-of-inertia-3010patch)
+fixes the `sin^2 a` term that a partial turn exposes.)
+
+### Why the closed form is the arbiter, and not a call site
+
+`GProp_SelGProps` and `GProp_VelGProps` have **no caller anywhere in `Libraries/occt-src`**:
+
+```
+grep -rn 'GProp_SelGProps\|GProp_VelGProps' --include=*.cxx --include=*.hxx
+```
+
+returns only their own definitions. So
+[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)'s usual answer,
+copy what OCCT's own callers do, has nothing to copy, and its "when OCCT does not answer" branch
+applies. The two arbiters used instead are the closed form above and the **cylinder limit**: a cone
+of vanishing semi-angle is the cylinder that the same class answers exactly, and the patched form
+converges on it while the unpatched one does not.
+
+### The derivation was re-checked, not inherited
+
+#2992 derived the fix rather than measuring it, and
+[#2970](https://github.com/SecondMouseAU/OCCTSwift/issues/2970) is about exactly that failure mode.
+The surface integral above was re-derived from `gp_Cone`'s parametrisation before the hunk was
+written, evaluated symbolically against the kernel's own expression, and then measured in the
+kernel by override-link. All three agree.
+
+### Measured, macOS arm64, before and after
+
+`Scripts/repro/2992/probe.cxx` against the pinned `v4.0.0-kernel.3` asset with
+`GProp_SelGProps.cxx` and `GProp_VelGProps.cxx` override-linked, per
+[`okf/policies/upstream-occt-patch-process.md`](../../okf/policies/upstream-occt-patch-process.md)
+section 3. The transcript is `Scripts/repro/2992/override-link-transcript.txt`.
+`gp_Cone(gp::XOY(), pi/6, 5)`, `u in [0, 2 pi]`, `v in [0, 10]`:
+
+| quantity | before | after | closed form |
+|---|---|---|---|
+| `Mass()` | `408.10485695269909` | `471.23889803846896` | `471.23889803846896` |
+| ratio to the closed form | `0.86602540378443882` | `1` exactly | `cos(pi/6)` is `0.86602540378443871` |
+| `CentreOfMass()` | `(0, 0, 4.81125224325)` | identical | unchanged by the patch |
+
+Cylinder limit, same R and slant height, against the cylinder's `314.15926535897933`:
+
+| semiAngle | before | after |
+|---|---|---|
+| `1e-3` | `314.47326733528` | `314.47342457198` |
+| `1e-6` | `314.15957951809` | `314.15957951824` |
+| `1e-9` | `314.15926567314` | `314.15926567314` |
+
+Both converge, because the defect is a factor rather than a term, which is also why the area half
+of #2992 took a closed-form comparison to find at all. The residual at `1e-9` is the first-order
+term `pi h^2 sin a`, `3.14e-7`, not an error.
+
+### What was deliberately NOT fixed
+
+The inertia terms below `dim` carry a **separate** discrepancy, found while re-deriving this one
+and measured, not fixed here. `Dm(3, 3) = IR2 * (Alpha2 - Alpha1)` should be the second moment
+about the axis:
+
+    int r^2 dA = (A2 - A1) int (R + v s)^3 dv = (A2 - A1)(Z2 - Z1)(R1^3 + R1^2 R2 + R1 R2^2 + R2^3) / 4
+
+and the kernel's `IR2 = ZZ * Snt * (...) / 4` with `ZZ = (Z2 - Z1) * Cnt` is that times
+`cos a sin a`: `12753.276779771842` against `29452.43112740431`, a ratio of `0.4330127018922193`
+where `cos(pi/6) sin(pi/6)` is `0.4330127018922193`. `IZ2` is wrong in a third way (an extra
+`(Z2 - Z1) Cnt`, and a `/ 4` applied to a term that should not have it). None of that is in this
+patch: it is a distinct defect with its own derivation, nothing in the bridge reads it, and
+changing a second result under cover of this one is how a patch stops being reviewable. Filed
+separately as [#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010).
+
+### CI coverage, and the pin
+
+**Pinned, like `0051` and `0052`.** It was carried before it was pinned, and `ci.yml`'s
+`build-and-test` resolves the pinned asset, so `Tests/OCCTAnalysisTests/MassProperties/GPropCylConeTests.swift`
+was **red there** until the repin; `kernel-integration.yml` triggers on `Scripts/patches/**`, builds
+`V8_0_1` plus every carried patch from source, and is where those tests passed in the meantime. That
+split is #585 and it was the expected state of a PR carrying a kernel fix and its regression
+together. The repin closed it.
+
+**Unlike `0044`, this one left a value a caller reads wrong**, through
+`GeometryProperties.coneSurfaceArea(semiAngle:refRadius:height:)`, which is `0043`'s situation
+rather than `0044`'s. No bridge-side mitigation was added anyway: dividing the factor back out in
+the bridge would have had to be retired at the repin, and would have double-corrected a kernel that
+already carried the patch in the window between. The rebuild was same-night, so the window was
+hours.
+
+**Retargeting risk at 8.0.2.** No other carried patch touches this file and the expression has not
+changed since the class was written, so the hunk is expected to apply to `V8_0_2` unchanged. Re-run
+`git -C occt-src apply --check` at the repin rather than assuming it.
+
+Filed upstream with `0051` and `0055` as one PR, [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR` (the hold on upstream PRs until 8.0.2 was cancelled on 2026-10-07). `0055`'s hunks need `0050`'s and `0051`'s context. They are one
+defect in two files and the old `GProp_VelGProps` `dim` is exactly this one's old `dim` times
+`(Z2 - Z1) sin a`.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0051-GProp_VelGProps-cone-volume-is-the-frustum-2992.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) (`b4f6acac5d`, merged 2026-12-24) with `0050` and `0055`; see `0050` above for what upstream did to the file afterwards.
+
+**`GProp_VelGProps::Perform(gp_Cone)` returns a quantity that vanishes at the cylinder limit**
+([#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992)). `GProp_VelGProps.cxx:168-171`
+in the pinned tree:
+
+```cpp
+  double ZZ    = (Z2 - Z1) * (Z2 - Z1) * Cnt * Snt;
+  double Auxi1 = 2 * R + (Z2 + Z1) * Snt;
+
+  dim = ZZ * (Alpha2 - Alpha1) * Auxi1 / 2.;
+```
+
+The `Snt` in `ZZ` carries straight into `dim`, so the reported volume goes to **zero** as the
+semi-angle does. The `gp_Cylinder` overload in the same class answers that same solid exactly with
+`dim = (Alpha2 - Alpha1) R^2 (Z2 - Z1) / 2`, so the two disagree in the limit where they describe
+the same thing.
+
+### The frustum, derived
+
+The solid between the axis and the cone patch. With `z = v cos a` and `r(z) = R + v sin a`:
+
+    V = int du int r(z)^2 / 2 dz
+      = (Alpha2 - Alpha1) cos a / 2 int_{Z1}^{Z2} (R + v sin a)^2 dv
+      = (Alpha2 - Alpha1) cos a (Z2 - Z1) (R1^2 + R1 R2 + R2^2) / 6
+
+with `R1 = R + Z1 sin a`, `R2 = R + Z2 sin a`, which over a full turn is the familiar
+`pi H (R1^2 + R1 R2 + R2^2) / 3` with `H = (Z2 - Z1) cos a`. That is the convention the cylinder and
+sphere overloads of this class both use (sphere: `4 pi R^3 / 3` over the full range).
+
+Expanded in `R` and `sin a`, `R1^2 + R1 R2 + R2^2` is
+
+    3 R^2 + 3 R (Z1 + Z2) sin a + (Z1^2 + Z1 Z2 + Z2^2) sin^2 a
+
+which is the form the hunk uses, so that the existing `R1`, `R2` and `Coef0` locals keep their
+position after `dim` and clang-format's declaration-alignment block is left alone. At `a = 0` it
+collapses to `(Alpha2 - Alpha1) R^2 (Z2 - Z1) / 2`, exactly the cylinder overload.
+
+### Why the closed form is the arbiter, and the derivation re-checked
+
+Same as `0050`: neither class has a caller anywhere in `Libraries/occt-src`, so
+[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)'s "when OCCT does
+not answer" branch applies and the arbiters are the closed form plus the cylinder limit. The
+integral above was re-derived from `gp_Cone`'s parametrisation rather than taken from #2992, and
+#2992's own candidate expression,
+`(A2 - A1) cos a / 2 [R^2 (Z2 - Z1) + R sin a (Z2^2 - Z1^2) + sin^2 a (Z2^3 - Z1^3) / 3]`, was
+checked against it and agrees to the last bit. The form carried differs from it by one ulp and is
+preferred only for the diff shape.
+
+**Note the relationship between the two halves of #2992**: the old `dim` here is exactly `0050`'s
+old `dim` times `(Z2 - Z1) sin a`, confirmed numerically (`4.999999999999999` against
+`(Z2 - Z1) sin a = 4.999999999999999`). One was derived from the other, which is why the two
+patches are one upstream PR.
+
+### Measured, macOS arm64, before and after
+
+Same probe and transcript as `0050`, `gp_Cone(gp::XOY(), pi/6, 5)`, `u in [0, 2 pi]`,
+`v in [0, 10]`:
+
+| quantity | before | after | frustum |
+|---|---|---|---|
+| `Mass()` | `2040.524284763495` | `1587.0744437049409` | `1587.0744437049404` |
+| error | `453` | `4.6e-13` | |
+
+Cylinder limit, against the cylinder's `785.39816339744823`, which is the decisive evidence:
+
+| semiAngle | before | after |
+|---|---|---|
+| `1e-3` | `3.14473214923` | `786.96961317468` |
+| `1e-6` | `0.00314159580` | `785.39973419443` |
+| `1e-9` | `0.00000314159` | `785.39816496824` |
+
+Before, it converges on zero. After, on the cylinder. The residual at `1e-9` is the first-order
+term `pi R h^2 sin a`, `1.57e-6`. The centre of mass is unchanged on every case.
+
+### What was deliberately NOT fixed
+
+As in `0050`, the inertia terms below `dim` carry their own discrepancy: `IR2` is built from a
+four-term quartic over 4 where the second moment about the axis integrates to
+`cos a (Z2 - Z1)(R1^4 + R1^3 R2 + R1^2 R2^2 + R1 R2^3 + R2^4) / 20`, a five-term quartic over 20,
+and it keeps the same spurious `sin a` in `ZZ`. Out of scope here, for the same reason, and filed
+as [#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010) with `0050`'s half.
+
+### CI coverage, and the pin
+
+Identical to `0050`'s, and for the same reason: `GeometryProperties.coneVolume(semiAngle:refRadius:height:)`
+returned the wrong value on the asset pinned before the repin, so this was `0043`'s situation and
+not `0044`'s. Filed upstream with `0050` as one PR,
+[OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR`.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0055-GProp_SelGProps-GProp_VelGProps-cone-matrix-of-inertia-3010.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) (`b4f6acac5d`, merged 2026-12-24) with `0050` and `0051`; see `0050` above for what upstream did to the file afterwards.
+
+**`GProp_SelGProps::Perform(gp_Cone)` and `GProp_VelGProps::Perform(gp_Cone)` compute the matrix of
+inertia wrongly, and `GProp_VelGProps` the centre of mass of the solid**
+([#3010](https://github.com/SecondMouseAU/OCCTSwift/issues/3010)), separately from the `dim`
+defect [#2992](https://github.com/SecondMouseAU/OCCTSwift/issues/2992) that `0050` and `0051` fix.
+`Scripts/repro/3010-cone-inertia/` holds the probe, `run.sh` and the transcript.
+
+The issue named two lines, `Dm(3, 3)` of each class. Measuring the whole matrix against an
+independent integral found more, and the extra part is necessary: with the two lines fixed alone the
+matrix a caller reads is still wrong, so the patch fixes what makes the result right and no more.
+`Dm` is the matrix of inertia about the cone's location in the cone's axes. With
+`r = R + v sin a`, `z = v cos a`, the surface element `r dv du` and, for the volume, the solid swept
+between the axis and the patch, `dV = rho drho du dz` (the convention `0051` documents), the entries
+per unit angle are:
+
+| quantity | surface | volume |
+|---|---|---|
+| `Dm(3, 3)` | `int r^3 dv` = `(Z2 - Z1)(R1^3 + R1^2 R2 + R1 R2^2 + R2^3) / 4` | `cos a (Z2 - Z1)(R1^4 + R1^3 R2 + R1^2 R2^2 + R1 R2^3 + R2^4) / 20` |
+| `z^2` moment | `cos^2 a (Z2 - Z1)(R Auxi2 + sin a (Z2^3 + Z2^2 Z1 + Z2 Z1^2 + Z1^3) / 4)` | `cos^3 a / 2 int v^2 r^2 dv` |
+| `x z` moment | `cos a int r^2 v dv`, times `(Sn2 - Sn1)` | `cos^2 a / 3 int v r^3 dv`, times `(Sn2 - Sn1)` |
+
+with `R1 = R + Z1 sin a`, `R2 = R + Z2 sin a`, `Auxi2 = (Z2^2 + Z1 Z2 + Z1^2) / 3`, and the angular
+factors `(Delta + Cn2 Sn2 - Cn1 Sn1) / 2` for `cos^2 u`, the same with the sign flipped for `sin^2 u`,
+`(Sn2^2 - Sn1^2) / 2` for `sin u cos u`.
+
+### What was wrong
+
+The issue's two lines hold: `GProp_SelGProps` `IR2` carries a spurious `cos a sin a` (the issue's
+`Dm(3, 3)` of 12753.28 against 29452.43), and `GProp_VelGProps` `IR2` is a four-term cubic over 4
+where the moment is a five-term quartic over 20, with the `sin a` that `0051` took out of `dim`. The
+rest, all in the two cone overloads:
+
+- **`GProp_SelGProps`.** `IZ2` carries an extra `(Z2 - Z1) cos a` and divides both of its terms by 4
+  where only the `sin a` term takes it. `ISn2` is a copy of `ICn2`, with a plus where the sine
+  integral has a minus. `ICnSn` is `(Cn2^2 - Cn1^2)` where the integral is `(Sn2^2 - Sn1^2) / 2`.
+  `ICnz` and `ISnz` are a different polynomial. The `x` and `y` of the centre of mass use `sin a`
+  where the quadratic term is `sin^2 a`, which a full turn hides because it multiplies terms in
+  `sin u` and `cos u` that integrate to zero. `0050` said the centre was already right; for `z`, and
+  for a full turn, it is.
+- **`GProp_VelGProps`.** The centre of mass is the one of the lateral surface in all three
+  coordinates (`Iz` is `GProp_SelGProps`'s expression), not of the solid: 4.81125224325 against
+  5.25801138012 at the issue's `gp_Cone`. `ISn2`, `IZ2`, `ICnSn`, `ICnz` and `ISnz` are wrong as above.
+- **Both: the assembly.** `inertia` is built as `gp_Mat` of the rows `lambda_i * v_i` from
+  `math_Jacobi(Dm)`, which is `diag(lambda) V^T` and not `V diag(lambda) V^T`: the order and sign Jacobi gives
+  the eigenvectors change the matrix, and the kernel's matrix for the issue's own cone has its
+  74394 off the diagonal. And `Dm`, which is about the cone's location, is added to the Huyghens term of the
+  centre of mass as if it were already about the centre of mass.
+
+The patch computes every entry from the integrals above and assembles
+`inertia = P Dm P^T - H(g, Location) + H(g, loc)`, `P` being the columns of the cone's axes and `H`
+the `GProp::HOperator` term. That is the matrix of inertia about `loc` whatever `loc` is. The mass is
+not touched, and neither is the Jacobi assembly of the cylinder, sphere and torus overloads.
+
+**It applies on top of `0050` and `0051` and not without them:** its hunks take their context from
+the lines those two change (`git apply --check` on the bare `V8_0_1` files fails; on the files with
+`0050` and `0051` applied it passes, and the reverse applies too).
+
+### Why an independent integral is the arbiter
+
+As for `0050` and `0051`, neither class has a caller in OCCT, so there is no call site to copy
+([`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)). The arbiter is a
+Gauss-Legendre integral over the cone's own parameter space (24 nodes, a triple integral for the
+solid) written in `probe.cxx`; it shares no formula with the kernel's code or this patch. It
+reproduces the issue's closed form: `29452.431127404328` for `Dm(3, 3)` at `a` = pi/6, `R` = 5,
+`v` in [0, 10].
+
+### Measured, macOS arm64, before and after
+
+`run.sh`: the control is `GProp_SelGProps.cxx` and `GProp_VelGProps.cxx` recompiled from source with
+`0050` and `0051` applied and linked ahead of `libOCCT-macos.a`; the variant is the same with `0055`.
+Compared with the integral: mass, centre of mass, the matrix of inertia about the centre of mass, and
+the moment about an oblique axis through (2, -1, 3) from a `loc` there. Sixteen cases (semi-angles
+pi/6, pi/12, pi/3, -pi/6, -pi/12 and -pi/4; full and partial turns; one straddling `v` = 0) in a
+frame untilted at the origin and a frame tilted and translated, 64 checks:
+
+| case (untilted frame) | class | largest matrix entry error, before | after | centre of mass error, before | after |
+|---|---|---|---|---|---|
+| pi/6, R 5, v 0..10 (the issue) | surface | 2.5 | 1.2e-15 | 1.2e-14 | 1.2e-14 |
+| | volume | 2.4 | 6.3e-15 | 0.45 | 1.9e-14 |
+| pi/12, R 8, v 0.5..6 | surface | 0.75 | 7.6e-16 | 5.0e-15 | 5.0e-15 |
+| | volume | 1.0 | 4.2e-15 | 0.071 | 1.6e-14 |
+| pi/3, R 8, v 0.5..6 | surface | 1.0 | 4.8e-16 | 1.6e-15 | 1.5e-15 |
+| | volume | 1.7 | 1.3e-15 | 0.098 | 4.8e-15 |
+| -pi/6, R 8, v 0.5..6 | surface | 1.4 | 7.8e-16 | 1.4e-15 | 1.4e-15 |
+| | volume | 2.7 | 3.4e-15 | 0.17 | 1.4e-14 |
+| -pi/12, R 8, v 1..7 | surface | 1.2 | 4.9e-16 | 4.1e-15 | 4.1e-15 |
+| | volume | 1.9 | 2.8e-15 | 0.11 | 2.8e-15 |
+| pi/6, R 5, v 1..9, u 0.3..2.2 | surface | 4.9 | 3.9e-15 | 0.87 | 1.0e-14 |
+| | volume | 8.2 | 3.4e-14 | 5.4 | 2.4e-14 |
+| -pi/4, R 9, v 0.5..7, u 0.3..4 | surface | 0.83 | 3.5e-16 | 1.7 | 5.1e-15 |
+| | volume | 4.9 | 2.8e-15 | 2.8 | 1.2e-14 |
+| pi/6, R 5, v -3..4 | surface | 0.60 | 2.6e-16 | 7.9e-16 | 7.9e-16 |
+| | volume | 2.4 | 4.4e-15 | 0.31 | 1.9e-15 |
+
+Matrix entry errors are relative to the largest entry of the exact matrix. 64 of 64 checks fail
+before and 0 of 64 after, with the largest matrix deviation 3.8e-14 and the largest centre-of-mass
+deviation 7.9e-14. The negative semi-angles are `gp_Cone`'s own: its `v` then runs toward the apex,
+and the cases keep `r` positive.
+
+**The same probe on `gp_Cylinder` and `gp_Sphere` fails 16 of 16 and is not fixed here.** For the
+full `gp_Cylinder` surface of radius 5 and height 10 `Dm(3, 3)` is 314.159 where the second moment
+about the axis is 7853.98, which is the `R^2` the cylinder's `Dm(3, 3) = Alpha2 - Alpha1` drops, and
+the same Jacobi assembly flips signs in its matrix. `GProp_VelGProps`'s cylinder and sphere centre
+of mass is wrong for a partial turn too (1.4 and 1.0 in the probe). Measured and not diagnosed: it
+is another cluster, the first question #3010 asked and left open, and a fix belongs in its own
+patch. That patch is [`0057`](#0057-gprop_selgprops-gprop_velgprops-cylinder-sphere-torus-inertia-3091patch).
+
+**Nothing in the bridge reads any of it.** `GeometryProperties.coneSurfaceArea` and `.coneVolume`
+read `Mass()` alone, so no Swift test reaches these values and there is no `OCCTSWIFT_LOCAL`-gated
+test for this patch; `probe.cxx` and `run.sh` are the regression, and `run.sh` exits 1 unless the
+control fails and the variant passes.
+*Since #3091:* `GProps.cone` reads them, and `Issue3091GPropsTests` compares the cone overloads with
+the same independent integral (gated on `OCCTSWIFT_LOCAL=1` until `v4.0.0-kernel.5`).
+
+**Filed upstream** with `0050` and `0051` as one PR, [OCCT#1599](https://github.com/Open-Cascade-SAS/OCCT/pull/1599) against `IR`, because its hunks need their context lines.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0056-BRepLib-Plane-creates-the-default-plane-under-the-magic-static-lock-3039.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Obsolete: upstream [OCCT#1926](https://github.com/Open-Cascade-SAS/OCCT/pull/1926) (`a4f7775546`) removed the process-global default plane and precision from `BRepLib.cxx`, and with them `BRepLib::Plane()` and `BRepLib::Precision()`. There is no lazily created global left to race on. **A caller of `BRepLib::Plane` does not compile against this base.**
+
+**`BRepLib::Plane()` creates its process-global plane on first use with no lock, so concurrent
+first use of `BRepLib_MakeEdge2d` reads a plane the losing thread has released**
+([#3039](https://github.com/SecondMouseAU/OCCTSwift/issues/3039)). `Scripts/repro/3039-brep-lib-plane/`
+holds the probe, `run.sh`, the harness and the transcript.
+
+`BRepLib_MakeEdge2d` builds every vertex through `BRepLib::Plane()->Value(x, y)` (`Point`, line 52),
+projects through it (`Project`, line 64) and attaches it to the edge (`UpdateEdge`, line 621). The
+plane is a file-scope handle the getter creates when it finds it null:
+
+```cpp
+static occ::handle<Geom_Plane> thePlane;
+...
+if (thePlane.IsNull()) { thePlane = new Geom_Plane(gp::XOY()); }
+return thePlane;
+```
+
+Two threads making their first 2D edge together both see a null handle and both assign. The losing
+assignment releases the plane the other thread has already read through, so a vertex is read from
+freed memory: coordinates of zero or denormal garbage, or a SIGSEGV, SIGBUS or SIGTRAP, with no
+diagnostic. `Scripts/repro/342-boolean-ops/README.md` looked at these statics and concluded that
+nothing calls the setters "so there is no write to race against"; the getter itself writes.
+
+### The fix
+
+The plane is held by a function-local static, which C++11 initialises under a lock:
+
+```cpp
+static occ::handle<Geom_Plane>& thePlane()
+{
+  static occ::handle<Geom_Plane> aPlane = new Geom_Plane(gp::XOY());
+  return aPlane;
+}
+```
+
+`Message::DefaultMessenger()` creates its messenger the same way, which is the call site this follows
+([`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md)). The setter keeps
+its behaviour, including that a null argument restores the default plane, which the old getter did by
+re-creating it on the next read. The setter is still unsynchronised, as `BRepLib::Precision`'s is, and
+`BRepLib::Precision`'s static, one line above, is untouched. `BRepBuilderAPI::Plane()` forwards to the
+same function and is covered with it.
+
+**No other patch touches `BRepLib.cxx`, so it applies to the bare `V8_0_1` file.** It adds no raise or
+throw, and `Scripts/occt-raise-if-map.txt` changes only in its stamp.
+
+### Measured, macOS arm64, before and after
+
+`run.sh`, 3000 fresh processes per row, N threads released together from a spin barrier, each
+building a half circle and reading both vertices (the race can only happen on the first call in a
+process). `asset` is the archive as shipped; `control` is the unmodified `BRepLib.cxx` recompiled and
+linked ahead of it (same defect, higher rate: the flags are not the build's own); `warm` is `control`
+with `BRepLib::Plane()` called once before the threads start.
+
+| threads | row | clean | wrong vertex | SIGSEGV | SIGBUS | other signal |
+|---|---|---|---|---|---|---|
+| 4 | asset | 2921 | 12 | 13 | 53 | 1 |
+| 4 | control | 2251 | 743 | 4 | 2 | 0 |
+| 4 | **patched** | **3000** | 0 | 0 | 0 | 0 |
+| 4 | warm | 3000 | 0 | 0 | 0 | 0 |
+| 16 | asset | 2871 | 13 | 54 | 52 | 10 |
+| 16 | control | 2632 | 339 | 14 | 13 | 2 |
+| 16 | **patched** | **3000** | 0 | 0 | 0 | 0 |
+| 16 | warm | 3000 | 0 | 0 | 0 | 0 |
+
+The warm row is the control for the cause: initialising the plane first removes every failure, so
+the lazy initialisation is what fails and not the thread count or the edge construction.
+
+### The Swift test
+
+`Issue3039BRepLibPlaneFirstUseTests` (`OCCTThreadTests`) runs the same race through
+`Shape.edge2dFromCircle` and `Shape.edge2d(from:to:)`. One process can only test it once, so the
+parent test re-runs the test runner as 64 fresh child processes (same executable and arguments minus
+`--filter` and `--skip`, plus a filter for the suite and `OCCTSWIFT_3039_CHILD=1`), each of which
+builds its first `edge2d*` edges on 16 threads. It was gated on `OCCTSWIFT_LOCAL=1` while the pinned
+asset lacked the patch, and is ungated since `v4.0.0-kernel.5` pinned it (passed in 135 s against that
+asset, 2026-10-07). Against the unpatched archive 7, 6 and 12 of 64 children failed in three
+runs, one of them by SIGSEGV; with `BRepLib.cxx` recompiled at `-O0 -g` with this patch swapped into a
+copy of the archive, 0 of 64 failed in each of four runs.
+
+**Upstream checked 2026-10-07:** no PR or issue; `IR` and `master` carry the same lines at
+`BRepLib.cxx` lines 83-85 and 138-145, and dpasukhi's "Eliminate mutable static state" series
+(OCCT#1519, #1180) did not touch this file. **Filed upstream as [OCCT#1597](https://github.com/Open-Cascade-SAS/OCCT/pull/1597) against `IR`**, with the GTest `BRepLib_Test.Plane_ConcurrentFirstUse` and a death-test child; the failure rates are in the PR.
+
+**Retire** once the bundled OCCT includes this fix.
+
+
+## 0057-GProp_SelGProps-GProp_VelGProps-cylinder-sphere-torus-inertia-3091.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Obsolete: upstream [OCCT#1943](https://github.com/Open-Cascade-SAS/OCCT/pull/1943) (`1575cce2cd`) rewrote every `Perform` of `GProp_SelGProps` and `GProp_VelGProps` over `GProp_Revolution.pxx`, which integrates the six second moments of the meridian and assembles the matrix as rotation times local matrix times its transpose, and [OCCT#1975](https://github.com/Open-Cascade-SAS/OCCT/pull/1975) (`be13010cb6`) corrected the solid case. None of the expressions this patch replaced is in the base. Settled by reading the code and by one measurement on the macOS slice built from this base: the full cylinder surface of radius 5 and height 10 reads `Izz` 7853.9816, the integral (`Scripts/repro/v5-ir-kernel-smoke/`). The full reproducer in `Scripts/repro/3091/` was not re-run.
+
+**`GProp_SelGProps::Perform` and `GProp_VelGProps::Perform` compute the matrix of inertia of a
+`gp_Cylinder`, `gp_Sphere` and `gp_Torus` wrongly, the centre of mass of the solid for a partial turn,
+and the area and volume of a torus over part of the tube**
+([#3091](https://github.com/SecondMouseAU/OCCTSwift/issues/3091)), the cluster
+[`0055`](#0055-gprop_selgprops-gprop_velgprops-cone-matrix-of-inertia-3010patch) left open beside the
+`gp_Cone` overloads. `Scripts/repro/3091/` holds the probe, `run.sh` and the transcript.
+
+The issue measured the cylinder and the sphere (16 of 16 failing); measuring the torus the same way
+found it fails too, so it is in the patch. Six overloads, one defect pattern:
+
+- **The assembly.** Each builds `Dm`, the matrix of inertia about the location of the surface in its own
+  axes, then `gp_Mat(rows of lambda_i * v_i)` from the Jacobi decomposition of `Dm`. That is
+  `diag(lambda) V^T` and not `V diag(lambda) V^T`, so the sign Jacobi happens to give an eigenvector
+  changes the matrix, and `Dm`, which is about the location, is added to the Huyghens term of the
+  centre of mass as if it were already about the centre of mass. The patch assembles
+  `inertia = P Dm P^T - H(g, Location) + H(g, loc)` as `0055` does.
+- **`Dm` itself.** The cylinder surface has `Dm(3, 3) = Alpha2 - Alpha1` where the second moment about
+  the axis is `R^3 (Z2 - Z1) (Alpha2 - Alpha1)` (the issue's 314.159 against 7853.98: the `R^2` and the
+  height), and its `xz` and `yz` entries drop a factor `R`. The volume overloads carry polynomials
+  that match no integral. Every entry is now the closed form of the integral, per the table in the
+  patch header.
+- **The solid's centre of mass.** `GProp_VelGProps`, `gp_Cylinder`, partial turn: `R` times the mean unit
+  vector where the sector of a disc has `2 R / 3` times it. `gp_Sphere`: `R` where the wedge of a ball
+  has `3 R / 4`, and `R (sin v2 + sin v1) / 2` in `z` where it is `3 R (sin v2 + sin v1) / 8`, so a
+  part of the latitude reads wrong even over a full turn. A full cylinder turn hides the first, a
+  whole sphere hides both.
+- **`gp_Torus`.** Both classes read the area (`R r (u2 - u1)(v2 - v1)`) and the volume
+  (`R r^2 (u2 - u1)(v2 - v1) / 2`) as if the tube were a full turn: over part of the tube the area
+  is `r (R (v2 - v1) + r (sin v2 - sin v1))(u2 - u1)`, and the solid below is
+  `r^2 (R (v2 - v1) / 2 + r (sin v2 - sin v1) / 3)(u2 - u1)`. The centre of mass of both reads the plain mean of
+  `rho = R + r cos v` in `x` and `y` and of `r sin v` in `z`, where the element weights them: the
+  surface by `int rho^2 dv / int rho dv`, the solid by the matching ratios of `t`-weighted integrals.
+  And `GProp_VelGProps::Perform(gp_Torus)` reads `cos(Alpha2)` where `cos(Teta2)` is meant, in
+  the one line that sets `Cnt2`.
+
+**The torus volume of a part of the tube is a convention OCCT does not state, and this patch chooses
+one.** The patch takes the solid swept by the segment from the circle through the centres of the tube
+to the patch, `P = ((R + t r cos v) cos u, (R + t r cos v) sin u, t r sin v)` with `t` in [0, 1] and
+`dV = (R + t r cos v) t r^2 dt dv du`. A full range gives `2 pi^2 R r^2` as the code already read, and
+the other volume overloads sweep the solid from the axis or the centre to the patch in the same
+way. A different choice (the solid between the patch and the torus's axis, say) would change only
+the partial-tube torus volume.
+
+**Not fixed, and not scoped here:** `Perform` stores `g` in global coordinates, where `CentreOfMass()` and
+`MatrixOfInertia()` read it relative to `loc` (and `GProp_GProps::Add` reads it as `loc + g`), so
+both are right only when `loc` is the origin. It is the same in every `Perform` of both classes,
+including the cone's, and older than `0055`. `GProps` (Swift) therefore leaves the reference point
+out and fixes it at the origin.
+
+`GProp_SelGProps` and `GProp_VelGProps` still have no caller in `Libraries/occt-src`, so
+[`okf/policies/follow-occt-callers.md`](../../okf/policies/follow-occt-callers.md) has no call site to
+copy. The arbiter is an independent Gauss-Legendre integral over the surface's parameter space,
+written in `Scripts/repro/3091/probe.cxx` and in `Issue3091GPropsTests`, which shares no formula
+with the kernel's.
+
+### Measured, macOS arm64, before and after
+
+`run.sh`: the two translation units recompiled from source at `-O3`, once with `0050`, `0051` and
+`0055` (the control) and once with `0057` on top (the variant), linked ahead of `libOCCT-macos.a`.
+96 checks: three shapes, the surface and the solid, four ranges each (a full turn and three partial
+ranges in `u` and `v`), the frame untilted and tilted and translated, each checking mass, centre of
+mass, the matrix of inertia about it, and `MomentOfInertia` about an oblique axis through (2, -1, 3).
+**96 fail before and 0 after**, the largest deviation 1.1e-13.
+
+| shape, class | largest matrix entry error, control | variant | largest centre-of-mass error, control | variant |
+|---|---|---|---|---|
+| cylinder, surface | 4.4 | 2.6e-14 | 1.2e-14 | 1.2e-14 |
+| cylinder, volume | 13 | 1.1e-13 | 2.1 | 1.4e-13 |
+| sphere, surface | 3.4 | 4.4e-14 | 9.0e-15 | 9.0e-15 |
+| sphere, volume | 5.2 | 5.2e-14 | 1.0 | 1.9e-14 |
+| torus, surface | 2.5 | 8.0e-15 | 1.2 | 1.2e-14 |
+| torus, volume | 2.3 | 2.2e-14 | 2.8 | 5.5e-14 |
+
+Matrix errors are relative to the largest entry of the exact matrix. The torus mass over part of
+the tube is off by up to 81% (surface) and 43% (volume) in the control and exact in the variant. The
+issue's number reproduces: the full cylinder surface, `R` = 5, height 10, reads 314.15926535897933
+about its axis in the control against 7853.981633974483 in the variant and in the integral.
+
+The patch was authored against the patched tree (`0050`, `0051` and `0055` applied) and applies only
+on top of them. It adds no raise or throw, so `Scripts/occt-raise-if-map.txt` changes only in its
+stamp.
+
+### The Swift test
+
+`GProps` (#3091), the wrapper of both classes, is the first Swift API that reads these values, so the
+regression test goes through it: `Issue3091GPropsTests` (`OCCTAnalysisTests`).
+`everyOverloadAgreesWithTheIndependentIntegral` compares all 48 combinations of shape, class, range
+and frame with a Gauss-Legendre integral written in the test. It and three more tests (the issue's
+number, the solid's centres for a partial turn and the principal properties) were gated on
+`OCCTSWIFT_LOCAL=1` while the pinned asset lacked the patch, and are ungated since
+`v4.0.0-kernel.5` pinned it; they pass against that asset. The counterfactual below was measured
+before the repin and is the record that they fail without the patch. Measured by swapping the two members of a copy of the pinned archive (the `ar r` shortcut, not a
+rebuild), on macOS arm64, with `OCCTSWIFT_LOCAL=1`: on the archive as shipped 4 of the suite's 10 tests
+fail (the four gated ones) and 6 pass; with the members built from `0050`, `0051` and `0055` only,
+the same 4 fail, on 112 cylinder, sphere and torus findings and none for the cone; with `0057` on top
+all 10 pass, the 48-combination test in 9 s (its tolerance is 1e-9; the probe's largest deviation is 1.1e-13). The six that run on
+the asset were each broken with their subject (a range order left unchecked, the frame origin
+ignored, the kind inverted, `add` reporting success without composing, a non-finite axis let through)
+and each failed.
+
+**Upstream checked 2026-10-07:** no PR or issue about either class; both files last changed upstream
+on 2026-03-10 (OCCT#1156, an LProp unification already in the pinned tree). **Not yet filed
+upstream**; it goes up with `0050`, `0051` and `0055` as one report on the cone, cylinder, sphere
+and torus, with a GTest of its own then, since upstream's reviewers ask for one on every PR.
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0070-BinObjMgt_Persistent-compares-a-size-from-the-file-without-overflow-3489.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed in two steps: [OCCT#1849](https://github.com/Open-Cascade-SAS/OCCT/pull/1849) (`9dceb385b3`) took the overflow-free size comparisons, as the rebase onto master recorded, and [OCCT#1871](https://github.com/Open-Cascade-SAS/OCCT/pull/1871) (`d4288b786c`, merged 2026-12-31) added `BinObjMgt_Persistent::HasItems`, which was all that was left of this patch. Both are our own pull requests. Upstream's `HasItems` is exported from the `.cxx` where ours was inline; the test is the same.
+
+**A tag count read from a binary OCAF file no longer overflows the room check** ([#3489](https://github.com/SecondMouseAU/OCCTSwift/issues/3489), follow-up to [#3486](https://github.com/SecondMouseAU/OCCTSwift/issues/3486) and [#3477](https://github.com/SecondMouseAU/OCCTSwift/issues/3477)).
+
+`BinObjMgt_Persistent::GetLabel` reads a count of tags and asks `noMoreData(aLen * BP_INTSIZE)` whether that many ints are left. Both the product and `noMoreData`'s own `Position() + theSize > mySize` are `int` arithmetic on values from the file. A count of 2^29 makes the product `INT_MIN`, 2^30 makes it 0 and `INT_MAX` makes it -4, and each passes the test; the loop that follows then appends a tag list node per count and walks `myData` past its last piece. A `TDF_Reference` record whose payload is the single int 2^30 does not return in 60 s on the `v4.0.0-kernel.7` macOS slice (2^28, whose product fits, is refused at once). `GetIntArray`, `GetRealArray`, `GetShortRealArray` and `GetExtCharArray` form the same product, and `GetByteArray` and `GetCharArray` pass the length unscaled into the same `Position() + theSize`.
+
+The comparison is now `theSize > mySize - Position()` (a negative size is an error), and the four multiplied callers and `GetLabel` ask a new public `BinObjMgt_Persistent::HasItems(theNbItems, theItemSize)`, which divides what is left by the item size, so the count times the size is never formed. All of them leave the reader in the `IsError` state every caller already checks. `HasItems` is public so that `0071` can bound a count before it allocates for it.
+
+With the patch every tag count tried (2^20, 2^28, 2^29, 2^30, `INT_MAX`, -1) returns at once with the load's status unchanged.
+
+**Upstream checked 2026-10-18:** `BinObjMgt_Persistent.{cxx,hxx,lxx}` are unchanged on master apart from cleanups (the last commit touching the directory is `e521a4a7a`, dead headers), and no open issue or PR names them. **Not yet filed upstream.**
+
+**Retire** once the bundled OCCT includes this fix.
+
+## 0082-BRepSweep_Rotation-meridian-pcurve-from-the-torus-centre-3702.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed by [OCCT#1956](https://github.com/Open-Cascade-SAS/OCCT/pull/1956) (`1ba56c567b`, merged 2026-12-31), our own pull request; relation to this patch: identical, the patch reverse-applies to `2a8aecd51e`.
+
+**A revolved horn torus gives each meridian its own u** ([#3702](https://github.com/SecondMouseAU/OCCTSwift/issues/3702); reported upstream as [OCCT#1566](https://github.com/Open-Cascade-SAS/OCCT/issues/1566), open with no fix).
+
+`BRepSweep_Rotation::SetGeneratingPCurve`, `GeomAbs_Torus`, takes u of a meridian from its first point. Within `Precision::Confusion()` of the torus centre u is not defined there and was set to 0 for both meridians, so `BRepPrimAPI_MakeRevol` of an arc starting on the axis gave a face of zero area below a half turn and the area of a whole turn above it. It is now `myAng` for the rotated meridian, as the Sphere branch does.
+
+**Measured on `V8_0_2`** (the patch header; reproducer `Scripts/repro/3702/`): an eighth of a circle from the axis at bearings 270 and 315 degrees gave area 0 and an invalid face for 90, 180 and -90 degrees, and 4/3 of the expected area for 270; all are right after. A quarter disk whose arc ends 1e-12 to 1e-7 off the axis gave 0.80 to 1.07 of the Pappus volume, 1 after. `BRepFeat_MakeRevol`, which the bridge repair does not cover, is fixed too. Ring, spindle and sphere cases print the same before and after.
+
+**Pinned by `kernel-8.0.2-c3`.** The bridge repair `occtRepairHornTorusMeridians` stays: it is correct on a kernel with the fix, and the vanilla kernel needs it. **Retire** once the bundled OCCT includes this fix.
+
 ## Backports of upstream fixes (0084 to 0108)
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** All twenty-five upstream commits are ancestors of `2a8aecd51e` (`git log 2a8aecd51e --grep '(#NNNN)'` finds each one). Seventeen of the files reverse-apply to the base unchanged (`0086`, `0088` to `0091`, `0093`, `0094`, `0096` to `0099`, `0101`, `0102`, `0104` to `0107`). The other eight (`0084`, `0085`, `0087`, `0092`, `0095`, `0100`, `0103`, `0108`) do not, because they were adapted to `V8_0_2` or because later upstream commits changed the lines again; for those every added line was looked for in the base's file and found, except that `0095`'s one line reads `aBounds.VMax - aBounds.VMin` where `V8_0_2` read `vsup - vinf`, and six lines of `0084` and `0085` (`RWObj_Reader::readMaterialLib` and the loop over `myUnresolvedLinks`) that later upstream commits rewrote.
 
 Twenty-five fixes that upstream merged on `master` after `V8_0_2`, one upstream commit each. Each patch file's header names the pull request, the commit, the upstream author and any adaptation. Upstream's test and Draw files are not included. No released OCCT version holds them yet. **Pinned by `kernel-8.0.2-c3`.** **Retire** each one when the bundled OCCT includes its commit.
 
@@ -2908,19 +2998,9 @@ The bridge mitigations named in the last column stay: the vanilla kernel needs t
 | `0107` | [OCCT#1813](https://github.com/Open-Cascade-SAS/OCCT/pull/1813), `599ff90aa7` | `BRepCheck_Solid` crashes on a solid with more than two outer shells | none, applied whole | validity checking |
 | `0108` | [OCCT#1920](https://github.com/Open-Cascade-SAS/OCCT/pull/1920), `d4f380d1c6` | The solid is lost when fillets consume every original face | `V8_0_2` has debug-trace code around the changed lines; both hunks are the same | fillets |
 
-## 0109-BRepLib-BuildCurve3d-unconverged-approximation-3745.patch
-
-**`BRepLib::BuildCurve3d` no longer records the requested tolerance on a curve that does not meet it** ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745); our own fix, not reported upstream).
-
-`BuildCurve3d` with no `MaxSegment` allows `AdvApprox_ApproxAFunction` 30 segments plus the larger of the B-spline surface's knot count and the B-spline pcurve's knot count. When the budget is spent the approximator keeps the unconverged segments and still answers `IsDone` and `HasResult` (the `ErrorCode=-1` line is commented out), and `BuildCurve3d` discarded the deviation it got back. The patch retries with 256, 2048 and 16384 segments while the deviation exceeds the tolerance, and records the deviation on the edge when it still does.
-
-**Measured on `V8_0_2`** (the patch header and #3745; reproducer `Scripts/repro/3745/`, run before and after by override-link): a helix of 30 turns on a cylinder of radius 100, as a degree-2 B-spline pcurve, got a 3D curve 42 % short and 157 units from its pcurve on an edge claiming `1e-7`; all 40 helices of the reproducer (radius 10 to 10000, 16 to 100 turns, tolerance `1e-5` and `1e-7`) match their pcurve within the tolerance after. A curve that converged within the first budget is built and recorded as before.
-
-Two limits. A caller who passes `MaxSegment` gets no retry, and now has the measured deviation recorded as the edge tolerance. The call still answers true for a curve that misses after the last retry; the edge tolerance says by how much, as the approximator estimates it. A retry whose approximator returned no result at all would leave the previous curve with a deviation of zero, because `GeomLib::BuildCurve3d` zeroes `MaxDeviation` on entry and writes the curve only on a result; no input that does this has been found. A retry replaces the curve only when it built a closer one: `GeomLib::BuildCurve3d` zeroes the deviation and leaves the curve as it was when the approximator has no result, so taking its outputs directly could have kept a short curve with a deviation of zero.
-
-**Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes a fix.
-
 ## 0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634.patch
+
+**RETIRED 2027-01-02, on the move of the carry kernel's base to upstream `IR` `2a8aecd51e`. The `.patch` file is deleted and the next kernel does not carry it.** Absorbed: the upstream commit this patch took one hunk of, [OCCT#1634](https://github.com/Open-Cascade-SAS/OCCT/pull/1634) (`ec0167b409`), is an ancestor of `2a8aecd51e`, and the three lines the patch adds are in `IntPatch_PrmPrmIntersection.cxx`.
 
 **A surface intersected with itself keeps one evaluation cache per parameter pair** ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747)). A backport of one hunk of [Open-Cascade-SAS/OCCT#1634](https://github.com/Open-Cascade-SAS/OCCT/pull/1634) (commit `ec0167b409`, merged, in no release). Upstream author: Pasukhin Dmitry. The commit's other change to the same function, a seam-aware comparison of start points, is not taken.
 
@@ -2931,17 +3011,6 @@ The self-intersection `Perform` of `IntPatch_PrmPrmIntersection` gave `IntWalk_P
 **It removes one of two costs.** #3747 stays open for the other: the coarse self-interference sampling and `Intf_Interference::Insert`, which the cost still climbs with.
 
 **Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes `ec0167b409`.
-
-# Retired patches
-
-The `.patch` files below are **deleted**. Each fix now comes from the pinned OCCT release itself, so
-re-applying it would fail (the change is already in the source tree) and `build-occt.sh` would abort.
-The writeups are kept because for several of these they are the only record of the root cause at
-this depth; read them as history, not as a description of anything the build still does.
-
-Before each file was deleted its hunks were checked against the as-merged upstream form in the
-pinned tag, because review can change a patch between submission and merge, and for `0001` it did.
-Each section opens with that verdict.
 
 ## 0023-GeomTools_Curve2dSet-SurfaceSet-null-handle-643.patch
 
