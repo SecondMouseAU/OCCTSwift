@@ -1,0 +1,21 @@
+== kernel-8.0.2-c4 (V8_0_2 plus the eighty-one carried patches it pins)
+-- written
+#353 = DERIVED_UNIT((#354,#356));
+#354 = DERIVED_UNIT_ELEMENT(#355,3.);
+#355 = ( MASS_UNIT() NAMED_UNIT(*) SI_UNIT($,.GRAM.) );
+#356 = DERIVED_UNIT_ELEMENT(#357,2.);
+#357 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.CENTI.,.METRE.) );
+#359 = MEASURE_REPRESENTATION_ITEM('density measure',  POSITIVE_RATIO_MEASURE(7.85),#353);
+-- read back: 1 material(s)
+name=Steel density=7.85
+
+== the same archive with the patched STEPCAFControl_Writer.cxx (patch 0113) linked ahead of it
+-- written
+#353 = DERIVED_UNIT((#354,#356));
+#354 = DERIVED_UNIT_ELEMENT(#355,1.);
+#355 = ( MASS_UNIT() NAMED_UNIT(*) SI_UNIT($,.GRAM.) );
+#356 = DERIVED_UNIT_ELEMENT(#357,-3.);
+#357 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.CENTI.,.METRE.) );
+#359 = MEASURE_REPRESENTATION_ITEM('density measure',  POSITIVE_RATIO_MEASURE(7.85),#353);
+-- read back: 1 material(s)
+name=Steel density=7.85

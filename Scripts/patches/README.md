@@ -24,8 +24,9 @@ adaptor per worker, so the lock it added is not needed).
 Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 0043, 0044, 0045, 0048, 0052,
 0054, 0064; seven absorbed unchanged, two replaced by upstream's own form, one doc-only), and rebased three
 (0053, 0073, 0074).
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0110.
-The gaps are the retirements, not missing files:
+The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0110, 0113.
+The gaps are the retirements, not missing files, except `0111` and `0112`, which two patches
+prepared on the v5 kernel line already use, so `0113` was the next number free on both lines:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
 [Retired patches](#retired-patches) below keeps each one's writeup, with the equivalence check that
@@ -3144,6 +3145,20 @@ The self-intersection `Perform` of `IntPatch_PrmPrmIntersection` gave `IntWalk_P
 **It removes one of two costs.** #3747 stays open for the other: the coarse self-interference sampling and `Intf_Interference::Insert`, which the cost still climbs with.
 
 **Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes `ec0167b409`.
+
+## 0113-STEPCAFControl_Writer-density-unit-exponents-3701.patch
+
+**STEP export writes a material density in gram per cubic centimetre** ([#3701](https://github.com/SecondMouseAU/OCCTSwift/issues/3701); our own fix. The defect is reported upstream by another party as [Open-Cascade-SAS/OCCT#1690](https://github.com/Open-Cascade-SAS/OCCT/issues/1690), open, with no fix on `IR` as of 2027-01-02).
+
+`STEPCAFControl_Writer::writeMaterials` builds the unit of a density as a `DERIVED_UNIT` of two elements and gave gram the exponent 3 and centimetre the exponent 2. A mass density is gram to the power 1 and centimetre to the power -3. The patch changes the two exponents and nothing else: the value, its measure type and the two named units are written as before.
+
+**Measured on `V8_0_2` with the carried patches** (reproducer `Scripts/repro/3701/`, run against the pinned `kernel-8.0.2-c4` asset and again with the patched `STEPCAFControl_Writer.cxx` override-linked ahead of it): a box with a material of density 7.85 writes `DERIVED_UNIT_ELEMENT(<gram>,3.)` and `DERIVED_UNIT_ELEMENT(<centimetre>,2.)` before, `DERIVED_UNIT_ELEMENT(<gram>,1.)` and `DERIVED_UNIT_ELEMENT(<centimetre>,-3.)` after, and `STEPCAFControl_Reader` reads 7.85 back from both files.
+
+**Why the reader is not touched.** `STEPCAFControl_Reader::ReadMaterials` never reads the exponents. For a length unit in the derived unit it divides the value by the cube of that unit's length factor, which is the conversion for an exponent of -3, so it already reads the corrected file correctly and keeps reading the files older kernels wrote. That is also why no round trip through OCCT could show the defect: only a reader that honours the unit sees gram^3 centimetre^2.
+
+Two things OCCT#1690 also raises are left alone. The measure type is written as given (`setPhysicalMaterial` passes `POSITIVE_RATIO_MEASURE`, and the file shows it typed), and the mass unit stays the gram, which the reader takes without a conversion.
+
+**NOT in `kernel-8.0.2-c4`.** `PhysicalMaterialSTEPTests.densityUnitIsMassPerVolume` asserts the corrected exponents where `Kernel.hasFix("F0113")` is true and holds what the pinned kernel writes otherwise, so it turns at the repin. **Retire** once the bundled OCCT includes a fix.
 
 # Retired patches
 

@@ -102,6 +102,7 @@ without silently closing it, see
 | `0108-SplitSolid-fillets-consume-all-faces-upstream-1920` | Backport: the solid is lost when fillets consume every original face | [OCCT#1920](https://github.com/Open-Cascade-SAS/OCCT/pull/1920), merged, in no release | bundled OCCT includes the fix |
 | `0109-BRepLib-BuildCurve3d-unconverged-approximation-3745` | `BRepLib::BuildCurve3d` accepts an approximation that ran out of segments and records the requested tolerance on a 3D curve far shorter than its pcurve ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)) | not filed upstream | bundled OCCT includes the fix |
 | `0110-IntPatch_PrmPrmIntersection-self-intersection-evaluation-cache-upstream-1634` | Backport of one hunk: a surface intersected with itself rebuilt its B-spline span cache at every evaluation. One of the two costs of [#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747) | [OCCT#1634](https://github.com/Open-Cascade-SAS/OCCT/pull/1634), merged, in no release | bundled OCCT includes the commit |
+| `0113-STEPCAFControl_Writer-density-unit-exponents-3701` | `STEPCAFControl_Writer::writeMaterials` writes the unit of a material density as gram^3 centimetre^2 where a mass density is gram^1 centimetre^-3; OCCT's own reader ignores the exponents, so only another reader sees it ([#3701](https://github.com/SecondMouseAU/OCCTSwift/issues/3701)) | [OCCT#1690](https://github.com/Open-Cascade-SAS/OCCT/issues/1690) (another party's report, open; no fix on `IR`, and ours is not offered yet) | bundled OCCT includes a fix |
 
 **Retired in OCCT 8.0.1** (re-pinned 2026-08-03): `0001`-`0009` and `0013`, shipped upstream as
 OCCT#1323, #1334, #1374, #1377, #1380, #1382, #1331, #1329, #1318 and #1392 respectively. Their
@@ -149,11 +150,11 @@ mistake the rest of this page is about.
 
 ### The xcframework
 
-`Scripts/patches/` holds eighty-one patches, of which the pinned asset carries eighty-one. **These
+`Scripts/patches/` holds eighty-two patches, of which the pinned asset carries eighty-one. **These
 are the counts `CLAUDE.md` used to restate and no longer does** (#2954); both are derived from
 `Scripts/patches/` and `Package.swift` by `check-inventory-prose.py`, which fails the PR that lets
-this page and the tree disagree. The kernel-8.0.2-c4 asset `Package.swift` pins lacks none of them
-(as of 2026-12-26), so **there is no native divergence**, per
+this page and the tree disagree. The kernel-8.0.2-c4 asset `Package.swift` pins lacks one of them, `0113`
+(as of 2027-01-02), so **there is one native divergence**, written up below, per
 [Pinned kernel patch check](../policies/pinned-kernel-patch-check.md). `0109` is our own fix
 ([#3745](https://github.com/SecondMouseAU/OCCTSwift/issues/3745)); `0110` is one hunk of an upstream
 commit ([#3747](https://github.com/SecondMouseAU/OCCTSwift/issues/3747), which stays open for its
@@ -161,6 +162,17 @@ other cost). The pinned asset was built from a `V8_0_2` tree whose only modifica
 eighty-one patches it holds (the modified-file set was computed against the patches' own file lists:
 169 files, none unexplained, see `Package.swift`), so none of a retired patch's edits is in it.
 `0031` left at v4.0.0-kernel.6 and is not in either asset.
+
+**The one open divergence.** `0113` corrects two exponents in what the STEP writer puts in the
+file, and was carried after kernel-8.0.2-c4 was built. It changes no result inside OCCT: the kernel's
+own reader ignores the exponents, so a density read back is the same on both kernels. Its Swift test
+(`PhysicalMaterialSTEPTests.densityUnitIsMassPerVolume`) asserts the corrected unit where
+`Kernel.hasFix("F0113")` is true and what the pinned kernel writes otherwise, so `ci.yml` stays green
+on the pinned asset and the test turns at the repin that pins the patch.
+
+| Unpinned (not in kernel-8.0.2-c4) | What it leaves exposed |
+|---|---|
+| `0113-STEPCAFControl_Writer-density-unit-exponents-3701` | A STEP file written with a material density (`AssemblyNode.setPhysicalMaterial`, material mode on) states the density's unit as gram^3 centimetre^2. OCCT reads the value back unchanged; a reader that honours the unit reads a different quantity or rejects the entity. Measured by `Scripts/repro/3701`. |
 
 **The divergence that stood until v4.0.0-kernel.9 is closed.** `0079` and `0080` were merged after
 v4.0.0-kernel.8 and were live nowhere until the v4.0.0-kernel.9 rebuild pinned both. Both are
@@ -274,7 +286,7 @@ older asset. `Package.swift`'s pin block records that exception against
 
 `libOCCT-wasm.a` and its header tree are a **second** pinned asset, recorded in
 `Scripts/wasm-kernel-pin.txt` rather than in `Package.swift`, because SwiftPM has no `binaryTarget`
-for a bare static library. Both kernels carry the same patches, `0010` to `0110` less the ten `V8_0_2` absorbed. As of this
+for a bare static library. Both kernels carry the same patches, `0010` to `0110` less the ten `V8_0_2` absorbed; `0113` is on neither. As of this
 writing the pinned native asset carries eighty-one, and so does this one, plus the eleven in
 `Scripts/patches-wasi/` that only the wasm build applies. They were built from one tree in one
 sitting and published to one release tag, so **there is no divergence between the two platforms to

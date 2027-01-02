@@ -2091,6 +2091,11 @@ public func setPhysicalMaterial(
   set it on the part's label. It writes one description and density per material name, and nothing
   for an empty name; a density that is not above 0 is left out. `STEPCAFControl_Reader` links a
   material back to solids only. Each call adds an entry to the material table.
+- **Unit in the file:** the writer states the density's unit as a `DERIVED_UNIT` of gram and
+  centimetre. On a kernel that holds the fix `F0113` (`Kernel.hasFix("F0113") == true`, carried
+  patch `0113`) the exponents are 1 and -3, which is g/cm3. On a kernel without it they are 3 and
+  2 (#3701): OCCT reads the value back unchanged because its reader ignores the exponents, and a
+  reader that honours the unit does not.
 - **Example:**
   ```swift
   let document = Document.create()!
