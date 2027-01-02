@@ -30,6 +30,12 @@ extension Shape {
     /// still normalises an open shell such as a pipe sweep. A strict volume test would report
     /// nothing there and quietly stop normalising the exact case #170 was filed about.
     ///
+    /// - Important: Do not use this on the result of
+    ///   ``loft(profiles:solid:ruled:firstVertex:lastVertex:)``. `BRepOffsetAPI_ThruSections`
+    ///   already reverses an inward-facing shell, so a loft whose ``signedVolume`` is still
+    ///   negative has a wall that crosses itself, and this turns the sign and keeps the crossing
+    ///   (#3742). Refuse that loft instead.
+    ///
     /// - Returns: An outward-oriented copy, `self` when no fix is needed, or nil if
     ///   reversal fails.
     public func orientedForward() -> Shape? {

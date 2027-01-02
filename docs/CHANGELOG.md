@@ -30,6 +30,19 @@ single radius.
 
 `Scripts/check-766-probe-reproduction.py`'s `ACKNOWLEDGED` rows were still keyed to `kernel-8.0.2-c1`, so on the c2, c3 and c4 pins four probes that record the unpatched kernel on purpose failed as `DIFF-VALUES`. The four were run again on `kernel-8.0.2-c4` and re-keyed, and `766-stress-builder-lifecycle`, whose transcript records the second `Build()` of a fillet that carried patches `0099` and `0100` fix, is acknowledged beside them. The run now names any row keyed to a release tag other than the pinned one, `--self-test` fails on one, and re-adjudicating the rows is step 3b-2 of "Shipping a rebuild" in `docs/guides/building-occt.md`.
 
+### The loft recipe in the Booleans cookbook refuses a negative `signedVolume` instead of turning it (#3742)
+
+"Trust a loft result before cutting with it" used to take `orientedForward()` of the loft and then require `isSelfIntersecting() == false`, which accepts a loft whose wall lies on itself: a cylinder lofted through z = 0, 10 and 5 reads `signedVolume == -62.83`, and turned it reads `+62.83`, `isValid == true` and `isSelfIntersecting() == false`. The kernel already reverses an inward-facing loft, so a loft that is still negative is refused:
+
+```swift
+guard let solid = Shape.loft(profiles: sections, solid: true, ruled: false),
+      solid.signedVolume > 0,
+      solid.isSelfIntersecting() == false
+else { return }
+```
+
+Neither test proves a loft sound. A loft through z = 0, 10, 5 and 20 is folded, has a positive volume and reads `false`; subtracted from a box across the fold it removed 0.0003 of the 37.70 a sound cylinder would have. The cookbook, `isSelfIntersecting(timeout:)` and `orientedForward()` now say so. Documentation only: no API or behaviour changes.
+
 ### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
 
 The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.
