@@ -24,8 +24,10 @@ adaptor per worker, so the lock it added is not needed).
 Re-pinning to OCCT `V8_0_2` on 2026-11-24 retired ten more (0019, 0029, 0034, 0043, 0044, 0045, 0048, 0052,
 0054, 0064; seven absorbed unchanged, two replaced by upstream's own form, one doc-only), and rebased three
 (0053, 0073, 0074).
-The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0110.
-The gaps are the retirements, not missing files:
+The carried sequence now reads 0010–0012, 0014–0018, 0020–0028, 0030, 0033, 0036–0042, 0046–0047, 0050–0051, 0053, 0055–0059, 0065–0066, 0068–0110, 0119–0120.
+`0111` to `0118` were never files here: they are left to the patches the `v5` branch adds, so that
+a number names one fix on both lines.
+The other gaps are the retirements, not missing files:
 the numbers are cited across `CLAUDE.md`, `docs/`, closed issues and `Scripts/repro/`, and
 renumbering would have silently repointed every one of those citations at a different fix.
 [Retired patches](#retired-patches) below keeps each one's writeup, with the equivalence check that
@@ -3144,6 +3146,45 @@ The self-intersection `Perform` of `IntPatch_PrmPrmIntersection` gave `IntWalk_P
 **It removes one of two costs.** #3747 stays open for the other: the coarse self-interference sampling and `Intf_Interference::Insert`, which the cost still climbs with.
 
 **Pinned by `kernel-8.0.2-c4`.** **Retire** once the bundled OCCT includes `ec0167b409`.
+
+## 0119-ChFi3d-fillets-meet-across-a-seam-of-a-periodic-face-upstream-1962.patch
+
+**Two fillets that meet near the seam of a sphere, cylinder, cone or torus cross, and the face is kept** ([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749), [#3755](https://github.com/SecondMouseAU/OCCTSwift/issues/3755)). A backport of [Open-Cascade-SAS/OCCT#1962](https://github.com/Open-Cascade-SAS/OCCT/pull/1962) (commit `29e0afad6a`), our own fix for [OCCT#1961](https://github.com/Open-Cascade-SAS/OCCT/issues/1961), open against `IR` and not merged. Review can still change it; the patch follows the pull request if it does.
+
+`ChFi3d_Builder::ComputeData` extends each fillet past the end of its edge so that the two fillets of a corner cross. On the side of a periodic face the extension stopped at the seam, which is an edge of the face, so the tangency line was too short; `ChFi3d_IntTraces` then found no intersection, also because the two pcurves lay a period apart; `PerformTwoCornerbyInter` failed and `PerformMoreThreeCorner` closed the corner with one face across the hole, cutting most of the periodic face away. The result passes `BRepCheck_Analyzer`. The patch lets the extension cross a seam of its own face, retries the trace intersection with the second trace moved by the period, and (`ChFi3d_FilDS`) splits a tangency line where it crosses a seam and cuts the seam there.
+
+**Adaptation.** `V8_0_2` has no `periodShift`, which `IR` defines for its `ChFi3d_ComputeCurves`; it is defined where the upstream change declares it. `V8_0_2` has commented-out code after each of the four `SearchFace` tests in `ComputeData`; the four hunks are the same. Upstream's test file is not included.
+
+**Measured on `V8_0_2` with the carried patches**, by override-link over `kernel-8.0.2-c4` (`Scripts/repro/3749/`, transcripts `results-pinned.txt` and `results-0119.txt`): a 9 by 11 post on a sphere of radius 20 whose side the seam cuts near a corner, fillet radius 2, goes from -31850.717699 added volume and a largest tolerance of 13.2 to 18.431969 and 6.3e-3. Over 383 fillets of other solids and of posts on a sphere (`Scripts/repro/3749/controls.cxx`, transcripts `controls-pinned.txt` and `controls-0119-0120.txt`) the 261 that are not on a sphere are unchanged to the last printed digit; with `0120` as well, none of the 122 on a sphere is left with the sphere missing, where 29 were, and the four of them the pinned kernel declines are built.
+
+**It does not reach a corner that lies on the seam without `0120`.** On `V8_0_2` the seam is counted as a sharp edge of that corner, so the corner never gets to the routine repaired here and the six such cases of the reproducer are unchanged by this patch alone.
+
+**Not in the pinned asset.** **Retire** once the bundled OCCT includes the merged form of OCCT#1962.
+
+## 0120-LocalAnalysis_SurfaceContinuity-IsG2-umbilic-points-of-negative-mean-curvature-3749.patch
+
+**The seam of a sphere is G2, so a fillet corner on it is an ordinary corner** ([#3749](https://github.com/SecondMouseAU/OCCTSwift/issues/3749); our own fix, not reported upstream, where the class was rewritten).
+
+`LocalAnalysis_SurfaceContinuity::IsG2` compares the gap of the curvatures with a share of the mean curvature, and its three tests suppose a positive mean curvature. For two umbilic points of negative mean curvature (a sphere whose normal points away from its centre) the answer turns on the sign of a difference of about 5e-18, so the seam of a sphere is G2 at some samples and not at others. `ChFi3d_NumberOfSharpEdges` then counts the seam as a sharp edge, the corner has four and `PerformFilletOnVertex` sends it to `PerformMoreThreeCorner`, which builds it 0.9 to 2.4 % short with tolerances of 0.16 to 1.6. The patch compares the gap with the magnitude of the mean curvature when both points are umbilic; no other case changes.
+
+Upstream rewrote the class in [OCCT#1620](https://github.com/Open-Cascade-SAS/OCCT/pull/1620) (`3f3d32d9f3`, in no release), which also changes its header and its members. That commit is not taken; this is the one case of it the fillet needs.
+
+**It requires `0119`, and must never be carried without it.** With this patch alone the corner reaches `PerformTwoCorner`, which without `0119` loses most of the sphere: added volume about -32000, reported valid, measured (`results-0120-alone.txt`). That is what upstream `IR` did before OCCT#1962. The numbers are in this order so that every prefix of the stack is safe.
+
+**Measured on `V8_0_2` with the carried patches and `0119`**, by override-link over `kernel-8.0.2-c4` (`Scripts/repro/3749/`, `results-0119-0120.txt`), fillet radius 2 on a sphere of radius 20:
+
+| Post, a corner on the seam | Added volume before, largest tolerance | After | Exact mitred tori |
+|---|---|---|---|
+| square, side 10 | 17.181321, 0.85 | 17.465120, 1.7e-3 | 17.468179 |
+| square, side 8.49 | 16.192236, 0.29 | 16.507313, 1.9e-3 | 16.509634 |
+| pentagon, circumradius 6 | 15.488405, 0.19 | 15.630886, 8.0e-4 | 15.632379 |
+| 9 by 11, five directions | 0.9 to 2.4 % below the same post turned, 0.16 to 1.6 | within 0.006 of it, 5.8e-3 to 7.6e-3 | not computed |
+
+Every result passes `BRepCheck_Analyzer` before and after. The posts whose corners are away from the seam, and the sphere and cylinder of #3748, are unchanged.
+
+**Not measured:** the other callers of `IsG2` (`GeomPlate_BuildPlateSurface`, the sewing and offset analyses, the Draw continuity commands) on spheres, beyond the 261 unchanged fillets above.
+
+**Not in the pinned asset.** **Retire** once the bundled OCCT includes `3f3d32d9f3`.
 
 # Retired patches
 

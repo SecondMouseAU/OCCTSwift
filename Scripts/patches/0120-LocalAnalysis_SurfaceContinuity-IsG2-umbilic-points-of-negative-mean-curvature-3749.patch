@@ -1,0 +1,51 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - LocalAnalysis_SurfaceContinuity::IsG2 at umbilic points of negative mean curvature
+
+IsG2 compares the gap of the curvatures with a share of the mean curvature, and its three
+tests suppose that the mean curvature is positive. For two umbilic points of negative mean
+curvature (a sphere whose normal points away from its centre) the answer depends on the sign
+of a difference of about 5e-18, so the seam of a sphere is G2 at some samples and not at
+others. ChFi3d_NumberOfSharpEdges then counts the seam as a sharp edge, and a fillet corner
+that lies on the seam goes to PerformMoreThreeCorner.
+
+When both points are umbilic the gap is compared with the magnitude of the mean curvature.
+No other case changes.
+
+Upstream rewrote the class in Open-Cascade-SAS/OCCT#1620 (3f3d32d9f3), which also changes its
+header and its members. That commit is not taken; this is the one case of it that the fillet
+needs.
+
+REQUIRES 0119. With this patch alone a fillet corner on the seam of a sphere reaches
+PerformTwoCorner, which without 0119 loses most of the sphere (added volume about -32000,
+reported valid): that is what upstream IR did before Open-Cascade-SAS/OCCT#1962.
+
+Measured on V8_0_2 with the carried patches and 0119, by override-link over kernel-8.0.2-c4
+(Scripts/repro/3749/), fillet radius 2 on a sphere of radius 20, volume added and largest
+tolerance of the result, before and after:
+
+  square post, side 10, a corner on the seam     17.181321, 0.85   17.465120, 1.7e-3  (exact 17.468179)
+  square post, side 8.49, a corner on the seam   16.192236, 0.29   16.507313, 1.9e-3  (exact 16.509634)
+  pentagon post, a corner on the seam            15.488405, 0.19   15.630886, 8.0e-4  (exact 15.632379)
+  9 by 11 post, a corner on the seam, 5 directions   0.9 to 2.4 % short, tolerance 0.16 to 1.6
+                                                     within 0.006 of the same post turned, 5.8e-3 to 7.6e-3
+
+Tracked as SecondMouseAU/OCCTSwift#3749.
+
+---
+diff --git a/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx b/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
+index 8f9e7a8f..ba92a20e 100644
+--- a/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
++++ b/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
+@@ -654,6 +654,12 @@ bool LocalAnalysis_SurfaceContinuity::IsG2() const
+     }
+     if (itype == 1)
+     {
++      // Both points are umbilic: the tests below suppose a positive mean curvature.
++      if ((std::abs(myZETA1) < EPSNL) && (std::abs(myZETA2) < EPSNL)
++          && (myGap <= (myperce * std::abs(myETA))))
++      {
++        return true;
++      }
+ 
+       if ((myETA >= (2 * myZETA)) && (myGap <= (myperce * (myETA - myZETA))))
+       {

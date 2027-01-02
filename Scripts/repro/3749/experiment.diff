@@ -1,0 +1,219 @@
+EXPERIMENT, NOT A CARRIED PATCH. Do not add to Scripts/patches/.
+
+It makes the two symmetric square-post seam corners exact. It leaves the pentagon "not done",
+and turns off-centre seam corners from short results into grossly wrong ones that
+BRepCheck_Analyzer calls valid (results-experiment.txt).
+
+Diff against V8_0_2 plus the carried patches.
+
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.cxx
+@@ -912,6 +912,15 @@
+ // function : IsInFront
+ // purpose  : Checks if surfdata i1 and i2 are face to face
+ //=======================================================================
++static void ChFi3d_FacePeriods(const TopoDS_Face& theFace, double& thePeriodU, double& thePeriodV)
++{
++  const occ::handle<Geom_Surface> aSurface = BRep_Tool::Surface(theFace);
++  thePeriodU = aSurface->IsUPeriodic() ? aSurface->UPeriod() : 0.;
++  thePeriodV = aSurface->IsVPeriodic() ? aSurface->VPeriod() : 0.;
++}
++
++//=================================================================================================
++
+ bool ChFi3d_IsInFront(TopOpeBRepDS_DataStructure&       DStr,
+                       const occ::handle<ChFiDS_Stripe>& cd1,
+                       const occ::handle<ChFiDS_Stripe>& cd2,
+@@ -969,6 +978,8 @@
+     {
+       P2d = BRep_Tool::Parameters(Vtx, face);
+     }
++    double aPeriodU = 0., aPeriodV = 0.;
++    ChFi3d_FacePeriods(face, aPeriodU, aPeriodV);
+     if (ChFi3d_IntTraces(fd1,
+                          pref1,
+                          p1,
+@@ -981,7 +992,9 @@
+                          sens2,
+                          P2d,
+                          Check2dDistance,
+-                         enlarge))
++                         enlarge,
++                         aPeriodU,
++                         aPeriodV))
+     {
+       u1 = p1;
+       u2 = p2;
+@@ -1021,6 +1034,8 @@
+     {
+       P2d = BRep_Tool::Parameters(Vtx, face);
+     }
++    double aPeriodU = 0., aPeriodV = 0.;
++    ChFi3d_FacePeriods(face, aPeriodU, aPeriodV);
+     if (ChFi3d_IntTraces(fd1,
+                          pref1,
+                          p1,
+@@ -1033,7 +1048,9 @@
+                          sens2,
+                          P2d,
+                          Check2dDistance,
+-                         enlarge))
++                         enlarge,
++                         aPeriodU,
++                         aPeriodV))
+     {
+       bool restore =
+         ok && ((j1 == jf1 && sens1 * (p1 - u1) > 0.) || (j2 == jf2 && sens2 * (p2 - u2) > 0.));
+@@ -1097,6 +1114,8 @@
+     {
+       P2d = BRep_Tool::Parameters(Vtx, face);
+     }
++    double aPeriodU = 0., aPeriodV = 0.;
++    ChFi3d_FacePeriods(face, aPeriodU, aPeriodV);
+     if (ChFi3d_IntTraces(fd1,
+                          pref1,
+                          p1,
+@@ -1109,7 +1128,9 @@
+                          sens2,
+                          P2d,
+                          Check2dDistance,
+-                         enlarge))
++                         enlarge,
++                         aPeriodU,
++                         aPeriodV))
+     {
+       bool restore =
+         ok && ((j1 == jf1 && sens1 * (p1 - u1) > 0.) || (j2 == jf2 && sens2 * (p2 - u2) > 0.));
+@@ -1173,6 +1194,8 @@
+     {
+       P2d = BRep_Tool::Parameters(Vtx, face);
+     }
++    double aPeriodU = 0., aPeriodV = 0.;
++    ChFi3d_FacePeriods(face, aPeriodU, aPeriodV);
+     if (ChFi3d_IntTraces(fd1,
+                          pref1,
+                          p1,
+@@ -1185,7 +1208,9 @@
+                          sens2,
+                          P2d,
+                          Check2dDistance,
+-                         enlarge))
++                         enlarge,
++                         aPeriodU,
++                         aPeriodV))
+     {
+       bool restore =
+         ok && ((j1 == jf1 && sens1 * (p1 - u1) > 0.) || (j2 == jf2 && sens2 * (p2 - u2) > 0.));
+@@ -1249,7 +1274,9 @@
+                       const int                           sens2,
+                       const gp_Pnt2d&                     RefP2d,
+                       const bool                          Check2dDistance,
+-                      const bool                          enlarge)
++                      const bool                          enlarge,
++                      const double                        thePeriodU,
++                      const double                        thePeriodV)
+ {
+   Geom2dAdaptor_Curve C1;
+   Geom2dAdaptor_Curve C2;
+@@ -1304,6 +1331,26 @@
+   {
+     return false;
+   }
++  // On a periodic face the two traces may be drawn a whole period apart, when
++  // the corner lies on the seam: bring the second next to the first.
++  if (thePeriodU > 0. || thePeriodV > 0.)
++  {
++    const gp_Pnt2d aP1 = fd1->Interference(jf1).PCurveOnFace()->Value(pref1);
++    const gp_Pnt2d aP2 = pcf2->Value(pref2);
++    gp_Vec2d       aShift(0., 0.);
++    if (thePeriodU > 0.)
++    {
++      aShift.SetX(thePeriodU * std::round((aP1.X() - aP2.X()) / thePeriodU));
++    }
++    if (thePeriodV > 0.)
++    {
++      aShift.SetY(thePeriodV * std::round((aP1.Y() - aP2.Y()) / thePeriodV));
++    }
++    if (aShift.SquareMagnitude() > 0.)
++    {
++      pcf2 = occ::down_cast<Geom2d_Curve>(pcf2->Translated(aShift));
++    }
++  }
+   bool isper2 = pcf2->IsPeriodic();
+   if (isper2)
+   {
+@@ -1316,7 +1363,7 @@
+   }
+   else
+   {
+-    C2.Load(fd2->Interference(jf2).PCurveOnFace(), first - delta, last + delta);
++    C2.Load(pcf2, first - delta, last + delta);
+   }
+   double first2 = pcf2->FirstParameter(), last2 = pcf2->LastParameter();
+ 
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.hxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.hxx
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.hxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_0.hxx
+@@ -299,7 +299,9 @@
+                       const int                           sens2,
+                       const gp_Pnt2d&                     RefP2d,
+                       const bool                          Check2dDistance = false,
+-                      const bool                          enlarge         = false);
++                      const bool                          enlarge         = false,
++                      const double                        thePeriodU = 0.,
++                      const double                        thePeriodV = 0.);
+ 
+ bool ChFi3d_IsInFront(TopOpeBRepDS_DataStructure&       DStr,
+                       const occ::handle<ChFiDS_Stripe>& cd1,
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C2.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C2.cxx
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C2.cxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder_C2.cxx
+@@ -20,6 +20,7 @@
+ #include <BRepBlend_Line.hxx>
+ #include <BRepTopAdaptor_TopolTool.hxx>
+ #include <ChFi3d_Builder.hxx>
++#include <GeomAPI_ProjectPointOnCurve.hxx>
+ #include <ChFi3d_Builder_0.hxx>
+ #include <ChFiDS_CommonPoint.hxx>
+ #include <ChFiDS_FaceInterference.hxx>
+@@ -400,6 +401,23 @@
+     cpco1.Reset();
+     cpco1.SetPoint(PFaCo);
+     cpco1.SetTolerance(std::max(tolreached, tolpco));
++    {
++      bool        aHasSeam = false;
++      TopoDS_Edge aSeam;
++      ChFi3d_CoutureOnVertex(FaCo, Vtx, aHasSeam, aSeam);
++      if (aHasSeam)
++      {
++        double aF, aL;
++        occ::handle<Geom_Curve> aC = BRep_Tool::Curve(aSeam, aF, aL);
++        GeomAPI_ProjectPointOnCurve aProj(PFaCo, aC, aF, aL);
++        if (aProj.NbPoints() && aProj.LowerDistance() < 1.e-4)
++        {
++          const double aPar = aProj.LowerDistanceParameter();
++          TopAbs_Orientation aOri = BRep_Tool::Parameter(Vtx, aSeam) > aPar ? TopAbs_REVERSED : TopAbs_FORWARD;
++          cpco1.SetArc(std::max(tolreached, tolpco), aSeam, aPar, aOri);
++        }
++      }
++    }
+     Fd1->ChangeInterference(IFaCo1).SetParameter(UIntPC1, isfirst1);
+     tolparc = std::max(tolparc, tolreached);
+     cparc1.SetTolerance(std::max(tolparc, tolreached));
+diff --git a/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx b/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
+--- a/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
++++ b/src/ModelingAlgorithms/TKGeomAlgo/LocalAnalysis/LocalAnalysis_SurfaceContinuity.cxx
+@@ -654,6 +654,12 @@
+     }
+     if (itype == 1)
+     {
++      // both points umbilic: the mean curvature may be negative
++      if (std::abs(myZETA1) < EPSNL && std::abs(myZETA2) < EPSNL
++          && myGap <= myperce * std::abs(myETA))
++      {
++        return true;
++      }
+ 
+       if ((myETA >= (2 * myZETA)) && (myGap <= (myperce * (myETA - myZETA))))
+       {

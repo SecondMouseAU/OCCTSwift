@@ -1,0 +1,385 @@
+OCCT 8.0.2
+box 10x20x30, all 12 edges, r 0.25                                 valid 1 faces  26 V      6000.0000 added        -3.198102 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 0.5                                  valid 1 faces  26 V      6000.0000 added       -12.708706 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 1                                    valid 1 faces  26 V      6000.0000 added       -50.165207 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 2                                    valid 1 faces  26 V      6000.0000 added      -195.303889 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 3                                    valid 1 faces  26 V      6000.0000 added      -427.380641 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 4                                    valid 1 faces  26 V      6000.0000 added      -738.360058 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 4.5                                  valid 1 faces  26 V      6000.0000 added      -920.927202 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 4.9                                  valid 1 faces  26 V      6000.0000 added     -1079.062049 tolerance 1.0e-07
+box 10x20x30, all 12 edges, r 4.99                                 valid 1 faces  26 V      6000.0000 added     -1116.063859 tolerance 1.0e-07
+box, edge 0 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -6.438055 tolerance 1.0e-07
+box, edge 0 alone, r 4                                             valid 1 faces   7 V      6000.0000 added      -103.008882 tolerance 1.0e-07
+box, edge 0 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -521.482463 tolerance 1.0e-07
+box, edge 1 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -4.292037 tolerance 1.0e-07
+box, edge 1 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -68.672588 tolerance 1.0e-07
+box, edge 1 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -347.654975 tolerance 1.0e-07
+box, edge 2 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -6.438055 tolerance 1.0e-07
+box, edge 2 alone, r 4                                             valid 1 faces   7 V      6000.0000 added      -103.008882 tolerance 1.0e-07
+box, edge 2 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -521.482463 tolerance 1.0e-07
+box, edge 3 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -4.292037 tolerance 1.0e-07
+box, edge 3 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -68.672588 tolerance 1.0e-07
+box, edge 3 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -347.654975 tolerance 1.0e-07
+box, edge 4 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -6.438055 tolerance 1.0e-07
+box, edge 4 alone, r 4                                             valid 1 faces   7 V      6000.0000 added      -103.008882 tolerance 1.0e-07
+box, edge 4 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -521.482463 tolerance 1.0e-07
+box, edge 5 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -4.292037 tolerance 1.0e-07
+box, edge 5 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -68.672588 tolerance 1.0e-07
+box, edge 5 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -347.654975 tolerance 1.0e-07
+box, edge 6 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -6.438055 tolerance 1.0e-07
+box, edge 6 alone, r 4                                             valid 1 faces   7 V      6000.0000 added      -103.008882 tolerance 1.0e-07
+box, edge 6 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -521.482463 tolerance 1.0e-07
+box, edge 7 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -4.292037 tolerance 1.0e-07
+box, edge 7 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -68.672588 tolerance 1.0e-07
+box, edge 7 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -347.654975 tolerance 1.0e-07
+box, edge 8 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -2.146018 tolerance 1.0e-07
+box, edge 8 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -34.336294 tolerance 1.0e-07
+box, edge 8 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -173.827488 tolerance 1.0e-07
+box, edge 9 alone, r 1                                             valid 1 faces   7 V      6000.0000 added        -2.146018 tolerance 1.0e-07
+box, edge 9 alone, r 4                                             valid 1 faces   7 V      6000.0000 added       -34.336294 tolerance 1.0e-07
+box, edge 9 alone, r 9                                             valid 1 faces   7 V      6000.0000 added      -173.827488 tolerance 1.0e-07
+box, edge 10 alone, r 1                                            valid 1 faces   7 V      6000.0000 added        -2.146018 tolerance 1.0e-07
+box, edge 10 alone, r 4                                            valid 1 faces   7 V      6000.0000 added       -34.336294 tolerance 1.0e-07
+box, edge 10 alone, r 9                                            valid 1 faces   7 V      6000.0000 added      -173.827488 tolerance 1.0e-07
+box, edge 11 alone, r 1                                            valid 1 faces   7 V      6000.0000 added        -2.146018 tolerance 1.0e-07
+box, edge 11 alone, r 4                                            valid 1 faces   7 V      6000.0000 added       -34.336294 tolerance 1.0e-07
+box, edge 11 alone, r 9                                            valid 1 faces   7 V      6000.0000 added      -173.827488 tolerance 1.0e-07
+box, edge 0 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -28.428800 tolerance 1.0e-07
+box, edge 1 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -18.952533 tolerance 1.0e-07
+box, edge 2 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -28.428800 tolerance 1.0e-07
+box, edge 3 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -18.952533 tolerance 1.0e-07
+box, edge 4 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -28.428800 tolerance 1.0e-07
+box, edge 5 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -18.952533 tolerance 1.0e-07
+box, edge 6 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -28.428800 tolerance 1.0e-07
+box, edge 7 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added       -18.952533 tolerance 1.0e-07
+box, edge 8 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added        -9.476267 tolerance 1.0e-07
+box, edge 9 alone, r 1 to 3                                        valid 1 faces   7 V      6000.0000 added        -9.476267 tolerance 1.0e-07
+box, edge 10 alone, r 1 to 3                                       valid 1 faces   7 V      6000.0000 added        -9.476267 tolerance 1.0e-07
+box, edge 11 alone, r 1 to 3                                       valid 1 faces   7 V      6000.0000 added        -9.476267 tolerance 1.0e-07
+box, edges 0 and 1, r 2                                            valid 1 faces   8 V      6000.0000 added       -42.153405 tolerance 2.8e-07
+box, edges 2 and 3, r 2                                            valid 1 faces   8 V      6000.0000 added       -42.153405 tolerance 2.8e-07
+box, edges 4 and 5, r 2                                            valid 1 faces   8 V      6000.0000 added       -42.153405 tolerance 2.8e-07
+box, edges 6 and 7, r 2                                            valid 1 faces   8 V      6000.0000 added       -42.153405 tolerance 2.0e-07
+box, edges 8 and 9, r 2                                            valid 1 faces   8 V      6000.0000 added       -17.168147 tolerance 1.0e-07
+box, edges 10 and 11, r 2                                          valid 1 faces   8 V      6000.0000 added       -17.168147 tolerance 1.0e-07
+box, the 4 edges of the top face, r 1                              valid 1 faces  10 V      6000.0000 added       -12.492629 tolerance 1.4e-07
+box, the 4 edges of the top face, r 3                              valid 1 faces  10 V      6000.0000 added      -105.530995 tolerance 4.2e-07
+box, the 4 edges of the top face, r 4.5                            valid 1 faces  10 V      6000.0000 added      -225.796493 tolerance 1.0e-07
+box, the 4 edges of the top face, r 4.99                           valid 1 faces  10 V      6000.0000 added      -272.968298 tolerance 1.0e-07
+box, the 4 vertical edges, r 1                                     valid 1 faces  10 V      6000.0000 added       -25.752220 tolerance 1.0e-07
+box, the 4 vertical edges, r 3                                     valid 1 faces  10 V      6000.0000 added      -231.769984 tolerance 1.0e-07
+box, the 4 vertical edges, r 4.5                                   valid 1 faces  10 V      6000.0000 added      -521.482463 tolerance 1.0e-07
+box, 3 edges at the origin corner, r 1                             valid 1 faces  10 V      6000.0000 added       -12.708706 tolerance 1.0e-07
+box, 3 edges at the origin corner, r 3                             valid 1 faces  10 V      6000.0000 added      -111.365076 tolerance 1.0e-07
+box, 3 edges at the origin corner, r 4.5                           valid 1 faces  10 V      6000.0000 added      -245.486516 tolerance 1.0e-07
+box, the 4 vertical edges, r 1 to 3                                valid 1 faces  10 V      6000.0000 added      -113.715198 tolerance 1.0e-07
+box, all 12 edges, r 0.5 to 1.5                                    valid 1 faces  26 V      6000.0000 added       -55.766868 tolerance 1.0e-04
+plate 40x40x2, all edges, r 0.25                                   valid 1 faces  26 V      3200.0000 added        -4.378412 tolerance 1.0e-07
+plate 40x40x2, all edges, r 0.5                                    valid 1 faces  26 V      3200.0000 added       -17.429946 tolerance 1.0e-07
+plate 40x40x2, all edges, r 0.9                                    valid 1 faces  26 V      3200.0000 added       -56.039114 tolerance 1.0e-07
+plate 40x40x2, all edges, r 0.99                                   valid 1 faces  26 V      3200.0000 added       -67.689196 tolerance 1.0e-07
+cube 1000, all edges, r 1                                          valid 1 faces  26 V 1000000000.0000 added     -2573.882805 tolerance 1.0e-07
+cube 1000, all edges, r 100                                        valid 1 faces  26 V 1000000000.0000 added -24412986.109059 tolerance 1.0e-07
+cube 1000, all edges, r 400                                        valid 1 faces  26 V 1000000000.0000 added -326324532.149051 tolerance 1.0e-07
+cube 0.01, all edges, r 0.002                                      valid 1 faces  26 V         0.0000 added        -0.000000 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 0.5                                   valid 1 faces   4 V      6283.1853 added        -3.333310 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 0.5                                 valid 1 faces   5 V      6283.1853 added        -6.666619 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 1                                     valid 1 faces   4 V      6283.1853 added       -13.182646 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 1                                   valid 1 faces   5 V      6283.1853 added       -26.365291 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 3                                     valid 1 faces   4 V      6283.1853 added      -113.222470 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 3                                   valid 1 faces   5 V      6283.1853 added      -226.444939 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 6                                     valid 1 faces   4 V      6283.1853 added      -420.361838 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 6                                   valid 1 faces   5 V      6283.1853 added      -840.723677 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 9                                     valid 1 faces   4 V      6283.1853 added      -872.626046 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 9                                   valid 1 faces   5 V      6283.1853 added     -1745.252093 tolerance 1.0e-07
+cylinder R10 H20, top rim, r 9.9                                   valid 1 faces   4 V      6283.1853 added     -1029.310240 tolerance 1.0e-07
+cylinder R10 H20, both rims, r 9.9                                 valid 1 faces   5 V      6283.1853 added     -2058.620479 tolerance 1.0e-07
+cylinder, top rim, r 1 to 3                                        valid 1 faces   4 V      6283.1853 added       -13.182646 tolerance 1.0e-07
+pin R1 H50, both rims, r 0.2                                       valid 1 faces   5 V       157.0796 added        -0.103052 tolerance 1.0e-07
+pin R1 H50, both rims, r 0.9                                       valid 1 faces   5 V       157.0796 added        -1.745252 tolerance 1.0e-07
+cone 10 to 5, H12, both rims, r 0.5                                valid 1 faces   5 V      2199.1149 added        -8.535180 tolerance 1.0e-07
+cone 10 to 5, H12, both rims, r 1                                  valid 1 faces   5 V      2199.1149 added       -33.313108 tolerance 1.0e-07
+cone 10 to 5, H12, both rims, r 2                                  valid 1 faces   5 V      2199.1149 added      -126.631529 tolerance 1.0e-07
+cone 10 to 5, H12, both rims, r 4                                  valid 1 faces   5 V      2199.1149 added      -453.558904 tolerance 1.0e-07
+cone 3 to 12, H6, both rims, r 0.5                                 valid 1 faces   5 V      1187.5220 added       -35.590709 tolerance 1.0e-07
+cone 3 to 12, H6, both rims, r 1                                   valid 1 faces   5 V      1187.5220 added      -131.804939 tolerance 1.0e-07
+cone 3 to 12, H6, both rims, r 2                                   valid 1 faces   5 V      1187.5220 added      -442.756588 tolerance 1.0e-07
+quarter cylinder, all edges, r 0.5                                 valid 1 faces  20 V      1570.7963 added        -7.083479 tolerance 1.0e-07
+quarter cylinder, all edges, r 2                                   valid 1 faces  20 V      1570.7963 added      -117.929791 tolerance 1.0e-07
+hemisphere R20, rim, r 0.5                                         valid 1 faces   3 V     16755.1608 added        -6.974188 tolerance 9.6e-05
+hemisphere R20, rim, r 1                                           valid 1 faces   3 V     16755.1608 added       -28.893883 tolerance 9.4e-05
+hemisphere R20, rim, r 3                                           valid 1 faces   3 V     16755.1608 added      -303.866993 tolerance 8.4e-05
+hemisphere R20, rim, r 6                                           valid 1 faces   3 V     16755.1608 added     -1643.122942 tolerance 6.7e-05
+hemisphere R20, rim, r 10                                          not done
+sphere cap above z 12, rim, r 0.5                                  valid 1 faces   3 V      3485.0735 added       -23.621831 tolerance 7.4e-05
+sphere cap above z 12, rim, r 1                                    valid 1 faces   3 V      3485.0735 added       -99.881730 tolerance 6.9e-05
+sphere cap above z 12, rim, r 2                                    valid 1 faces   3 V      3485.0735 added      -454.231267 tolerance 5.7e-05
+sphere slab, both rims, r 1                                        valid 1 faces   5 V     19033.8627 added       -18.339896 tolerance 8.8e-05
+sphere slab, both rims, r 3                                        valid 1 faces   5 V     19033.8627 added      -188.203193 tolerance 8.2e-05
+sphere octant, all edges, r 1                                      not done
+sphere octant, all edges, r 3                                      not done
+half torus 15/5, end rims, r 0.5                                   not done
+half torus 15/5, end rims, r 1                                     not done
+half torus 15/5, end rims, r 2                                     not done
+half torus 15/5, end rims, r 4                                     valid 1 faces   5 V      3701.1017 added      -180.401732 tolerance 7.7e-05
+torus slab 15/5 |z|<2, all edges, r 0.5                            valid 1 faces   9 V      3666.8178 added        -8.069245 tolerance 9.5e-05
+torus slab 15/5 |z|<2, all edges, r 1                              valid 1 faces   9 V      3666.8178 added       -37.510735 tolerance 9.4e-05
+torus slab 15/5 |z|<2, all edges, r 1.9                            valid 1 faces   9 V      3666.8178 added      -190.129996 tolerance 9.0e-05
+quarter torus, end rims, r 0.5                                     valid 1 faces   5 V      1850.5508 added        -3.270464 tolerance 1.1e-04
+quarter torus, end rims, r 2                                       valid 1 faces   5 V      1850.5508 added       -48.495715 tolerance 1.0e-04
+L bracket, the concave edge, r 1                                   valid 1 faces   9 V      6750.0000 added        +2.146018 tolerance 1.5e-07
+L bracket, the concave edge, r 3                                   valid 1 faces   9 V      6750.0000 added       +19.314165 tolerance 1.5e-07
+L bracket, the concave edge, r 5                                   valid 1 faces   9 V      6750.0000 added       +53.650459 tolerance 1.5e-07
+L bracket, the concave edge, r 10                                  valid 1 faces   9 V      6750.0000 added      +214.601837 tolerance 1.5e-07
+L bracket, the concave edge, r 14                                  valid 1 faces   9 V      6750.0000 added      +420.619600 tolerance 1.5e-07
+L bracket, all 6 vertical edges, r 1                               valid 1 faces  14 V      6750.0000 added        -8.584073 tolerance 1.5e-07
+L bracket, top outline, r 1                                        valid 1 faces  14 V      6750.0000 added       -25.368739 tolerance 1.5e-07
+L bracket, all 6 vertical edges, r 3                               valid 1 faces  14 V      6750.0000 added       -77.256661 tolerance 1.5e-07
+L bracket, top outline, r 3                                        valid 1 faces  14 V      6750.0000 added      -221.415988 tolerance 4.2e-07
+L bracket, all 6 vertical edges, r 5                               valid 1 faces  14 V      6750.0000 added      -214.601837 tolerance 1.5e-07
+L bracket, top outline, r 5                                        valid 1 faces  14 V      6750.0000 added      -595.870340 tolerance 1.5e-07
+L bracket, all edges, r 0.5                                        valid 1 faces  38 V      6750.0000 added       -14.808670 tolerance 1.0e-07
+L bracket, all edges, r 1                                          valid 1 faces  38 V      6750.0000 added       -58.380848 tolerance 1.0e-07
+L bracket, all edges, r 2                                          valid 1 faces  38 V      6750.0000 added      -226.692730 tolerance 1.0e-07
+L bracket, the concave edge, r 1 to 4                              valid 1 faces   9 V      6750.0000 added       +15.420049 tolerance 1.5e-07
+boss on a plate, the 4 foot edges, r 0.5                           valid 1 faces  15 V     22000.0000 added        +4.339972 tolerance 1.0e-07
+boss on a plate, the 4 foot edges, r 2                             valid 1 faces  15 V     22000.0000 added       +71.740439 tolerance 2.8e-07
+boss on a plate, the 4 foot edges, r 5                             valid 1 faces  15 V     22000.0000 added      +477.138843 tolerance 1.0e-07
+boss on a plate, the 4 foot edges, r 9                             valid 1 faces  15 V     22000.0000 added     +1670.177812 tolerance 1.0e-07
+boss on a plate, all edges, r 0.5                                  valid 1 faces  51 V     22000.0000 added       -22.290492 tolerance 1.0e-07
+boss on a plate, all edges, r 2                                    valid 1 faces  51 V     22000.0000 added      -344.998242 tolerance 1.0e-07
+boss on a plate, all edges, r 4                                    valid 1 faces  51 V     22000.0000 added     -1317.861597 tolerance 1.0e-07
+pocket, floor edges, r 0.5                                         valid 1 faces  15 V     27200.0000 added        +4.244102 tolerance 1.5e-07
+pocket, its 4 vertical edges, r 0.5                                valid 1 faces  15 V     27200.0000 added        +2.575222 tolerance 1.5e-07
+pocket, mouth edges, r 0.5                                         valid 1 faces  15 V     27200.0000 added        -4.339972 tolerance 1.0e-07
+pocket, floor edges, r 2                                           valid 1 faces  15 V     27200.0000 added       +65.604737 tolerance 2.8e-07
+pocket, its 4 vertical edges, r 2                                  valid 1 faces  15 V     27200.0000 added       +41.203553 tolerance 1.5e-07
+pocket, mouth edges, r 2                                           valid 1 faces  15 V     27200.0000 added       -71.740439 tolerance 2.8e-07
+pocket, floor edges, r 5                                           valid 1 faces  15 V     27200.0000 added      +381.268503 tolerance 1.5e-07
+pocket, its 4 vertical edges, r 5                                  valid 1 faces  15 V     27200.0000 added      +257.522204 tolerance 1.5e-07
+pocket, mouth edges, r 5                                           valid 1 faces  15 V     27200.0000 added      -477.138843 tolerance 1.0e-07
+round post a 1 on a plate, root, r 0.5                             valid 1 faces   9 V     16047.1239 added        +0.374744 tolerance 1.0e-07
+round post a 1 on a plate, root, r 1                               valid 1 faces   9 V     16047.1239 added        +1.649569 tolerance 1.0e-07
+round post a 1 on a plate, root, r 3                               valid 1 faces   9 V     16047.1239 added       +20.267458 tolerance 1.0e-07
+round post a 1 on a plate, root, r 6                               valid 1 faces   9 V     16047.1239 added      +113.597872 tolerance 1.0e-07
+round post a 1 on a plate, root and top, r 0.5                     valid 1 faces  10 V     16047.1239 added        +0.075296 tolerance 1.0e-07
+hole a 1 in a plate, both rims, r 0.5                              valid 1 faces   9 V     15968.5841 added        -0.749488 tolerance 1.0e-07
+hole a 1 in a plate, both rims, r 1                                valid 1 faces   9 V     15968.5841 added        -3.299137 tolerance 1.0e-07
+hole a 1 in a plate, both rims, r 2                                valid 1 faces   9 V     15968.5841 added       -15.606034 tolerance 1.0e-07
+round post a 3 on a plate, root, r 0.5                             valid 1 faces   9 V     16424.1150 added        +1.048936 tolerance 1.0e-07
+round post a 3 on a plate, root, r 1                               valid 1 faces   9 V     16424.1150 added        +4.346335 tolerance 1.0e-07
+round post a 3 on a plate, root, r 3                               valid 1 faces   9 V     16424.1150 added       +44.538354 tolerance 1.0e-07
+round post a 3 on a plate, root, r 6                               valid 1 faces   9 V     16424.1150 added      +210.681455 tolerance 1.0e-07
+round post a 3 on a plate, root and top, r 0.5                     valid 1 faces  10 V     16424.1150 added        +0.075296 tolerance 1.0e-07
+hole a 3 in a plate, both rims, r 0.5                              valid 1 faces   9 V     15717.2567 added        -2.097871 tolerance 1.0e-07
+hole a 3 in a plate, both rims, r 1                                valid 1 faces   9 V     15717.2567 added        -8.692670 tolerance 1.0e-07
+hole a 3 in a plate, both rims, r 2                                valid 1 faces   9 V     15717.2567 added       -37.180163 tolerance 1.0e-07
+round post a 6 on a plate, root, r 0.5                             valid 1 faces   9 V     17696.4600 added        +2.060223 tolerance 1.0e-07
+round post a 6 on a plate, root, r 1                               valid 1 faces   9 V     17696.4600 added        +8.391484 tolerance 1.0e-07
+round post a 6 on a plate, root, r 3                               valid 1 faces   9 V     17696.4600 added       +80.944698 tolerance 1.0e-07
+round post a 6 on a plate, root, r 6                               valid 1 faces   9 V     17696.4600 added      +356.306831 tolerance 1.0e-07
+round post a 6 on a plate, root and top, r 0.5                     valid 1 faces  10 V     17696.4600 added        +0.075296 tolerance 1.0e-07
+hole a 6 in a plate, both rims, r 0.5                              valid 1 faces   9 V     14869.0266 added        -4.120446 tolerance 1.0e-07
+hole a 6 in a plate, both rims, r 1                                valid 1 faces   9 V     14869.0266 added       -16.782968 tolerance 1.0e-07
+hole a 6 in a plate, both rims, r 2                                valid 1 faces   9 V     14869.0266 added       -69.541358 tolerance 1.0e-07
+spherical dimple in a plate, rim, r 0.5                            valid 1 faces   8 V     15664.8968 added        -0.546588 tolerance 3.6e-05
+spherical dimple in a plate, rim, r 1                              valid 1 faces   8 V     15664.8968 added        -2.051890 tolerance 3.7e-05
+spherical dimple in a plate, rim, r 2                              valid 1 faces   8 V     15664.8968 added        -7.309068 tolerance 3.9e-05
+spherical bump on a plate, root, r 0.5                             valid 1 faces   8 V     17647.2417 added        +5.351318 tolerance 4.0e-05
+spherical bump on a plate, root, r 1                               valid 1 faces   8 V     17647.2417 added       +19.634670 tolerance 4.3e-05
+spherical bump on a plate, root, r 3                               valid 1 faces   8 V     17647.2417 added      +133.489910 tolerance 5.4e-05
+small near-full sphere on a plate, root, r 0.2                     valid 1 faces   8 V     16004.1584 added        +0.208844 tolerance 8.3e-05
+small near-full sphere on a plate, root, r 1                       valid 1 faces   8 V     16004.1584 added        +2.394690 tolerance 4.5e-05
+small near-full sphere on a plate, root, r 2                       valid 1 faces   8 V     16004.1584 added        +5.826353 tolerance 6.3e-05
+small near-full sphere on a plate, root, r 4                       valid 1 faces   8 V     16004.1584 added       +13.131128 tolerance 8.9e-05
+wedge of 15 degrees, the apex edge, r 0.5                          valid 1 faces   6 V      5176.3809 added       -38.474109 tolerance 1.0e-07
+wedge of 15 degrees, the apex edge, r 1                            valid 1 faces   6 V      5176.3809 added      -153.896437 tolerance 1.0e-07
+wedge of 15 degrees, the apex edge, r 2                            valid 1 faces   6 V      5176.3809 added      -615.585748 tolerance 1.0e-07
+wedge of 15 degrees, all edges, r 0.5                              valid 1 faces  20 V      5176.3809 added       -50.998609 tolerance 1.0e-07
+wedge of 30 degrees, the apex edge, r 0.5                          valid 1 faces   6 V     10000.0000 added       -15.144087 tolerance 1.0e-07
+wedge of 30 degrees, the apex edge, r 1                            valid 1 faces   6 V     10000.0000 added       -60.576347 tolerance 1.0e-07
+wedge of 30 degrees, the apex edge, r 2                            valid 1 faces   6 V     10000.0000 added      -242.305387 tolerance 1.0e-07
+wedge of 30 degrees, all edges, r 0.5                              valid 1 faces  20 V     10000.0000 added       -30.368148 tolerance 1.0e-07
+wedge of 60 degrees, the apex edge, r 0.5                          valid 1 faces   6 V     17320.5081 added        -4.280333 tolerance 1.0e-07
+wedge of 60 degrees, the apex edge, r 1                            valid 1 faces   6 V     17320.5081 added       -17.121331 tolerance 1.0e-07
+wedge of 60 degrees, the apex edge, r 2                            valid 1 faces   6 V     17320.5081 added       -68.485326 tolerance 1.0e-07
+wedge of 60 degrees, all edges, r 0.5                              valid 1 faces  20 V     17320.5081 added       -25.421356 tolerance 1.0e-07
+wedge of 90 degrees, the apex edge, r 0.5                          valid 1 faces   6 V     20000.0000 added        -1.341261 tolerance 1.0e-07
+wedge of 90 degrees, the apex edge, r 1                            valid 1 faces   6 V     20000.0000 added        -5.365046 tolerance 1.0e-07
+wedge of 90 degrees, the apex edge, r 2                            valid 1 faces   6 V     20000.0000 added       -21.460184 tolerance 1.0e-07
+wedge of 90 degrees, all edges, r 0.5                              valid 1 faces  20 V     20000.0000 added       -31.083049 tolerance 1.0e-07
+wedge of 120 degrees, the apex edge, r 0.5                         valid 1 faces   6 V     17320.5081 added        -0.335947 tolerance 1.0e-07
+wedge of 120 degrees, the apex edge, r 1                           valid 1 faces   6 V     17320.5081 added        -1.343787 tolerance 1.0e-07
+wedge of 120 degrees, the apex edge, r 2                           valid 1 faces   6 V     17320.5081 added        -5.375149 tolerance 1.0e-07
+wedge of 120 degrees, all edges, r 0.5                             valid 1 faces  20 V     17320.5081 added       -46.041164 tolerance 1.0e-07
+wedge of 150 degrees, the apex edge, r 0.5                         valid 1 faces   6 V     10000.0000 added        -0.038436 tolerance 1.0e-07
+wedge of 150 degrees, the apex edge, r 1                           valid 1 faces   6 V     10000.0000 added        -0.153745 tolerance 1.0e-07
+wedge of 150 degrees, the apex edge, r 2                           valid 1 faces   6 V     10000.0000 added        -0.614980 tolerance 1.0e-07
+wedge of 150 degrees, all edges, r 0.5                             valid 1 faces  20 V     10000.0000 added       -92.465292 tolerance 1.0e-07
+wedge of 170 degrees, the apex edge, r 0.5                         valid 1 faces   6 V      3472.9636 added        -0.001389 tolerance 1.0e-07
+wedge of 170 degrees, the apex edge, r 1                           valid 1 faces   6 V      3472.9636 added        -0.005555 tolerance 1.0e-07
+wedge of 170 degrees, the apex edge, r 2                           valid 1 faces   6 V      3472.9636 added        -0.022220 tolerance 1.0e-07
+wedge of 170 degrees, all edges, r 0.5                             valid 1 faces  20 V      3472.9636 added      -279.681623 tolerance 1.0e-07
+groove leaving 210 degrees of solid, its floor edge, r 0.5         valid 1 faces  14 V    118954.1587 added        +0.038436 tolerance 1.5e-07
+groove leaving 210 degrees of solid, its floor edge, r 2           valid 1 faces  14 V    118954.1587 added        +0.614980 tolerance 1.5e-07
+groove leaving 240 degrees of solid, its floor edge, r 0.5         valid 1 faces   8 V    103094.0108 added        +0.335947 tolerance 1.5e-07
+groove leaving 240 degrees of solid, its floor edge, r 2           valid 1 faces   8 V    103094.0108 added        +5.375149 tolerance 1.5e-07
+groove leaving 300 degrees of solid, its floor edge, r 0.5         valid 1 faces  10 V    136905.9892 added        +4.280333 tolerance 1.5e-07
+groove leaving 300 degrees of solid, its floor edge, r 2           valid 1 faces  10 V    136905.9892 added       +68.485326 tolerance 1.5e-07
+groove leaving 330 degrees of solid, its floor edge, r 0.5         valid 1 faces  10 V    149282.0323 added       +15.144087 tolerance 1.5e-07
+groove leaving 330 degrees of solid, its floor edge, r 2           valid 1 faces  10 V    149282.0323 added      +242.305387 tolerance 1.5e-07
+3-gon prism, vertical edges, r 0.5                                 valid 1 faces   8 V      1948.5572 added        -7.704599 tolerance 1.0e-07
+3-gon prism, all edges, r 0.5                                      valid 1 faces  20 V      1948.5572 added       -12.984366 tolerance 1.0e-07
+3-gon prism, vertical edges, r 1                                   valid 1 faces   8 V      1948.5572 added       -30.818397 tolerance 1.0e-07
+3-gon prism, all edges, r 1                                        valid 1 faces  20 V      1948.5572 added       -50.754453 tolerance 1.0e-07
+3-gon prism, vertical edges, r 2                                   valid 1 faces   8 V      1948.5572 added      -123.273586 tolerance 1.0e-07
+3-gon prism, all edges, r 2                                        valid 1 faces  20 V      1948.5572 added      -193.553732 tolerance 1.0e-07
+5-gon prism, vertical edges, r 0.5                                 valid 1 faces  12 V      3566.4619 added        -1.841700 tolerance 1.0e-07
+5-gon prism, all edges, r 0.5                                      valid 1 faces  32 V      3566.4619 added        -8.020696 tolerance 1.0e-07
+5-gon prism, vertical edges, r 1                                   valid 1 faces  12 V      3566.4619 added        -7.366800 tolerance 1.0e-07
+5-gon prism, all edges, r 1                                        valid 1 faces  32 V      3566.4619 added       -31.570807 tolerance 1.0e-07
+5-gon prism, vertical edges, r 2                                   valid 1 faces  12 V      3566.4619 added       -29.467199 tolerance 1.0e-07
+5-gon prism, all edges, r 2                                        valid 1 faces  32 V      3566.4619 added      -122.187418 tolerance 1.0e-07
+6-gon prism, vertical edges, r 0.5                                 valid 1 faces  14 V      3897.1143 added        -1.209409 tolerance 1.0e-07
+6-gon prism, all edges, r 0.5                                      valid 1 faces  38 V      3897.1143 added        -7.537562 tolerance 1.0e-07
+6-gon prism, vertical edges, r 1                                   valid 1 faces  14 V      3897.1143 added        -4.837634 tolerance 1.0e-07
+6-gon prism, all edges, r 1                                        valid 1 faces  38 V      3897.1143 added       -29.710640 tolerance 1.0e-07
+6-gon prism, vertical edges, r 2                                   valid 1 faces  14 V      3897.1143 added       -19.350538 tolerance 1.0e-07
+6-gon prism, all edges, r 2                                        valid 1 faces  38 V      3897.1143 added      -115.325698 tolerance 1.0e-07
+8-gon prism, vertical edges, r 0.5                                 valid 1 faces  18 V      4242.6407 added        -0.645434 tolerance 1.0e-07
+8-gon prism, all edges, r 0.5                                      valid 1 faces  50 V      4242.6407 added        -7.121635 tolerance 1.0e-07
+8-gon prism, vertical edges, r 1                                   valid 1 faces  18 V      4242.6407 added        -2.581738 tolerance 1.0e-07
+8-gon prism, all edges, r 1                                        valid 1 faces  50 V      4242.6407 added       -28.111483 tolerance 1.0e-07
+8-gon prism, vertical edges, r 2                                   valid 1 faces  18 V      4242.6407 added       -10.326951 tolerance 1.0e-07
+8-gon prism, all edges, r 2                                        valid 1 faces  50 V      4242.6407 added      -109.445464 tolerance 1.0e-07
+tee of two cylinders, the joint, r 0.5                             valid 1 faces   7 V     20599.5080 added        +1.086464 tolerance 1.0e-04
+tee of two cylinders, the joint, r 1                               valid 1 faces   7 V     20599.5080 added        +4.329839 tolerance 1.1e-04
+tee of two cylinders, the joint, r 2                               valid 1 faces   7 V     20599.5080 added       +17.215636 tolerance 3.7e-04
+square post on a cylinder, root, r 0.5                             valid 1 faces  14 V     19827.0576 added        +1.185079 tolerance 1.0e-07
+square post on a cylinder, root, r 1                               valid 1 faces  14 V     19827.0576 added        +4.747252 tolerance 3.0e-07
+square post on a cylinder, root, r 2                               valid 1 faces  14 V     19827.0576 added       +19.037198 tolerance 1.5e-07
+bar through a cone, root, r 0.5                                    valid 1 faces  14 V     20441.9736 added        +1.367796 tolerance 1.8e-04
+bar through a cone, root, r 1                                      valid 1 faces  14 V     20441.9736 added        +5.559232 tolerance 3.6e-04
+sphere and coaxial cylinder, root, r 1                             valid 1 faces   4 V     35258.4659 added        +3.649447 tolerance 1.6e-05
+sphere and coaxial cylinder, root, r 3                             valid 1 faces   4 V     35258.4659 added       +30.402831 tolerance 1.8e-05
+3-gon post on a sphere, turned 0 of the way to the seam, r 1       valid 1 faces   9 V     34222.4214 added        +4.672759 tolerance 1.2e-03
+3-gon post on a sphere, turned 0 of the way to the seam, r 2       valid 1 faces   9 V     34222.4214 added       +18.434909 tolerance 5.1e-03
+3-gon post on a sphere, turned 0.25 of the way to the seam, r 1    valid 1 faces   9 V     34222.4214 added        +4.672741 tolerance 1.0e-03
+3-gon post on a sphere, turned 0.25 of the way to the seam, r 2    valid 1 faces   9 V     34222.4214 added       +18.434673 tolerance 5.0e-03
+3-gon post on a sphere, turned 0.5 of the way to the seam, r 1     valid 1 faces   9 V     34222.4214 added        +4.672923 tolerance 1.1e-03
+3-gon post on a sphere, turned 0.5 of the way to the seam, r 2     valid 1 faces   9 V     34222.4214 added       +18.433930 tolerance 5.8e-03
+3-gon post on a sphere, turned 0.9 of the way to the seam, r 1     valid 1 faces   8 V     34222.4214 added        +4.672791 tolerance 8.3e-04
+3-gon post on a sphere, turned 0.9 of the way to the seam, r 2     valid 1 faces   8 V     34222.4214 added       +18.437021 tolerance 5.8e-03
+3-gon post on a sphere, turned 1 of the way to the seam, r 1       valid 1 faces   8 V     34222.4214 added        +4.672903 tolerance 5.1e-04
+3-gon post on a sphere, turned 1 of the way to the seam, r 2       valid 1 faces   8 V     34222.4214 added       +18.439806 tolerance 8.8e-05
+4-gon post on a sphere, turned 0 of the way to the seam, r 1       valid 1 faces  11 V     35052.6179 added        +4.516060 tolerance 2.0e-03
+4-gon post on a sphere, turned 0 of the way to the seam, r 2       valid 1 faces  11 V     35052.6179 added       +17.464829 tolerance 2.3e-03
+4-gon post on a sphere, turned 0.25 of the way to the seam, r 1    valid 1 faces  11 V     35052.6179 added        +4.516251 tolerance 1.2e-03
+4-gon post on a sphere, turned 0.25 of the way to the seam, r 2    valid 1 faces  11 V     35052.6179 added       +17.460920 tolerance 3.0e-03
+4-gon post on a sphere, turned 0.5 of the way to the seam, r 1     valid 1 faces  11 V     35052.6179 added        +4.516545 tolerance 1.7e-03
+4-gon post on a sphere, turned 0.5 of the way to the seam, r 2     valid 1 faces  11 V     35052.6179 added       +17.465218 tolerance 2.8e-03
+4-gon post on a sphere, turned 0.9 of the way to the seam, r 1     valid 1 faces  10 V     35052.6179 added        +4.516147 tolerance 1.4e-03
+4-gon post on a sphere, turned 0.9 of the way to the seam, r 2     valid 1 faces  10 V     35052.6179 added       +17.462505 tolerance 2.1e-03
+4-gon post on a sphere, turned 1 of the way to the seam, r 1       valid 1 faces  10 V     35052.6179 added        +4.516848 tolerance 1.2e-03
+4-gon post on a sphere, turned 1 of the way to the seam, r 2       valid 1 faces  10 V     35052.6179 added       +17.465120 tolerance 1.7e-03
+5-gon post on a sphere, turned 0 of the way to the seam, r 1       valid 1 faces  13 V     34824.2521 added        +4.040003 tolerance 2.0e-03
+5-gon post on a sphere, turned 0 of the way to the seam, r 2       valid 1 faces  13 V     34824.2521 added       +15.630178 tolerance 3.0e-03
+5-gon post on a sphere, turned 0.25 of the way to the seam, r 1    valid 1 faces  13 V     34824.2521 added        +4.040343 tolerance 1.4e-03
+5-gon post on a sphere, turned 0.25 of the way to the seam, r 2    valid 1 faces  13 V     34824.2521 added       +15.630611 tolerance 1.2e-03
+5-gon post on a sphere, turned 0.5 of the way to the seam, r 1     valid 1 faces  13 V     34824.2521 added        +4.040109 tolerance 1.3e-03
+5-gon post on a sphere, turned 0.5 of the way to the seam, r 2     valid 1 faces  13 V     34824.2521 added       +15.630624 tolerance 1.1e-03
+5-gon post on a sphere, turned 0.9 of the way to the seam, r 1     valid 1 faces  12 V     34824.2521 added        +4.040401 tolerance 8.7e-04
+5-gon post on a sphere, turned 0.9 of the way to the seam, r 2     valid 1 faces  12 V     34824.2521 added       +15.631217 tolerance 7.9e-04
+5-gon post on a sphere, turned 1 of the way to the seam, r 1       valid 1 faces  12 V     34824.2521 added        +4.040467 tolerance 7.3e-04
+5-gon post on a sphere, turned 1 of the way to the seam, r 2       valid 1 faces  12 V     34824.2521 added       +15.630886 tolerance 8.0e-04
+6-gon post on a sphere, turned 0 of the way to the seam, r 1       valid 0 faces  15 V     34948.8119 added        +3.924027 tolerance 1.2e-03
+6-gon post on a sphere, turned 0 of the way to the seam, r 2       valid 1 faces  15 V     34948.8119 added       +15.148691 tolerance 2.9e-03
+6-gon post on a sphere, turned 0.25 of the way to the seam, r 1    valid 1 faces  15 V     34948.8119 added        +3.923930 tolerance 1.7e-03
+6-gon post on a sphere, turned 0.25 of the way to the seam, r 2    valid 1 faces  15 V     34948.8119 added       +15.148825 tolerance 2.6e-03
+6-gon post on a sphere, turned 0.5 of the way to the seam, r 1     valid 1 faces  15 V     34948.8119 added        +3.923745 tolerance 1.4e-03
+6-gon post on a sphere, turned 0.5 of the way to the seam, r 2     valid 1 faces  15 V     34948.8119 added       +15.148812 tolerance 2.3e-03
+6-gon post on a sphere, turned 0.9 of the way to the seam, r 1     valid 1 faces  14 V     34948.8119 added        +3.923862 tolerance 1.4e-03
+6-gon post on a sphere, turned 0.9 of the way to the seam, r 2     valid 1 faces  14 V     34948.8119 added       +15.149314 tolerance 2.4e-03
+6-gon post on a sphere, turned 1 of the way to the seam, r 1       valid 1 faces  14 V     34948.8119 added        +3.923943 tolerance 9.9e-04
+6-gon post on a sphere, turned 1 of the way to the seam, r 2       valid 1 faces  14 V     34948.8119 added       +15.149192 tolerance 2.2e-03
+rect post on a sphere, theta 10 turn -13, r 1                      valid 1 faces  11 V     35101.2374 added        +4.946849 tolerance 5.9e-03
+rect post on a sphere, theta 10 turn -13, r 2                      valid 1 faces  10 V     35101.2374 added       +19.053575 tolerance 7.4e-03
+rect post on a sphere, theta 10 turn -5, r 1                       valid 1 faces  10 V     35101.2374 added        +4.946834 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn -5, r 2                       valid 1 faces  10 V     35101.2374 added       +19.053005 tolerance 7.6e-03
+rect post on a sphere, theta 10 turn 0, r 1                        valid 1 faces  10 V     35101.2374 added        +4.946833 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn 0, r 2                        valid 1 faces  10 V     35101.2374 added       +19.056832 tolerance 7.6e-03
+rect post on a sphere, theta 10 turn 2, r 1                        valid 1 faces  11 V     35101.2374 added        +4.947307 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn 2, r 2                        valid 1 faces  10 V     35101.2374 added       +19.053097 tolerance 7.6e-03
+rect post on a sphere, theta 10 turn 5, r 1                        valid 1 faces  11 V     35101.2374 added        +4.946846 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn 5, r 2                        valid 1 faces  11 V     35101.2374 added       +19.051957 tolerance 7.6e-03
+rect post on a sphere, theta 10 turn 13, r 1                       valid 1 faces  11 V     35101.2374 added        +4.946974 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn 13, r 2                       valid 1 faces  11 V     35101.2374 added       +19.051396 tolerance 7.6e-03
+rect post on a sphere, theta 10 turn 20, r 1                       valid 1 faces  11 V     35101.2374 added        +4.946919 tolerance 6.1e-03
+rect post on a sphere, theta 10 turn 20, r 2                       valid 1 faces  11 V     35101.2374 added       +19.052177 tolerance 7.7e-03
+rect post on a sphere, theta 10 turn 40, r 1                       valid 1 faces  11 V     35101.2374 added        +4.946699 tolerance 6.0e-03
+rect post on a sphere, theta 10 turn 40, r 2                       valid 1 faces  11 V     35101.2374 added       +19.053728 tolerance 7.6e-03
+rect post on a sphere, theta 30 turn -13, r 1                      valid 1 faces  11 V     35054.3852 added        +4.658921 tolerance 2.8e-03
+rect post on a sphere, theta 30 turn -13, r 2                      valid 1 faces  11 V     35054.3852 added       +17.992778 tolerance 1.4e-03
+rect post on a sphere, theta 30 turn -5, r 1                       valid 1 faces  10 V     35054.3852 added        +4.657106 tolerance 6.3e-03
+rect post on a sphere, theta 30 turn -5, r 2                       valid 1 faces  10 V     35054.3852 added       +17.987873 tolerance 6.6e-03
+rect post on a sphere, theta 30 turn 0, r 1                        valid 1 faces  10 V     35054.3852 added        +4.657137 tolerance 6.3e-03
+rect post on a sphere, theta 30 turn 0, r 2                        valid 1 faces  10 V     35054.3852 added       +17.985769 tolerance 6.6e-03
+rect post on a sphere, theta 30 turn 2, r 1                        valid 1 faces  10 V     35054.3852 added        +4.659181 tolerance 2.8e-03
+rect post on a sphere, theta 30 turn 2, r 2                        valid 1 faces  10 V     35054.3852 added       +17.989422 tolerance 6.2e-03
+rect post on a sphere, theta 30 turn 5, r 1                        valid 1 faces  11 V     35054.3852 added        +4.659164 tolerance 2.8e-03
+rect post on a sphere, theta 30 turn 5, r 2                        valid 1 faces  10 V     35054.3852 added       +17.989124 tolerance 6.3e-03
+rect post on a sphere, theta 30 turn 13, r 1                       valid 1 faces  11 V     35054.3852 added        +4.659138 tolerance 2.8e-03
+rect post on a sphere, theta 30 turn 13, r 2                       valid 1 faces  11 V     35054.3852 added       +17.989203 tolerance 6.3e-03
+rect post on a sphere, theta 30 turn 20, r 1                       valid 1 faces  11 V     35054.3852 added        +4.658703 tolerance 2.9e-03
+rect post on a sphere, theta 30 turn 20, r 2                       valid 1 faces  11 V     35054.3852 added       +17.981877 tolerance 6.0e-03
+rect post on a sphere, theta 30 turn 40, r 1                       valid 1 faces  11 V     35054.3852 added        +4.658435 tolerance 2.9e-03
+rect post on a sphere, theta 30 turn 40, r 2                       valid 1 faces  11 V     35054.3852 added       +17.982445 tolerance 5.7e-03
+rect post on a sphere, theta 45 turn -13, r 1                      valid 1 faces  11 V     35038.9358 added        +4.558478 tolerance 5.8e-03
+rect post on a sphere, theta 45 turn -13, r 2                      valid 1 faces  11 V     35038.9358 added       +17.623908 tolerance 5.8e-03
+rect post on a sphere, theta 45 turn -5, r 1                       valid 1 faces  10 V     35038.9358 added        +4.558403 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn -5, r 2                       valid 1 faces  10 V     35038.9358 added       +17.627607 tolerance 5.7e-03
+rect post on a sphere, theta 45 turn 0, r 1                        valid 1 faces  10 V     35038.9358 added        +4.558646 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 0, r 2                        valid 1 faces  10 V     35038.9358 added       +17.625335 tolerance 5.8e-03
+rect post on a sphere, theta 45 turn 2, r 1                        valid 1 faces  10 V     35038.9358 added        +4.558604 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 2, r 2                        valid 1 faces  10 V     35038.9358 added       +17.627527 tolerance 5.7e-03
+rect post on a sphere, theta 45 turn 5, r 1                        valid 1 faces  10 V     35038.9358 added        +4.559561 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 5, r 2                        valid 1 faces  10 V     35038.9358 added       +17.627407 tolerance 5.7e-03
+rect post on a sphere, theta 45 turn 13, r 1                       valid 1 faces  11 V     35038.9358 added        +4.559538 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 13, r 2                       valid 1 faces  11 V     35038.9358 added       +17.627870 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 20, r 1                       valid 1 faces  11 V     35038.9358 added        +4.558518 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 20, r 2                       valid 1 faces  11 V     35038.9358 added       +17.627751 tolerance 5.6e-03
+rect post on a sphere, theta 45 turn 40, r 1                       valid 1 faces  11 V     35038.9358 added        +4.558951 tolerance 5.5e-03
+rect post on a sphere, theta 45 turn 40, r 2                       valid 1 faces  11 V     35038.9358 added       +17.626319 tolerance 5.6e-03
+rect post on a sphere, theta 60 turn -13, r 1                      valid 1 faces  11 V     35041.0273 added        +4.574305 tolerance 5.3e-03
+rect post on a sphere, theta 60 turn -13, r 2                      valid 1 faces  11 V     35041.0273 added       +17.680223 tolerance 6.2e-03
+rect post on a sphere, theta 60 turn -5, r 1                       valid 1 faces  11 V     35041.0273 added        +4.574259 tolerance 5.4e-03
+rect post on a sphere, theta 60 turn -5, r 2                       valid 1 faces  10 V     35041.0273 added       +17.682993 tolerance 6.3e-03
+rect post on a sphere, theta 60 turn 0, r 1                        valid 1 faces  10 V     35041.0273 added        +4.573975 tolerance 5.4e-03
+rect post on a sphere, theta 60 turn 0, r 2                        valid 1 faces  10 V     35041.0273 added       +17.682017 tolerance 5.8e-03
+rect post on a sphere, theta 60 turn 2, r 1                        valid 1 faces  10 V     35041.0273 added        +4.573918 tolerance 5.4e-03
+rect post on a sphere, theta 60 turn 2, r 2                        valid 1 faces  10 V     35041.0273 added       +17.684890 tolerance 2.0e-03
+rect post on a sphere, theta 60 turn 5, r 1                        valid 1 faces  10 V     35041.0273 added        +4.573898 tolerance 5.4e-03
+rect post on a sphere, theta 60 turn 5, r 2                        valid 1 faces  10 V     35041.0273 added       +17.685070 tolerance 1.7e-03
+rect post on a sphere, theta 60 turn 13, r 1                       valid 1 faces  11 V     35041.0273 added        +4.573881 tolerance 5.5e-03
+rect post on a sphere, theta 60 turn 13, r 2                       valid 1 faces  11 V     35041.0273 added       +17.684125 tolerance 2.1e-03
+rect post on a sphere, theta 60 turn 20, r 1                       valid 1 faces  11 V     35041.0273 added        +4.573848 tolerance 5.5e-03
+rect post on a sphere, theta 60 turn 20, r 2                       valid 1 faces  11 V     35041.0273 added       +17.685854 tolerance 1.6e-03
+rect post on a sphere, theta 60 turn 40, r 1                       valid 1 faces  11 V     35041.0273 added        +4.574009 tolerance 5.4e-03
+rect post on a sphere, theta 60 turn 40, r 2                       valid 1 faces  11 V     35041.0273 added       +17.687774 tolerance 1.6e-03
+rect post on a sphere, theta 80 turn -13, r 1                      valid 1 faces  11 V     35070.7609 added        +4.781207 tolerance 1.8e-03
+rect post on a sphere, theta 80 turn -13, r 2                      valid 1 faces  11 V     35070.7609 added       +18.429753 tolerance 6.7e-03
+rect post on a sphere, theta 80 turn -5, r 1                       valid 1 faces  11 V     35070.7609 added        +4.781253 tolerance 1.9e-03
+rect post on a sphere, theta 80 turn -5, r 2                       valid 1 faces  11 V     35070.7609 added       +18.433360 tolerance 6.6e-03
+rect post on a sphere, theta 80 turn 0, r 1                        valid 1 faces  10 V     35070.7609 added        +4.780229 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 0, r 2                        valid 1 faces  10 V     35070.7609 added       +18.426600 tolerance 6.6e-03
+rect post on a sphere, theta 80 turn 2, r 1                        valid 1 faces  10 V     35070.7609 added        +4.780227 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 2, r 2                        valid 1 faces  10 V     35070.7609 added       +18.426700 tolerance 6.3e-03
+rect post on a sphere, theta 80 turn 5, r 1                        valid 1 faces  10 V     35070.7609 added        +4.780206 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 5, r 2                        valid 1 faces  10 V     35070.7609 added       +18.426558 tolerance 6.5e-03
+rect post on a sphere, theta 80 turn 13, r 1                       valid 1 faces  11 V     35070.7609 added        +4.780265 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 13, r 2                       valid 1 faces  10 V     35070.7609 added       +18.431969 tolerance 6.3e-03
+rect post on a sphere, theta 80 turn 20, r 1                       valid 1 faces  11 V     35070.7609 added        +4.780297 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 20, r 2                       valid 1 faces  11 V     35070.7609 added       +18.426873 tolerance 6.5e-03
+rect post on a sphere, theta 80 turn 40, r 1                       valid 1 faces  11 V     35070.7609 added        +4.780232 tolerance 3.0e-03
+rect post on a sphere, theta 80 turn 40, r 2                       valid 1 faces  11 V     35070.7609 added       +18.428359 tolerance 6.7e-03
+cases 383, done 377
