@@ -34,59 +34,57 @@ overlapping, and grid self-intersection sanity cases.
 New GTests: Intf_TangentZone_Test.cxx (Points() correctness and cache
 invalidation), Intf_Interference_Test.cxx (breaker aborts Insert()
 promptly; a non-tripping or absent breaker leaves behavior unchanged).
----
- .../TKBO/BOPAlgo/BOPAlgo_CheckerSI.cxx        | 22 ++++++-
- .../TKGeomAlgo/Intf/Intf_Interference.cxx     | 60 ++++++++++++++++---
- .../TKGeomAlgo/Intf/Intf_Interference.hxx     | 27 +++++++++
- .../TKGeomAlgo/Intf/Intf_TangentZone.cxx      | 25 ++++++++
- .../TKGeomAlgo/Intf/Intf_TangentZone.hxx      | 11 ++++
- 5 files changed, 137 insertions(+), 8 deletions(-)
 
+Rebased onto OCCT IR 2a8aecd51e: upstream rewrote the face self-intersection functor in
+BOPAlgo_CheckerSI.cxx, so the 8.0.2 hunks no longer apply. These are the source hunks of our
+upstream pull request OCCT#1386 as its branch stood on this base; the GTests of that branch are
+not carried.
+---
 diff --git a/src/ModelingAlgorithms/TKBO/BOPAlgo/BOPAlgo_CheckerSI.cxx b/src/ModelingAlgorithms/TKBO/BOPAlgo/BOPAlgo_CheckerSI.cxx
-index 10aaf74e..f193b185 100644
+index 7e278238af..318fba3f77 100644
 --- a/src/ModelingAlgorithms/TKBO/BOPAlgo/BOPAlgo_CheckerSI.cxx
 +++ b/src/ModelingAlgorithms/TKBO/BOPAlgo/BOPAlgo_CheckerSI.cxx
-@@ -30,6 +30,7 @@
- #include <BOPTools_AlgoTools.hxx>
- #include <BOPTools_Parallel.hxx>
- #include <BRepBuilderAPI_Copy.hxx>
+@@ -48,6 +48,7 @@
+ #include <Geom_Surface.hxx>
+ #include <GeomAdaptor_Surface.hxx>
+ #include <GeomInt_LineConstructor.hxx>
 +#include <Intf_Interference.hxx>
- #include <IntTools_Context.hxx>
- #include <IntTools_FaceFace.hxx>
- #include <Standard_ErrorHandler.hxx>
-@@ -81,7 +82,26 @@ public:
-     {
-       return;
-     }
--    IntTools_FaceFace::Perform(myF, myF, myRunParallel);
-+    // Let aPS's deadline interrupt the self-interference search itself, not
-+    // just gate entry to it. Only when single-threaded: an exception from a
-+    // worker thread of OSD_Parallel::For's parallel path would be unsafe.
-+    if (!myRunParallel)
+ #include <IntPatch_Intersection.hxx>
+ #include <IntPatch_Point.hxx>
+ #include <IntPatch_WLine.hxx>
+@@ -310,7 +311,26 @@ void BOPAlgo_FaceSelfIntersect::Perform()
+   const double          aDeflection = aSurface->GetType() == GeomAbs_BSplineSurface ? 0.01 : 0.1;
+   IntPatch_Intersection anIntersection;
+   anIntersection.SetTolerances(aTolerance, aTolerance, aMaxStep, aDeflection);
+-  anIntersection.Perform(aSurface, aFirstDomain, aTolerance, aTolerance);
++  // Let the deadline of aPS interrupt the self-interference search itself, not just gate entry to
++  // it. Only when single-threaded: an exception from a worker thread of the parallel path would be
++  // unsafe.
++  if (!myRunParallel)
++  {
++    Intf_InterferenceBreakerScope aBreakerScope(&aPS);
++    try
 +    {
-+      Intf_InterferenceBreakerScope aBreakerScope(&aPS);
-+      try
-+      {
-+        IntTools_FaceFace::Perform(myF, myF, myRunParallel);
-+      }
-+      catch (Standard_Failure const&)
-+      {
-+        // Aborted by the breaker: leave IsDone() false, same as any other
-+        // reason IntTools_FaceFace::Perform does not finish.
-+      }
++      anIntersection.Perform(aSurface, aFirstDomain, aTolerance, aTolerance);
 +    }
-+    else
++    catch (Standard_Failure const&)
 +    {
-+      IntTools_FaceFace::Perform(myF, myF, myRunParallel);
++      // Aborted by the breaker: leave IsDone() false, as for any other unfinished check.
++      return;
 +    }
-   }
- 
-   //
++  }
++  else
++  {
++    anIntersection.Perform(aSurface, aFirstDomain, aTolerance, aTolerance);
++  }
+   if (!anIntersection.IsDone() || UserBreak(aPS))
+   {
+     return;
 diff --git a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.cxx b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.cxx
-index 5a065e58..332d9335 100644
+index d17fab9347..763cc6b406 100644
 --- a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.cxx
 +++ b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.cxx
-@@ -18,6 +18,8 @@
+@@ -27,6 +27,8 @@
  #include <Intf_SectionLine.hxx>
  #include <Intf_SectionPoint.hxx>
  #include <Intf_TangentZone.hxx>
@@ -95,7 +93,7 @@ index 5a065e58..332d9335 100644
  
  //=======================================================================
  // function : Intf_Interference
-@@ -29,6 +31,20 @@ Intf_Interference::Intf_Interference(const bool Self)
+@@ -38,6 +40,20 @@ Intf_Interference::Intf_Interference(const bool Self)
  {
  }
  
@@ -116,7 +114,7 @@ index 5a065e58..332d9335 100644
  //=======================================================================
  // function : SelfInterference
  // purpose  : Reset interference before perform with a new...
-@@ -49,6 +65,14 @@ void Intf_Interference::SelfInterference(const bool Self)
+@@ -58,6 +74,14 @@ void Intf_Interference::SelfInterference(const bool Self)
  
  bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
  {
@@ -131,7 +129,7 @@ index 5a065e58..332d9335 100644
    if (myTZones.Length() <= 0)
    {
      return false;
-@@ -63,13 +87,20 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
+@@ -72,13 +96,20 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
    int  npcz     = -1;                      // Number of points in the current zone
    int  nplz     = LaZone.NumberOfPoints(); // in the new zone
  
@@ -154,7 +152,7 @@ index 5a065e58..332d9335 100644
      for (Ipz1 = 1; Ipz1 <= npcz; Ipz1++)
      {
        Ipz0 = Ipz1 - 1;
-@@ -86,9 +117,9 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
+@@ -95,9 +126,9 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
        {
          Ilz2 = (Ilz1 % nplz) + 1;
  
@@ -166,7 +164,7 @@ index 5a065e58..332d9335 100644
            {
              lzin = Iz;
              lunp = Ipz0;
-@@ -98,7 +129,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
+@@ -107,7 +138,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
              same = false;
              break;
            }
@@ -175,7 +173,7 @@ index 5a065e58..332d9335 100644
            {
              lzin = Iz;
              lunp = Ipz1;
-@@ -132,7 +163,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
+@@ -141,7 +172,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
    {
      for (Ilc = lotl + 1; (((Ilc - 1) % nplz) + 1) != lunl; Ilc++)
      {
@@ -184,7 +182,7 @@ index 5a065e58..332d9335 100644
        if (!same)
        {
          lotp++;
-@@ -145,7 +176,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
+@@ -154,7 +185,7 @@ bool Intf_Interference::Insert(const Intf_TangentZone& LaZone)
      bool loop = false;
      for (Ilc = lunl;; Ilc++)
      {
@@ -193,7 +191,7 @@ index 5a065e58..332d9335 100644
        lunp++;
        if (loop && (((Ilc - 1) % nplz) + 1) == lunl)
        {
-@@ -325,3 +356,18 @@ void Intf_Interference::Dump() const
+@@ -334,3 +365,18 @@ void Intf_Interference::Dump() const
      myTZones(t).Dump(2);
    }
  }
@@ -213,7 +211,7 @@ index 5a065e58..332d9335 100644
 +  Intf_Interference::SetBreaker(myPrev);
 +}
 diff --git a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.hxx b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.hxx
-index d000c090..78acabe1 100644
+index d000c0908e..78acabe1fb 100644
 --- a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.hxx
 +++ b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_Interference.hxx
 @@ -29,6 +29,7 @@
@@ -265,10 +263,10 @@ index d000c090..78acabe1 100644
 +
  #endif // _Intf_Interference_HeaderFile
 diff --git a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.cxx b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.cxx
-index ff603e3c..fb492abc 100644
+index 661b892530..9ffdc33fc4 100644
 --- a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.cxx
 +++ b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.cxx
-@@ -36,6 +36,7 @@ Intf_TangentZone::Intf_TangentZone()
+@@ -45,6 +45,7 @@ Intf_TangentZone::Intf_TangentZone()
  
  void Intf_TangentZone::Append(const Intf_SectionPoint& Pi)
  {
@@ -276,7 +274,7 @@ index ff603e3c..fb492abc 100644
    Result.Append(Pi);
    if (ParamOnFirstMin > Pi.ParamOnFirst())
    {
-@@ -174,6 +175,7 @@ void Intf_TangentZone::PolygonInsert(const Intf_SectionPoint& Pi)
+@@ -183,6 +184,7 @@ void Intf_TangentZone::PolygonInsert(const Intf_SectionPoint& Pi)
  
  void Intf_TangentZone::InsertAfter(const int Index, const Intf_SectionPoint& Pi)
  {
@@ -284,7 +282,7 @@ index ff603e3c..fb492abc 100644
    Result.InsertAfter(Index, Pi);
    if (ParamOnFirstMin > Pi.ParamOnFirst())
    {
-@@ -198,6 +200,7 @@ void Intf_TangentZone::InsertAfter(const int Index, const Intf_SectionPoint& Pi)
+@@ -207,6 +209,7 @@ void Intf_TangentZone::InsertAfter(const int Index, const Intf_SectionPoint& Pi)
  
  void Intf_TangentZone::InsertBefore(const int Index, const Intf_SectionPoint& Pi)
  {
@@ -292,7 +290,7 @@ index ff603e3c..fb492abc 100644
    Result.InsertBefore(Index, Pi);
    if (ParamOnFirstMin > Pi.ParamOnFirst())
    {
-@@ -230,6 +233,28 @@ const Intf_SectionPoint& Intf_TangentZone::GetPoint(const int Index) const
+@@ -239,6 +242,28 @@ const Intf_SectionPoint& Intf_TangentZone::GetPoint(const int Index) const
  
  //=================================================================================================
  
@@ -322,7 +320,7 @@ index ff603e3c..fb492abc 100644
  {
    if (Result.Length() != Other.Result.Length())
 diff --git a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.hxx b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.hxx
-index 09a54e90..6b63de82 100644
+index 09a54e9099..6b63de82ca 100644
 --- a/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.hxx
 +++ b/src/ModelingAlgorithms/TKGeomAlgo/Intf/Intf_TangentZone.hxx
 @@ -22,6 +22,7 @@

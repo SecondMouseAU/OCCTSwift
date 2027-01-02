@@ -1,29 +1,13 @@
-diff --git a/src/FoundationClasses/TKernel/Resource/Resource_Manager.cxx b/src/FoundationClasses/TKernel/Resource/Resource_Manager.cxx
-index e29e6751..19fdfabf 100644
---- a/src/FoundationClasses/TKernel/Resource/Resource_Manager.cxx
-+++ b/src/FoundationClasses/TKernel/Resource/Resource_Manager.cxx
-@@ -31,6 +31,7 @@
- #include <NCollection_Array1.hxx>
- 
- #include <algorithm>
-+#include <atomic>
- #include <cerrno>
- 
- IMPLEMENT_STANDARD_RTTIEXT(Resource_Manager, Standard_Transient)
-@@ -51,7 +52,7 @@
- 
- static int GetLine(OSD_File& aFile, TCollection_AsciiString& aLine);
- 
--static bool Debug;
-+static std::atomic<bool> Debug(false);
- 
- //=================================================================================================
- 
+Rebased onto OCCT IR 2a8aecd51e: upstream OCCT#1926 (a4f7775546) removed the static Debug
+flag of Resource_Manager.cxx, so that hunk is dropped as absorbed. The Storage_Schema hunks are
+those of our upstream pull request OCCT#1399 as its branch stood on this base (context only
+against the 8.0.2 form); its GTest is not carried.
+
 diff --git a/src/FoundationClasses/TKernel/Storage/Storage_Schema.cxx b/src/FoundationClasses/TKernel/Storage/Storage_Schema.cxx
-index 64d3f3d0..c19a99fb 100644
+index 1f33a3f54b..cebf5e08dc 100644
 --- a/src/FoundationClasses/TKernel/Storage/Storage_Schema.cxx
 +++ b/src/FoundationClasses/TKernel/Storage/Storage_Schema.cxx
-@@ -318,7 +318,7 @@ void Storage_Schema::Write(const occ::handle<Storage_BaseDriver>& theDriver,
+@@ -327,7 +327,7 @@ void Storage_Schema::Write(const occ::handle<Storage_BaseDriver>& theDriver,
    occ::handle<Standard_Persistent>                              p;
    occ::handle<NCollection_HSequence<occ::handle<Storage_Root>>> plist;
    TCollection_AsciiString                                       errorContext("AddPersistent");
@@ -32,7 +16,7 @@ index 64d3f3d0..c19a99fb 100644
  
    occ::handle<Storage_InternalData> iData = aData->InternalData();
  
-@@ -614,8 +614,8 @@ void Storage_Schema::BindType(const TCollection_AsciiString&       aTypeName,
+@@ -623,8 +623,8 @@ void Storage_Schema::BindType(const TCollection_AsciiString&       aTypeName,
  {
    if (!HasTypeBinding(aTypeName))
    {
@@ -43,7 +27,7 @@ index 64d3f3d0..c19a99fb 100644
      occ::handle<Storage_TypedCallBack> c     = new Storage_TypedCallBack(aTypeName, aCallBack);
  
      tData->AddType(aTypeName, iData->myTypeId);
-@@ -633,7 +633,7 @@ occ::handle<Storage_CallBack> Storage_Schema::TypeBinding(
+@@ -642,7 +642,7 @@ occ::handle<Storage_CallBack> Storage_Schema::TypeBinding(
  
    if (HasTypeBinding(aTypeName))
    {
@@ -52,7 +36,7 @@ index 64d3f3d0..c19a99fb 100644
  
      result = iData->myTypeBinding.Find(aTypeName)->CallBack();
    }
-@@ -650,14 +650,13 @@ bool Storage_Schema::AddPersistent(const occ::handle<Standard_Persistent>& sp,
+@@ -659,14 +659,13 @@ bool Storage_Schema::AddPersistent(const occ::handle<Standard_Persistent>& sp,
  
    if (!sp.IsNull())
    {
@@ -71,7 +55,7 @@ index 64d3f3d0..c19a99fb 100644
  
        aTypenum = iData->myTypeBinding.Find(aTypeName)->Index();
  
-@@ -679,7 +678,7 @@ bool Storage_Schema::PersistentToAdd(const occ::handle<Standard_Persistent>& sp)
+@@ -688,7 +687,7 @@ bool Storage_Schema::PersistentToAdd(const occ::handle<Standard_Persistent>& sp)
  
    if (!sp.IsNull())
    {
@@ -80,7 +64,7 @@ index 64d3f3d0..c19a99fb 100644
  
      if (sp->_typenum == 0 && sp->_refnum != -1)
      {
-@@ -696,7 +695,7 @@ bool Storage_Schema::PersistentToAdd(const occ::handle<Standard_Persistent>& sp)
+@@ -705,7 +704,7 @@ bool Storage_Schema::PersistentToAdd(const occ::handle<Standard_Persistent>& sp)
  
  void Storage_Schema::Clear() const
  {
@@ -89,7 +73,7 @@ index 64d3f3d0..c19a99fb 100644
  }
  
  #ifdef DATATYPE_MIGRATION
-@@ -790,21 +789,6 @@ bool Storage_Schema::CheckTypeMigration(const TCollection_AsciiString& oldName,
+@@ -799,21 +798,6 @@ bool Storage_Schema::CheckTypeMigration(const TCollection_AsciiString& oldName,
  }
  #endif
  
@@ -112,7 +96,7 @@ index 64d3f3d0..c19a99fb 100644
  
  //=================================================================================================
 diff --git a/src/FoundationClasses/TKernel/Storage/Storage_Schema.hxx b/src/FoundationClasses/TKernel/Storage/Storage_Schema.hxx
-index fa0d8959..09b52cad 100644
+index fa0d895910..09b52cad56 100644
 --- a/src/FoundationClasses/TKernel/Storage/Storage_Schema.hxx
 +++ b/src/FoundationClasses/TKernel/Storage/Storage_Schema.hxx
 @@ -167,7 +167,7 @@ public:

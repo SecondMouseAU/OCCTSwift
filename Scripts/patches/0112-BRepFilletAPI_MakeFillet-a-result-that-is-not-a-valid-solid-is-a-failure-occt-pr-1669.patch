@@ -1,0 +1,88 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - BRepFilletAPI_MakeFillet: a result that is not a valid
+ solid is a failure
+
+Fillets that meet within the 2D tolerance (radii 2 + 1e-9 on a 4 wide face), fillets that meet a
+finished fillet exactly (r = 5 after r = 5 on a 10 wide face) and fillets at the width of a face
+on adjacent edges (r = 4 on a 4 wide face) were reported done with solids that BRepCheck rejects
+(volume 333 for a box of 240).
+
+Build() now checks the result with BRepCheck_Analyzer and reports the failure if it is not valid.
+A result that is invalid only until SameParameter is applied to it, as callers do next (DRAW test
+bug140), is accepted. The check is in the fillet API and not in ChFi3d_Builder::Compute, which the
+chamfer builder shares.
+
+The check applies to a shape that was valid before the fillet. A shape that BRepCheck already
+rejects, such as two prisms that touch along an edge, keeps its result.
+
+This is the change of our upstream pull request OCCT#1669 (commit 21498dec77 of its branch on IR
+2a8aecd51e), open against IR. That branch is stacked on OCCT#1667 and OCCT#1668, which are not
+carried, so two things differ from it here: Build() has no wider-than-face branch to sit beside,
+so the test is one condition on the existing if; and the inline accessor
+ChFi3d_Builder::InitialShape(), which OCCT#1668 adds and the input rule reads, comes with this
+patch. The GTests and the DRAW case edits of that branch are not carried.
+---
+diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
+index dc988a12f5..5b01a54001 100644
+--- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
++++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeFillet.cxx
+@@ -23,7 +23,10 @@
+ // If compliance cannot be established, stop and tell the user which OCCT
+ // code is involved and which license requirement needs to be resolved.
+ 
++#include <BRepBuilderAPI_Copy.hxx>
++#include <BRepCheck_Analyzer.hxx>
+ #include <BRepFilletAPI_MakeFillet.hxx>
++#include <BRepLib.hxx>
+ #include <ChFiDS_ErrorStatus.hxx>
+ #include <ChFiDS_Spine.hxx>
+ #include <Geom_Surface.hxx>
+@@ -37,6 +40,21 @@
+ #include <TopOpeBRepBuild_HBuilder.hxx>
+ #include <TopOpeBRepDS_HDataStructure.hxx>
+ 
++namespace
++{
++//! True if the shape is valid, or becomes valid under the SameParameter pass callers apply next.
++bool isValidResult(const TopoDS_Shape& theShape)
++{
++  if (BRepCheck_Analyzer(theShape).IsValid())
++  {
++    return true;
++  }
++  BRepBuilderAPI_Copy aCopy(theShape);
++  BRepLib::SameParameter(aCopy.Shape(), Precision::Confusion(), true);
++  return BRepCheck_Analyzer(aCopy.Shape()).IsValid();
++}
++} // namespace
++
+ //=================================================================================================
+ 
+ BRepFilletAPI_MakeFillet::BRepFilletAPI_MakeFillet(const TopoDS_Shape&      S,
+@@ -381,7 +399,11 @@ occ::handle<TopOpeBRepBuild_HBuilder> BRepFilletAPI_MakeFillet::Builder() const
+ void BRepFilletAPI_MakeFillet::Build(const Message_ProgressRange& /*theRange*/)
+ {
+   myBuilder.Compute();
+-  if (myBuilder.IsDone())
++  // A result that is not a valid solid is a failure, as for a computation that failed.
++  // A shape that was not valid before the fillet is not held to this.
++  if (myBuilder.IsDone()
++      && (isValidResult(myBuilder.Shape())
++          || !BRepCheck_Analyzer(myBuilder.InitialShape()).IsValid()))
+   {
+     Done();
+     myShape = myBuilder.Shape();
+diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.hxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.hxx
+index 7fc4b2f3cf..5270c6a3bf 100644
+--- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.hxx
++++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_Builder.hxx
+@@ -176,6 +176,9 @@ public:
+   //! in the state of the last acquisition to enable modification of contours or areas.
+   Standard_EXPORT void Reset();
+ 
++  //! Returns the shape on which the fillets are computed.
++  const TopoDS_Shape& InitialShape() const { return myShape; }
++
+   //! Returns the Builder of topologic operations.
+   Standard_EXPORT occ::handle<TopOpeBRepBuild_HBuilder> Builder() const;
+ 

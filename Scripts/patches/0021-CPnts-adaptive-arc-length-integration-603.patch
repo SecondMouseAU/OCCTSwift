@@ -1,277 +1,89 @@
-Rebased onto OCCT master bac8398664: context only (upstream's new license header).
-
+Rebased onto OCCT IR 2a8aecd51e: upstream OCCT#1943 (1575cce2cd) removed
+math_GaussSingleIntegration and gave CPnts its own CPnts_Integration.pxx, whose CPnts_Integrate
+already subdivides until the result converges when it is given a tolerance. The helper header
+this patch added (CPnts_AdaptiveIntegration.hxx) is therefore dropped, and what remains is the
+defect itself: the two Length(C, U1, U2) overloads and CPnts_MyRootFunction::Init(X0, L) still
+asked for one Gauss rule over the whole range. They now ask for Precision::Confusion(), which
+is the form our upstream pull request OCCT#1420 is being reworked to on this base. That rework
+was not yet pushed when this file was written, so compare the two again when it is.
+---
 diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
-index 4e46e71080c2ba2c87b64f1d5cf9fbcd0cf70c26..b6ac9b75fa22592da21fa8802952797b13d3b6f1 100644
+index 127fe77d8c..44341841f7 100644
 --- a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
 +++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.cxx
-@@ -35,13 +35,13 @@
- #include <Adaptor2d_Curve2d.hxx>
- #include <Adaptor3d_Curve.hxx>
- #include <CPnts_AbscissaPoint.hxx>
-+#include <CPnts_AdaptiveIntegration.hxx>
- #include <Geom2d_BezierCurve.hxx>
- #include <Geom2d_BSplineCurve.hxx>
- #include <Geom_BezierCurve.hxx>
- #include <gp_Vec.hxx>
- #include <gp_Vec2d.hxx>
- #include <math_FunctionRoot.hxx>
--#include <math_GaussSingleIntegration.hxx>
- #include <Precision.hxx>
- #include <Standard_ConstructionError.hxx>
- #include <StdFail_NotDone.hxx>
-@@ -143,13 +143,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C, const double U1, co
-   // POP pout WNT
-   CPnts_RealFunction rf = f3d;
-   FG.Init(rf, (void*)&C);
+@@ -164,34 +164,16 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double Tol)
+ 
+ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C, const double U1, const double U2)
+ {
+-  CPnts_MyGaussFunction FG;
+-  // POP pout WNT
+-  CPnts_RealFunction rf = f3d;
+-  FG.Init(rf, (void*)&C);
 -  //  FG.Init(f3d,(void*)&C);
--  math_GaussSingleIntegration TheLength(FG, U1, U2, order(C));
--  if (!TheLength.IsDone())
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(FG, U1, U2, order(C), nullptr, aLength))
-   {
-     throw Standard_ConstructionError();
-   }
--  return std::abs(TheLength.Value());
-+  return std::abs(aLength);
+-  double aLength = 0.0;
+-  if (!CPnts_Integrate(FG, U1, U2, order(C), std::nullopt, aLength))
+-  {
+-    throw Standard_ConstructionError();
+-  }
+-  return std::abs(aLength);
++  // One Gauss rule is not exact on a wide range, so the range is subdivided.
++  return CPnts_AbscissaPoint::Length(C, U1, U2, Precision::Confusion());
  }
  
  //=================================================================================================
-@@ -160,13 +159,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double U1,
-   // POP pout WNT
-   CPnts_RealFunction rf = f2d;
-   FG.Init(rf, (void*)&C);
+ 
+ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C, const double U1, const double U2)
+ {
+-  CPnts_MyGaussFunction FG;
+-  // POP pout WNT
+-  CPnts_RealFunction rf = f2d;
+-  FG.Init(rf, (void*)&C);
 -  //  FG.Init(f2d,(void*)&C);
--  math_GaussSingleIntegration TheLength(FG, U1, U2, order(C));
--  if (!TheLength.IsDone())
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(FG, U1, U2, order(C), nullptr, aLength))
-   {
-     throw Standard_ConstructionError();
-   }
--  return std::abs(TheLength.Value());
-+  return std::abs(aLength);
+-  double aLength = 0.0;
+-  if (!CPnts_Integrate(FG, U1, U2, order(C), std::nullopt, aLength))
+-  {
+-    throw Standard_ConstructionError();
+-  }
+-  return std::abs(aLength);
++  // One Gauss rule is not exact on a wide range, so the range is subdivided.
++  return CPnts_AbscissaPoint::Length(C, U1, U2, Precision::Confusion());
  }
  
  //=======================================================================
-@@ -183,13 +181,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor3d_Curve& C,
-   // POP pout WNT
-   CPnts_RealFunction rf = f3d;
-   FG.Init(rf, (void*)&C);
--  //  FG.Init(f3d,(void*)&C);
--  math_GaussSingleIntegration TheLength(FG, U1, U2, order(C), Tol);
--  if (!TheLength.IsDone())
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(FG, U1, U2, order(C), &Tol, aLength))
-   {
-     throw Standard_ConstructionError();
-   }
--  return std::abs(TheLength.Value());
-+  return std::abs(aLength);
- }
+diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.hxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.hxx
+index 6b43358702..2ce17ccb0b 100644
+--- a/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.hxx
++++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_AbscissaPoint.hxx
+@@ -50,9 +50,11 @@ public:
+   Standard_EXPORT static double Length(const Adaptor2d_Curve2d& C, const double Tol);
  
- //=======================================================================
-@@ -206,13 +203,12 @@ double CPnts_AbscissaPoint::Length(const Adaptor2d_Curve2d& C,
-   // POP pout WNT
-   CPnts_RealFunction rf = f2d;
-   FG.Init(rf, (void*)&C);
--  //  FG.Init(f2d,(void*)&C);
--  math_GaussSingleIntegration TheLength(FG, U1, U2, order(C), Tol);
--  if (!TheLength.IsDone())
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(FG, U1, U2, order(C), &Tol, aLength))
-   {
-     throw Standard_ConstructionError();
-   }
--  return std::abs(TheLength.Value());
-+  return std::abs(aLength);
- }
+   //! Computes the length of the Curve <C> between <U1> and <U2>.
++  //! The tolerance of the length is Precision::Confusion().
+   Standard_EXPORT static double Length(const Adaptor3d_Curve& C, const double U1, const double U2);
  
- //=================================================================================================
-diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx
-new file mode 100644
-index 0000000000000000000000000000000000000000..a381b268dd817ab07b55c1ef6754a53a77a82664
---- /dev/null
-+++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_AdaptiveIntegration.hxx
-@@ -0,0 +1,95 @@
-+// Copyright (c) 2026 OPEN CASCADE SAS
-+//
-+// This file is part of Open CASCADE Technology software library.
-+//
-+// This library is free software; you can redistribute it and/or modify it under
-+// the terms of the GNU Lesser General Public License version 2.1 as published
-+// by the Free Software Foundation, with special exception defined in the file
-+// OCCT_LGPL_EXCEPTION.txt. Consult the file LICENSE_LGPL_21.txt included in OCCT
-+// distribution for complete text of the license and disclaimer of any warranty.
-+//
-+// Alternatively, this file may be used under the terms of Open CASCADE
-+// commercial license or contractual agreement.
-+
-+#ifndef _CPnts_AdaptiveIntegration_HeaderFile
-+#define _CPnts_AdaptiveIntegration_HeaderFile
-+
-+#include <cmath>
-+#include <math_Function.hxx>
-+#include <math_GaussSingleIntegration.hxx>
-+
-+//! Relative agreement two successive subdivision levels must reach.
-+constexpr double CPnts_IntegrationTolerance = 1.e-9;
-+
-+//! Ceiling on the equal parts the range may be split into.
-+constexpr int CPnts_IntegrationMaxParts = 512;
-+
-+//! One theOrder-point Gauss quadrature of theF over [theU1, theU2].
-+inline bool CPnts_GaussIntegrate(math_Function& theF,
-+                                 const double   theU1,
-+                                 const double   theU2,
-+                                 const int      theOrder,
-+                                 const double*  theTol,
-+                                 double&        theValue)
-+{
-+  math_GaussSingleIntegration anIntegral =
-+    theTol != nullptr ? math_GaussSingleIntegration(theF, theU1, theU2, theOrder, *theTol)
-+                      : math_GaussSingleIntegration(theF, theU1, theU2, theOrder);
-+  if (!anIntegral.IsDone())
-+  {
-+    return false;
-+  }
-+  theValue = anIntegral.Value();
-+  return true;
-+}
-+
-+//! Integrate theF over [theU1, theU2], splitting the range into two, four, ... equal parts until
-+//! two successive levels agree to CPnts_IntegrationTolerance relatively.
-+//!
-+//! A single fixed-order Gauss rule cannot resolve an integrand that varies sharply across the
-+//! range it covers, and the arc-length integrand |C'(u)| does: over a whole ellipse it has four
-+//! extrema, and the order-10 rule order() gives a conic reads a 1 x 0.05 ellipse 1.7% long. The
-+//! error follows the width of one integration interval rather than the curve's type, so the same
-+//! rule applied to each GeomAbs_CN span of a B-spline is out by 6.0e-5 on a 5-point interpolation.
-+inline bool CPnts_AdaptiveIntegrate(math_Function& theF,
-+                                    const double   theU1,
-+                                    const double   theU2,
-+                                    const int      theOrder,
-+                                    const double*  theTol,
-+                                    double&        theValue)
-+{
-+  double aPrevious = 0.;
-+  if (!CPnts_GaussIntegrate(theF, theU1, theU2, theOrder, theTol, aPrevious))
-+  {
-+    return false;
-+  }
-+  for (int aNbParts = 2; aNbParts <= CPnts_IntegrationMaxParts; aNbParts *= 2)
-+  {
-+    const double aStep  = (theU2 - theU1) / aNbParts;
-+    double       aTotal = 0.;
-+    for (int aPart = 0; aPart < aNbParts; ++aPart)
-+    {
-+      double aPartValue = 0.;
-+      if (!CPnts_GaussIntegrate(theF,
-+                                theU1 + aPart * aStep,
-+                                aPart + 1 == aNbParts ? theU2 : theU1 + (aPart + 1) * aStep,
-+                                theOrder,
-+                                theTol,
-+                                aPartValue))
-+      {
-+        return false;
-+      }
-+      aTotal += aPartValue;
-+    }
-+    if (std::abs(aTotal - aPrevious) <= CPnts_IntegrationTolerance * std::abs(aTotal))
-+    {
-+      theValue = aTotal;
-+      return true;
-+    }
-+    aPrevious = aTotal;
-+  }
-+  theValue = aPrevious;
-+  return true;
-+}
-+
-+#endif // _CPnts_AdaptiveIntegration_HeaderFile
+   //! Computes the length of the Curve <C> between <U1> and <U2>.
++  //! The tolerance of the length is Precision::Confusion().
+   Standard_EXPORT static double Length(const Adaptor2d_Curve2d& C,
+                                        const double             U1,
+                                        const double             U2);
 diff --git a/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx b/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
-index 3f521ef59955581abb610a0cfcd558d8fb085bf9..e263984e973aa01564cdde6c68b9059c8c2a2dc7 100644
+index 772f93f17d..35fd39fbec 100644
 --- a/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
 +++ b/src/ModelingData/TKGeomBase/CPnts/CPnts_MyRootFunction.cxx
-@@ -22,7 +22,7 @@
- // code is involved and which license requirement needs to be resolved.
+@@ -23,6 +23,7 @@
  
  #include <CPnts_MyRootFunction.hxx>
--#include <math_GaussSingleIntegration.hxx>
-+#include <CPnts_AdaptiveIntegration.hxx>
+ #include <CPnts_Integration.pxx>
++#include <Precision.hxx>
  #include <Standard_DomainError.hxx>
  
  void CPnts_MyRootFunction::Init(const CPnts_RealFunction& F, void* const D, const int Order)
-@@ -47,26 +47,15 @@ void CPnts_MyRootFunction::Init(const double X0, const double L, const double To
- 
- bool CPnts_MyRootFunction::Value(const double X, double& F)
+@@ -35,7 +36,7 @@ void CPnts_MyRootFunction::Init(const double X0, const double L)
  {
--  math_GaussSingleIntegration Length;
--
--  if (myTol <= 0)
--  {
--    Length = math_GaussSingleIntegration(myFunction, myX0, X, myOrder);
--  }
--  else
--  {
--    Length = math_GaussSingleIntegration(myFunction, myX0, X, myOrder, myTol);
--  }
--
--  if (Length.IsDone())
--  {
--    F = Length.Value() - myL;
--    return true;
--  }
--  else
-+  // Subdivided like CPnts_AbscissaPoint::Length, whose integral this inverts: on a single rule the
-+  // parameter returned would not agree with the length it was given.
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(myFunction, myX0, X, myOrder, myTol > 0 ? &myTol : nullptr, aLength))
-   {
-     return false;
-   }
-+  F = aLength - myL;
-+  return true;
+   myX0  = X0;
+   myL   = L;
+-  myTol = -1; // to suppress the tolerance
++  myTol = Precision::Confusion(); // same as CPnts_AbscissaPoint::Length() without tolerance
  }
  
- bool CPnts_MyRootFunction::Derivative(const double X, double& Df)
-@@ -76,24 +65,11 @@ bool CPnts_MyRootFunction::Derivative(const double X, double& Df)
- 
- bool CPnts_MyRootFunction::Values(const double X, double& F, double& Df)
- {
--  math_GaussSingleIntegration Length;
--
--  if (myTol <= 0)
--  {
--    Length = math_GaussSingleIntegration(myFunction, myX0, X, myOrder);
--  }
--  else
--  {
--    Length = math_GaussSingleIntegration(myFunction, myX0, X, myOrder, myTol);
--  }
--
--  if (Length.IsDone())
--  {
--    F = Length.Value() - myL;
--    return myFunction.Value(X, Df);
--  }
--  else
-+  double aLength = 0.;
-+  if (!CPnts_AdaptiveIntegrate(myFunction, myX0, X, myOrder, myTol > 0 ? &myTol : nullptr, aLength))
-   {
-     return false;
-   }
-+  F = aLength - myL;
-+  return myFunction.Value(X, Df);
- }
-diff --git a/src/ModelingData/TKGeomBase/CPnts/FILES.cmake b/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
-index 4fb123cd6dc26f1ff43c8df2849d8f9f6d72f58d..f426f3af06ad48482caa1cf74329ab5e1b7050a6 100644
---- a/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
-+++ b/src/ModelingData/TKGeomBase/CPnts/FILES.cmake
-@@ -5,6 +5,7 @@ set(OCCT_CPnts_FILES
-   CPnts_AbscissaPoint.cxx
-   CPnts_AbscissaPoint.hxx
-   CPnts_AbscissaPoint.lxx
-+  CPnts_AdaptiveIntegration.hxx
-   CPnts_MyGaussFunction.cxx
-   CPnts_MyGaussFunction.hxx
-   CPnts_MyGaussFunction.lxx
+ void CPnts_MyRootFunction::Init(const double X0, const double L, const double Tol)

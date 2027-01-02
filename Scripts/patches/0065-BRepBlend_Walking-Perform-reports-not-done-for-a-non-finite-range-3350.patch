@@ -38,19 +38,23 @@ Tracked as SecondMouseAU/OCCTSwift#3350.
 
 Rebased onto OCCT master bac8398664: context only.
 
+Rebased onto OCCT IR 2a8aecd51e: upstream OCCT#1943 (1575cce2cd) and OCCT#1966 (1fd3b48a4e)
+replaced the math and Extrema includes of BRepBlend_Walking.cxx, so the cmath include now sits
+after algorithm; the other hunks are context only.
+---
 diff --git a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx b/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
-index ba2510dbc887b9903c4db061d5ca7ee76e3721d8..0212c88a625cd0ec2c57fb2729ab436fb1598bce 100644
+index f7e64b89e5..4c09c02c19 100644
 --- a/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/BRepBlend/BRepBlend_Walking.cxx
-@@ -52,6 +52,7 @@
- #include <NCollection_Array2.hxx>
- #include <gce_MakePln.hxx>
+@@ -55,6 +55,7 @@
  #include <gp_Pnt2d.hxx>
-+#include <cmath>
- #include <math_FunctionSetRoot.hxx>
- #include <math_Gauss.hxx>
  
-@@ -138,6 +139,12 @@ void BRepBlend_Walking::Perform(Blend_Function&    Func,
+ #include <algorithm>
++#include <cmath>
+ 
+ namespace
+ {
+@@ -206,6 +207,12 @@ void BRepBlend_Walking::Perform(Blend_Function&                   Func,
      line->Clear();
      doextremities = false;
    }
@@ -64,7 +68,7 @@ index ba2510dbc887b9903c4db061d5ca7ee76e3721d8..0212c88a625cd0ec2c57fb2729ab436f
    tolgui     = std::abs(TolGuide);
    fleche     = std::abs(Fleche);
 diff --git a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
-index e3cff38eacacc14651127849042a7322599f4c79..9bcbce8c15a39650a9536da906b3f61f60bc7ac4 100644
+index e3cff38eac..9bcbce8c15 100644
 --- a/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/BRepFilletAPI/BRepFilletAPI_MakeChamfer.cxx
 @@ -24,6 +24,10 @@
@@ -107,7 +111,7 @@ index e3cff38eacacc14651127849042a7322599f4c79..9bcbce8c15a39650a9536da906b3f61f
      Done();
      myShape = myBuilder.Shape();
 diff --git a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
-index c5722becac6c12388132f49b1b6d0e3e9157c329..67670851384f471f8b9b144e1bc689d71fbcbc2b 100644
+index daf18f356d..07c3e94d1f 100644
 --- a/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
 +++ b/src/ModelingAlgorithms/TKFillet/ChFi3d/ChFi3d_ChBuilder.cxx
 @@ -38,6 +38,7 @@
