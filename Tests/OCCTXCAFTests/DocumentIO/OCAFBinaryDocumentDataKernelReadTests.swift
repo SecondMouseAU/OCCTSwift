@@ -343,6 +343,10 @@ struct OCAFBinaryDocumentDataKernelReadTests {
                         "\(c.kind) span \(c.span): the load requested \(measured.bytes) bytes (unpatched: \(c.retained) or more)"
                     )
                 } else {
+                    // No byte figure in a sanitizer build: the allocator never reaches the
+                    // meter, so the bound goes unasserted here and only the load and its status
+                    // are checked. The run says so itself, since the meter's control test below
+                    // is reported as skipped on the same condition.
                     result = try load(bytes)
                 }
             #else
