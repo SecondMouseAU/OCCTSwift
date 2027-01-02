@@ -1391,6 +1391,16 @@ public func filleted(edges: [Edge], radius: Double) -> Shape?
   successful build and answers `nil` when it is invalid; a result that was valid is returned
   unchanged. Two fillets on opposite edges of a face of width `w` are refused once their radii sum past `w`. A sum of exactly `w`, and a gap to `w` below `PConfusion` (1e-9), build from `v4.0.0-kernel.6` (patch 0059, #3207; OCCT#1177): `r == w / 2` gives a semicircle, and an older kernel answers `nil` there. Radii past `w / 2` answer `nil` (#3208). `nil` carries
   no reason: `FilletBuilder` exposes the builder's diagnostics.
+- **A fillet that loses the body is `nil` (#3755):** a fillet changes its solid only beside the edges
+  it blends, so the volume it adds or removes is at most that of the tube those edges sweep at the
+  distance the blend reaches from them: `π · reach² · L + 4/3 · π · reach³` for each run of edges,
+  `L` their length and `reach` the measured distance of the blend's contact lines from them. Every
+  `BRepFilletAPI_MakeFillet` entry point answers `nil` for a result past that bound. OCCT 8.0.2
+  produces one, done and `BRepCheck`-valid, for a post on a sphere whose side the sphere's seam
+  cuts near a corner: most of the sphere is gone. It produces another for a solid with a void that
+  touches its faces (a cube less its inscribed sphere): the result has no void. A sound fillet
+  changes at most 7.3 % of the bound between two planes and 7.0 % over the 342 measured, so none
+  is refused. Chamfers are not covered.
 - **Notes:** shares one bridge implementation with
   [`filleted(edges:startRadius:endRadius:)`](#filletededgesstartradiusendradius) and
   [`blendedEdges(_:)`](#blendededges_), so all three apply the same positive-radius precondition

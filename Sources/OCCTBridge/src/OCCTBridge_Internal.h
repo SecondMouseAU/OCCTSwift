@@ -114,10 +114,14 @@
 #include <BRepCheck_ListOfStatus.hxx>
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepFilletAPI_MakeFillet.hxx>
-#include <Bnd_Box.hxx>      // #943: the shared bounding-box helper below
-#include <BRepBndLib.hxx>   // #943: same
-#include <BRepGProp.hxx>    // #3627: occtSolidEnclosesNothing
-#include <GProp_GProps.hxx> // #3627: same
+#include <BRepAdaptor_Curve.hxx>   // #3755: occtFilletSpan, occtFilletReach
+#include <BRepAdaptor_Surface.hxx> // #3755: same
+#include <BRepTools.hxx>           // #3755: same
+#include <limits>                  // #3755: same
+#include <Bnd_Box.hxx>             // #943: the shared bounding-box helper below
+#include <BRepBndLib.hxx>          // #943: same
+#include <BRepGProp.hxx>           // #3627: occtSolidEnclosesNothing
+#include <GProp_GProps.hxx>        // #3627: same
 #include <BRepFeat_MakeCylindricalHole.hxx>
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepTools_Quilt.hxx> // #1628: occtQuiltShells, hoisted here from two .mm files
@@ -3546,6 +3550,229 @@ inline void occtFilletWriteDeclined(const BRepFilletAPI_MakeFillet& fillet,
   }
 }
 
+// === #3755: a done, valid fillet can have lost most of the body ===
+//
+// Measured on the pinned kernel, Scripts/repro/3755/. A post united with a sphere of radius 20,
+// its root edges filleted at radius 2, comes back done and valid with 31850 of the sphere's 33510
+// missing when the sphere's seam passes near a corner of the post: the corner is closed by one
+// face generated from the vertex that spans the hole, and the sphere face is cut down to what is
+// left. BRepCheck_Analyzer has nothing to object to and the face and solid counts are ordinary, so
+// neither predicate above sees it. Carried patch 0119 corrects the cause in the kernel; this stays
+// as the check on the result, since the same routine (PerformMoreThreeCorner) closes other
+// corners. It has a second case already, which no patch corrects: a cube less its inscribed
+// sphere, whose void touches the six faces, is filleted into a cube with no void.
+//
+// What is tested is the one thing a rolling-ball blend cannot do. It changes the solid only between
+// each blended edge and the two lines where the ball touches the faces, so every point added or
+// removed lies within `reach` of a blended edge, where `reach` is how far those contact lines are
+// from the edge. The points within `reach` of a connected curve of length L fill at most
+// pi * reach^2 * L + 4/3 * pi * reach^3 (a tube and its two end caps; joining a further piece of
+// curve at a point already covered adds its tube alone), so over all contours
+//
+//   |volume after - volume before|  <=  pi * reach^2 * L + 4/3 * pi * reach^3 * contours.
+//
+// It is a containment and not an estimate: for two planes at a dihedral angle the blend changes
+// (t - atan t) / (pi * t^2) of the tube, t = cot(angle / 2), which peaks at 0.073. Over 342 sound
+// fillets (boxes, cylinders, cones, spheres, tori, concave and mixed selections, 15 to 330 degrees
+// of solid round the edge, variable radii, radii up to the face width) the largest share measured
+// is 0.0703; the 29 results that had lost the sphere are 18 to 174 times over the bound
+// (Scripts/repro/3755/).
+//
+// `reach` is measured on the result, on the faces the maker generated from the blended EDGES only.
+// Those are the blend's own strips, and their far boundaries are the contact lines. The faces
+// generated from a vertex are left out on purpose: the face that spans the hole is one of them, and
+// measuring it would make the bound as large as the damage. It is measured and not derived from
+// the radius because the contact line's distance depends on the angle and the curvature of the two
+// faces, which the radius does not carry (at a dihedral angle of 15 degrees it is 7.6 radii).
+//
+// The direction of every approximation is towards accepting. The blended edges are measured as
+// polylines and the largest gap between a polyline and its curve is added to `reach`; the strips
+// are sampled over their whole parameter box, which holds the face; and a volume difference below
+// what the volume integral resolves (kBlendVolumeResolution of the two volumes, the accuracy
+// occtVolumeMassProperties accepts a face at, #3625) is not counted. A result this cannot measure
+// (no solid, no strip, a throw while measuring) is accepted: this predicate refuses what it has
+// measured to be impossible and nothing else.
+//
+// It holds where each face turns through less than a right angle between the edge and its contact
+// line. Past that a point between them can be farther from the edge than the contact line is.
+constexpr double kBlendVolumeResolution = 1.0e-4;
+constexpr int    kFilletSpanSegments    = 64;
+
+// One contour of a fillet as it stood before Build(): its edges, and their polylines,
+// kFilletSpanSegments + 1 points an edge.
+struct OCCTFilletContourSpan
+{
+  std::vector<TopoDS_Edge> edges;
+  std::vector<gp_XYZ>      points;
+};
+
+struct OCCTFilletSpan
+{
+  std::vector<OCCTFilletContourSpan> contours;
+  double                             length = 0.0; // of every blended edge
+  double                             sag    = 0.0; // largest gap between a polyline and its curve
+};
+
+// The edges `fillet` will blend, tangent neighbours included. Read BEFORE Build(): a build appends
+// corner stripes that have no spine (#3588), and NbEdges reads the spine.
+inline OCCTFilletSpan occtFilletSpan(const BRepFilletAPI_MakeFillet& fillet)
+{
+  OCCTFilletSpan span;
+  try
+  {
+    const int contourCount = fillet.NbContours();
+    for (int ic = 1; ic <= contourCount; ++ic)
+    {
+      OCCTFilletContourSpan contour;
+      const int             edgeCount = fillet.NbEdges(ic);
+      for (int j = 1; j <= edgeCount; ++j)
+      {
+        const TopoDS_Edge& edge = fillet.Edge(ic, j);
+        if (edge.IsNull() || BRep_Tool::Degenerated(edge))
+          continue;
+        const BRepAdaptor_Curve curve(edge);
+        const double            first = curve.FirstParameter();
+        const double            step  = (curve.LastParameter() - first) / kFilletSpanSegments;
+        span.length += occtAdaptorArcLength(curve, first, curve.LastParameter());
+        contour.edges.push_back(edge);
+        for (int i = 0; i <= kFilletSpanSegments; ++i)
+        {
+          contour.points.push_back(curve.Value(first + step * i).XYZ());
+          if (i > 0)
+          {
+            const gp_XYZ& a    = contour.points[contour.points.size() - 2];
+            const gp_XYZ  half = 0.5 * (a + contour.points.back());
+            span.sag =
+              std::max(span.sag, (curve.Value(first + step * (i - 0.5)).XYZ() - half).Modulus());
+          }
+        }
+      }
+      if (!contour.edges.empty())
+        span.contours.push_back(std::move(contour));
+    }
+  }
+  catch (...)
+  {
+    occtRecordCaughtException(__func__);
+    span = OCCTFilletSpan(); // nothing measured: occtFilletResultIsLocal then accepts
+  }
+  return span;
+}
+
+inline double occtFilletDistanceToContour(const OCCTFilletContourSpan& contour, const gp_XYZ& point)
+{
+  double       best     = std::numeric_limits<double>::max();
+  const size_t perEdge  = kFilletSpanSegments + 1;
+  const size_t edgeSpan = contour.points.size() / perEdge;
+  for (size_t e = 0; e < edgeSpan; ++e)
+  {
+    for (size_t i = 0; i + 1 < perEdge; ++i)
+    {
+      const gp_XYZ& a       = contour.points[e * perEdge + i];
+      const gp_XYZ  along   = contour.points[e * perEdge + i + 1] - a;
+      const double  square  = along.SquareModulus();
+      const double  raw     = square > 0.0 ? (point - a).Dot(along) / square : 0.0;
+      const double  clamped = std::min(1.0, std::max(0.0, raw));
+      best                  = std::min(best, (point - (a + clamped * along)).SquareModulus());
+    }
+  }
+  return std::sqrt(best);
+}
+
+// How far the strips the maker generated from the blended edges reach from those edges' own
+// contours, or a negative number when the result holds no such strip. Read AFTER Build().
+inline double occtFilletReach(BRepFilletAPI_MakeFillet& fillet,
+                              const OCCTFilletSpan&     span,
+                              const TopoDS_Shape&       result)
+{
+  TopTools_IndexedMapOfShape inResult;
+  TopExp::MapShapes(result, TopAbs_FACE, inResult);
+  double reach = -1.0;
+  for (const OCCTFilletContourSpan& contour : span.contours)
+  {
+    TopTools_IndexedMapOfShape strips;
+    for (const TopoDS_Edge& edge : contour.edges)
+    {
+      for (const TopoDS_Shape& made : fillet.Generated(edge))
+      {
+        if (!made.IsNull() && made.ShapeType() == TopAbs_FACE && inResult.Contains(made))
+          strips.Add(made);
+      }
+    }
+    for (int k = 1; k <= strips.Extent(); ++k)
+    {
+      const TopoDS_Face& face = TopoDS::Face(strips(k));
+      for (TopExp_Explorer boundary(face, TopAbs_EDGE); boundary.More(); boundary.Next())
+      {
+        const TopoDS_Edge& edge = TopoDS::Edge(boundary.Current());
+        if (BRep_Tool::Degenerated(edge))
+          continue;
+        const BRepAdaptor_Curve curve(edge);
+        const double            first = curve.FirstParameter();
+        const double            step  = (curve.LastParameter() - first) / 16;
+        for (int i = 0; i <= 16; ++i)
+          reach =
+            std::max(reach,
+                     occtFilletDistanceToContour(contour, curve.Value(first + step * i).XYZ()));
+      }
+      TopLoc_Location location;
+      if (BRep_Tool::Surface(face, location).IsNull())
+        continue;
+      const BRepAdaptor_Surface surface(face);
+      double                    u0 = 0.0, u1 = 0.0, v0 = 0.0, v1 = 0.0;
+      BRepTools::UVBounds(face, u0, u1, v0, v1);
+      for (int i = 0; i <= 8; ++i)
+      {
+        for (int j = 0; j <= 8; ++j)
+        {
+          const gp_Pnt at = surface.Value(u0 + (u1 - u0) * i / 8, v0 + (v1 - v0) * j / 8);
+          reach           = std::max(reach, occtFilletDistanceToContour(contour, at.XYZ()));
+        }
+      }
+    }
+  }
+  return reach < 0.0 ? reach : reach + span.sag;
+}
+
+// The most a fillet over `span` can change the volume of its solid, given how far it reaches.
+inline double occtFilletVolumeBound(const OCCTFilletSpan& span, double reach)
+{
+  return M_PI * reach * reach * span.length
+         + 4.0 / 3.0 * M_PI * reach * reach * reach * static_cast<double>(span.contours.size());
+}
+
+// False when `result` differs from `input` by more volume than the blended edges can reach, which
+// no fillet of them can do. `span` is occtFilletSpan(fillet) as read before fillet.Build().
+inline bool occtFilletResultIsLocal(BRepFilletAPI_MakeFillet& fillet,
+                                    const OCCTFilletSpan&     span,
+                                    const TopoDS_Shape&       input,
+                                    const TopoDS_Shape&       result)
+{
+  if (input.IsNull() || result.IsNull() || span.contours.empty())
+    return true;
+  try
+  {
+    GProp_GProps before, after;
+    if (!occtVolumeMassProperties(input, before) || !occtVolumeMassProperties(result, after))
+      return true; // a shell or a face: no volume to compare
+    const double reach = occtFilletReach(fillet, span, result);
+    if (reach < 0.0)
+      return true; // no strip to measure
+    const double changed = std::abs(after.Mass() - before.Mass());
+    const double unresolved =
+      kBlendVolumeResolution * (std::abs(before.Mass()) + std::abs(after.Mass()));
+    if (changed <= occtFilletVolumeBound(span, reach) + unresolved)
+      return true;
+  }
+  catch (...)
+  {
+    occtRecordCaughtException(__func__);
+    return true; // not measured, so not refused
+  }
+  occtBlendRecordRefusal("fillet changed the volume by more than its blended edges can reach");
+  return false;
+}
+
 // occtFilletAddEdges plus the build-and-wrap half: the guard, the perform/check/result triad, and
 // the catch(...) that turns any OCCT failure into nullptr. This is the whole body of the three
 // edge-list fillet entry points bar their radius law.
@@ -3581,12 +3808,14 @@ OCCTShapeRef occtShapeFilletEdgeList(OCCTShapeRef   shape,
                             declinedEdgeIndices,
                             outDeclinedCount);
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
 
     TopoDS_Shape result = fillet.Shape();
-    if (!occtBlendResultIsAnswer(shape->shape, result))
+    if (!occtBlendResultIsAnswer(shape->shape, result)
+        || !occtFilletResultIsLocal(fillet, span, shape->shape, result))
       return nullptr;
 
     return new OCCTShape(result);

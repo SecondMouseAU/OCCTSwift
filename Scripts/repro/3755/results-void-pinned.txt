@@ -1,0 +1,9 @@
+cube 10 less a central sphere r 5, every straight edge: edges 12, in: shells 2 faces 7 V 476.401224; out: valid 1 shells 1 faces 26 V 993.729349; change +517.328125 bound 100.5310 share 5.1460
+cube 10 less a central sphere r 5, one edge: edges 1, in: shells 2 faces 7 V 476.401224; out: valid 1 shells 1 faces 7 V 999.463495; change +523.062271 bound 8.3776 share 62.4360
+cube 10 less a central sphere r 4.9, every straight edge: edges 12, in: shells 2 faces 7 V 507.193021; out: valid 1 shells 2 faces 27 V 500.922370; change -6.270651 bound 100.5310 share 0.0624
+cube 10 less a central sphere r 4.9, one edge: edges 1, in: shells 2 faces 7 V 507.193021; out: valid 1 shells 2 faces 8 V 506.656517; change -0.536505 bound 8.3776 share 0.0640
+cube 10 less a central sphere r 3, every straight edge: edges 12, in: shells 2 faces 7 V 886.902664; out: valid 1 shells 2 faces 27 V 880.632014; change -6.270651 bound 100.5310 share 0.0624
+cube 10 less a central sphere r 3, one edge: edges 1, in: shells 2 faces 7 V 886.902664; out: valid 1 shells 2 faces 8 V 886.366160; change -0.536505 bound 8.3776 share 0.0640
+cube 10 less a central sphere r 1, every straight edge: edges 12, in: shells 2 faces 7 V 995.811210; out: valid 1 shells 2 faces 27 V 989.540559; change -6.270651 bound 100.5310 share 0.0624
+cube 10 less a central sphere r 1, one edge: edges 1, in: shells 2 faces 7 V 995.811210; out: valid 1 shells 2 faces 8 V 995.274705; change -0.536505 bound 8.3776 share 0.0640
+cube 10 less a central cube 4, every straight edge (the void's too): edges 24, in: shells 2 faces 12 V 936.000000; out: valid 1 shells 2 faces 52 V 932.137167; change -3.862833 bound 144.5133 share 0.0267

@@ -759,12 +759,15 @@ OCCTShapeRef OCCTShapeFilletEvolving(OCCTShapeRef                 shape,
                             declinedEdgeIndices,
                             outDeclinedCount);
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
 
     TopoDS_Shape result = fillet.Shape();
     if (!occtBlendResultIsAnswer(shape->shape, result)) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(fillet, span, shape->shape, result)) // #3755
       return nullptr;
     return new OCCTShape(result);
   }
@@ -1226,11 +1229,14 @@ OCCTShapeRef OCCTFilletBuilderBuild(OCCTFilletBuilderRef builder)
         return nullptr; // a refusal is control flow, not a diagnostic
     }
     // #3588: a maker that has never run, so a second build answers what a first one would.
-    auto& aMaker = builder->state.build();
+    auto&                aMaker = builder->state.build();
+    const OCCTFilletSpan span   = occtFilletSpan(aMaker); // #3755, read before the build
     aMaker.Build();
     if (!aMaker.IsDone())
       return nullptr;
     if (!occtBlendResultIsValid(aMaker.Shape())) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(aMaker, span, builder->state.shape(), aMaker.Shape())) // #3755
       return nullptr;
     return new OCCTShape(aMaker.Shape());
   }
@@ -2045,10 +2051,13 @@ OCCTShapeRef OCCTShapeFillet(OCCTShapeRef shape, double radius)
       explorer.Next();
     }
 
+    const OCCTFilletSpan span = occtFilletSpan(fillet); // #3755, read before the build
     fillet.Build();
     if (!fillet.IsDone())
       return nullptr;
     if (!occtBlendResultIsAnswer(shape->shape, fillet.Shape())) // #3200
+      return nullptr;
+    if (!occtFilletResultIsLocal(fillet, span, shape->shape, fillet.Shape())) // #3755
       return nullptr;
     return new OCCTShape(fillet.Shape());
   }
