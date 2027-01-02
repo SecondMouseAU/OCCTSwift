@@ -26,6 +26,12 @@ single radius.
 
 ## Unreleased
 
+### STEP export states a material density in gram per cubic centimetre, on a kernel with patch `0113` (#3701)
+
+A STEP file written with a material density (`AssemblyNode.setPhysicalMaterial`) stated the density's unit as gram^3 centimetre^2, because `STEPCAFControl_Writer::writeMaterials` gave the two elements of the derived unit the exponents 3 and 2. Carried patch `0113` writes 1 and -3, which is g/cm3. OCCT's own reader ignores the exponents, so a density read back through OCCTSwift was and is the same value; the difference is to another CAD system or a checker that honours the unit.
+
+The patch is carried and **not yet in the pinned kernel**: the file changes at the repin that pins it. `Kernel.hasFix("F0113")` answers `true` on a kernel that writes the corrected unit. Reported upstream by another party as [OCCT#1690](https://github.com/Open-Cascade-SAS/OCCT/issues/1690); reproducer in `Scripts/repro/3701/`.
+
 ### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
 
 The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.
