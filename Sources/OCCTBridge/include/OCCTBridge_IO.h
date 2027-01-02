@@ -538,31 +538,39 @@ void OCCTMessengerRemoveAllPrinters(OCCTMessengerRef _Nonnull messenger);
 
 /// Begin capturing everything OCCT sends through `Message::DefaultMessenger()`, process-wide.
 ///
-/// Detaches every printer currently attached to the default messenger and attaches one that
-/// accumulates into a buffer this bridge owns, so OCCT's own output stops reaching stdout and
-/// becomes readable instead. Both halves are the point: a scope whose expected OCCT output is
-/// known can assert on it rather than only silencing it, and an absent message then fails the
-/// assertion instead of passing unnoticed.
+/// OCCT's own output stops reaching the host's printers and accumulates in a buffer this bridge
+/// owns, so it becomes readable instead. Both halves are the point: a scope whose expected OCCT
+/// output is known can assert on it rather than only silencing it, and an absent message then
+/// fails the assertion instead of passing unnoticed.
+///
+/// The messenger's printer list is not changed by this call (#3567). The bridge attaches one relay
+/// printer to the messenger when the image loads and moves the printers that were there behind it;
+/// the relay hands each message to them, or to the capture while one is in force. So a thread that
+/// is printing through OCCT while another begins or ends a capture is safe: `Message_Messenger`
+/// walks its list with no lock, and clearing that list under a printing thread is what used to
+/// fault. The one exception is a host that attached a printer to the messenger directly, through
+/// C++, since load: this call moves it behind the relay, and that one write is as unsynchronised
+/// as the host's own.
 ///
 /// PROCESS-WIDE and not per-thread, because `Message::DefaultMessenger()` is one static object
 /// that every OCCT translation unit prints through, and because a reader such as
-/// `Transfer_ProcessForFinder::SetMessenger` copies that handle rather than its printers. So this
-/// is not safe to use from one thread while another is doing OCCT work whose output matters.
+/// `Transfer_ProcessForFinder::SetMessenger` copies that handle rather than its printers. So the
+/// text holds whatever any thread printed while the capture was in force, and a thread whose OCCT
+/// output matters to the host loses it to the capture.
 ///
-/// Returns false and captures nothing when a capture is already in force. Nesting would detach
-/// the outer capture's own printer and the outer scope would then miss every message the inner one
-/// saw, which is the opposite of what a nested scope should do.
+/// Returns false and captures nothing when a capture is already in force. A nested capture would
+/// take the messages the outer scope is collecting, which is the opposite of what a nested scope
+/// should do.
 ///
-/// The attached printer filters on gravity exactly as `Message_PrinterOStream` does, at
-/// `Message_Info`, which is the level OCCT's own default printer uses. A `Message_Trace` message is
-/// therefore absent from the capture for the same reason it is absent from stdout.
+/// The capture filters on gravity exactly as `Message_PrinterOStream` does, at `Message_Info`,
+/// which is the level OCCT's own default printer uses. A `Message_Trace` message is therefore
+/// absent from the capture for the same reason it is absent from stdout.
 bool OCCTDefaultMessengerBeginCapture(void);
 
 /// End the capture `OCCTDefaultMessengerBeginCapture` began, and return what it collected.
 ///
-/// Detaches the capturing printer and re-attaches the printers that were detached, so a host that
-/// had customised the default messenger gets its own printers back. A printer attached DURING the
-/// capture is left attached.
+/// Messages go to the host's printers again. Nothing is attached or detached, so a printer the
+/// host attached DURING the capture is where it was.
 ///
 /// Each message is one line terminated by `\n`, which is what `Message_PrinterOStream` writes.
 /// Past 1 MiB the text stops growing and gains one `[OCCTSwift: messenger capture truncated ...]`
@@ -576,11 +584,12 @@ const char* _Nullable OCCTDefaultMessengerEndCapture(void);
 /// Whether a capture is in force.
 bool OCCTDefaultMessengerIsCapturing(void);
 
-/// How many printers are attached to `Message::DefaultMessenger()` right now.
+/// How many printers a message sent through `Message::DefaultMessenger()` reaches right now.
 ///
-/// 1 in a process that has not touched it: OCCT's own `std::cout` printer. This is the only
-/// observable that distinguishes a capture which put the detached printers back from one which did
-/// not, so it is what a test of the capture asserts on either side of the scope.
+/// 1 in a process that has not touched it: OCCT's own `std::cout` printer, which sits behind the
+/// bridge's relay. Inside a capture it is also 1, the capture itself, and that is what says the
+/// output was redirected rather than duplicated. A printer the host attached to the messenger
+/// directly is counted in both.
 int OCCTDefaultMessengerPrinterCount(void);
 
 /// The lowest trace level among the printers that print to the host's stream on
@@ -591,9 +600,9 @@ int OCCTDefaultMessengerPrinterCount(void);
 /// reaches some printer exactly when this is at most G. OCCT's own default printer has trace level
 /// `Message_Info`, so a process that has not touched it reads 1.
 ///
-/// While a capture is in force the printers read are the ones the capture set aside, not the
-/// capture's own accumulating one, because the host's level is the subject and the capture's is an
-/// implementation detail of the scope.
+/// The printers read are the host's, inside a capture and outside it: the ones behind the bridge's
+/// relay and any the host attached to the messenger directly. The relay and the capture have no
+/// level of their own to report, because the host's level is the subject.
 int OCCTDefaultMessengerTraceLevel(void);
 
 /// Set the trace level of every printer `OCCTDefaultMessengerTraceLevel` reads, which is what
@@ -605,8 +614,10 @@ int OCCTDefaultMessengerTraceLevel(void);
 /// write prints and keeps every warning, alarm and failure. Returns how many printers were changed:
 /// 0 when there are none, and -1 for a level outside 0...4 or on a failure.
 ///
-/// PROCESS-WIDE, like the messenger. It is an unsynchronised write to a field another thread's
-/// printing reads, exactly as in DRAW, so set it once before OCCT work starts on other threads.
+/// PROCESS-WIDE, like the messenger. For the printers behind the bridge's relay the write is made
+/// under the mutex the relay holds while it hands them a message, so a thread that is printing
+/// does not read it half-written (#3567). For a printer the host attached to the messenger
+/// directly it is an unsynchronised write, exactly as in DRAW.
 int OCCTDefaultMessengerSetTraceLevel(int level);
 
 /// Create a new empty report

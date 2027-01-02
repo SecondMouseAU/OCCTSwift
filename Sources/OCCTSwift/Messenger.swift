@@ -75,11 +75,12 @@ extension Messenger {
         OCCTDefaultMessengerIsCapturing()
     }
 
-    /// How many printers are attached to OCCT's default messenger right now.
+    /// How many printers a message sent through OCCT's default messenger reaches right now.
     ///
-    /// `1` in a process that has not touched it: OCCT's own `std::cout` printer. This is the only
-    /// observable that distinguishes a capture which put the detached printers back from one which
-    /// did not, so it is what a test of the capture checks either side of the scope.
+    /// `1` in a process that has not touched it: OCCT's own `std::cout` printer. Inside
+    /// ``capturingDefaultOutput(_:)`` it is also `1`, the capture itself, which is what says the
+    /// output was redirected and not duplicated. The same figure either side of a scope says the
+    /// host's printers are where they were.
     ///
     /// ```swift
     /// let before = Messenger.defaultPrinterCount
@@ -98,8 +99,8 @@ extension Messenger {
     /// them, because that answers the question a caller asks: a message of gravity `g` reaches some
     /// printer exactly when this is at most `g`.
     ///
-    /// Inside ``capturingDefaultOutput(_:)`` this reads the printers the capture set aside, the
-    /// ones that print to the host's stream, and not the capture's own accumulating printer.
+    /// Inside ``capturingDefaultOutput(_:)`` this still reads the printers that print to the
+    /// host's stream, not the capture, which has no level of its own.
     ///
     /// ```swift
     /// // `.info` unless something has raised it; nil only when OCCT has no printer at all
@@ -139,11 +140,12 @@ extension Messenger {
     /// `Message::SendInfo()` calls inside OCCT's work session, so no per-export switch could stop
     /// them either.
     ///
-    /// It is process-wide and is **not synchronised** with a thread that is printing, exactly as in
-    /// DRAW: set it once, before OCCT work starts on other threads. Inside
-    /// ``capturingDefaultOutput(_:)`` it changes the printers the capture set aside and leaves the
-    /// capture's own alone, so the level takes effect when the scope ends and the captured text is
-    /// the same whatever it is set to.
+    /// It is process-wide: every thread's OCCT output is filtered by it from the moment it is set.
+    /// The write is made under the lock OCCTSwift holds while it hands a message to those printers,
+    /// so a thread that is printing at that moment is not disturbed. Inside
+    /// ``capturingDefaultOutput(_:)`` it changes the host's printers and not the capture, so the
+    /// level takes effect when the scope ends and the captured text is the same whatever it is set
+    /// to.
     ///
     /// - Parameter level: the lowest gravity a printer will still print. `.trace` prints everything
     ///   and `.fail` only failures.
@@ -156,10 +158,10 @@ extension Messenger {
 
     /// Run `body` with everything OCCT prints captured, and return both its value and that text.
     ///
-    /// For the duration of `body`, every printer attached to `Message::DefaultMessenger()` is
-    /// detached and replaced by one that accumulates, so OCCT's output stops reaching standard
-    /// output and becomes readable instead. The printers come back when the scope exits, including
-    /// when `body` throws.
+    /// For the duration of `body`, what OCCT sends through `Message::DefaultMessenger()`
+    /// accumulates instead of going to the messenger's printers, so OCCT's output stops reaching
+    /// standard output and becomes readable instead. The printers get it again when the scope
+    /// exits, including when `body` throws.
     ///
     /// ```swift
     /// let (shape, occtOutput) = Messenger.capturingDefaultOutput {
@@ -181,13 +183,17 @@ extension Messenger {
     /// `[OCCTSwift: messenger capture truncated ...]` line, so it is bounded but never silently
     /// short.
     ///
-    /// ## Why this does not nest, and is not concurrency-safe
+    /// ## Why this does not nest, and what another thread sees
     ///
-    /// `Message::DefaultMessenger()` is one process-wide static. A nested capture would detach the
-    /// outer capture's own printer and the outer scope would then miss every message the inner one
-    /// saw, so an attempt to nest captures nothing and reports `nil`; `body` still runs. For the
-    /// same reason, OCCT work on another thread during the scope has its output captured here, so
-    /// use this around work the calling thread owns.
+    /// `Message::DefaultMessenger()` is one process-wide static. A nested capture would take the
+    /// messages the outer scope is collecting, so an attempt to nest captures nothing and reports
+    /// `nil`; `body` still runs. For the same reason, OCCT work on another thread during the scope
+    /// has its output captured here, so use this around work the calling thread owns.
+    ///
+    /// That is the whole of the effect on another thread: its output lands in this scope's text.
+    /// Starting or ending a capture while another thread is in the middle of OCCT work is safe.
+    /// Before the fix for #3567 it was not: a capture rewrote the messenger's printer list under a
+    /// thread that was printing, which could end the process or fail that thread's STEP export.
     ///
     /// `body` is synchronous for that reason too: a scope that could suspend would silence OCCT for
     /// whatever ran in between.

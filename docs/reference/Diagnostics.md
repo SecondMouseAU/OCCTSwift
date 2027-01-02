@@ -282,7 +282,7 @@ and a successful STEP export writes a seven-line `Statistics on Transfer (Write)
 
 ### `Messenger.capturingDefaultOutput(_:)`
 
-Runs a closure with every printer on the default messenger detached and replaced by one that accumulates, then puts the printers back and returns what it collected.
+Runs a closure with everything OCCT sends through the default messenger accumulated instead of printed, then returns what it collected. The messenger's printers get OCCT's output again when the closure returns.
 
 ```swift
 public static func capturingDefaultOutput<T>(
@@ -294,9 +294,10 @@ Both halves matter, and the second is the point: a scope whose expected OCCT out
 
 - **Returns:** `body`'s value, and the captured text. `nil` means no capture ran; an **empty string** means one ran and OCCT said nothing. Those are different answers, and a caller that conflates them reads silence it never observed.
 - **Format:** one line per message, terminated by `\n`, which is what `Message_PrinterOStream` writes. Past 1 MiB the text stops growing and gains one `[OCCTSwift: messenger capture truncated ...]` line, so it is bounded but never silently short.
-- **Gravity:** the attached printer filters at `Message_Info`, the level OCCT's own default printer uses, so a `Message_Trace` message is absent from the capture for the same reason it is absent from standard output.
-- **Does not nest, and is not concurrency-safe.** `Message::DefaultMessenger()` is one static. A nested capture would detach the outer capture's printer and the outer scope would lose every message the inner one saw, so an attempt to nest captures nothing and reports `nil` while `body` still runs. OCCT work on another thread during the scope has its output captured here too.
-- **OCCT:** `Message::DefaultMessenger()`, `Message_Messenger::ChangePrinters`/`AddPrinter`/`RemovePrinter`, and a `Message_Printer` subclass in `OCCTBridge_IO_Diagnostics.mm`.
+- **Gravity:** the capture filters at `Message_Info`, the level OCCT's own default printer uses, so a `Message_Trace` message is absent from the capture for the same reason it is absent from standard output.
+- **Does not nest.** `Message::DefaultMessenger()` is one static. A nested capture would take the messages the outer scope is collecting, so an attempt to nest captures nothing and reports `nil` while `body` still runs.
+- **Another thread's OCCT output lands in the capture, and that is the only effect on it.** Starting or ending a capture while another thread is in the middle of OCCT work is safe. The bridge attaches one relay printer to the messenger when the image loads, moves the printers that were there behind it, and never writes the messenger's printer list again: the relay hands each message to those printers, or to the capture while one is in force, under a lock it takes for every message. `Message_Messenger::Send` walks its list with no lock, and until #3567 a capture cleared and refilled that list under whichever thread was printing. A STEP export on a second thread then ended the process with a fault inside `Message_Messenger::Send` in 21 of 22 runs of a two-thread loop. The valid export that failed with `IFSelect_RetFail` beside a capturing test suite is the same fault, caught: OCCT's signal handler turned it into an exception inside the transfer, which printed `TransferWriteShape, EXCEPTION : SIGSEGV` into the capture and reported the export as failed.
+- **OCCT:** `Message::DefaultMessenger()`, `Message_Messenger::ChangePrinters`/`AddPrinter` (at load only), and a `Message_Printer` subclass in `OCCTBridge_IO_Diagnostics.mm`.
 - **Example:**
   ```swift
   let (shape, occtOutput) = Messenger.capturingDefaultOutput {
@@ -325,7 +326,7 @@ public static var defaultPrinterCount: Int
 public static var isDefaultOutputCaptured: Bool
 ```
 
-`defaultPrinterCount` is `1` in a process that has not touched the default messenger: OCCT's own `std::cout` printer. It is the only observable that distinguishes a capture which put the detached printers back from one which did not, and exactly one printer *inside* a scope is what says the output was redirected rather than duplicated. Both are what `Issue3021DefaultMessengerCaptureTests` asserts on either side of a scope, and what the wasm spike reports as its `occt-output-capture` case.
+`defaultPrinterCount` is how many printers a message reaches: `1` in a process that has not touched the default messenger, OCCT's own `std::cout` printer. The same figure either side of a scope says the host's printers are where they were, and exactly one *inside* a scope, the capture itself, is what says the output was redirected rather than duplicated. Both are what `Issue3021DefaultMessengerCaptureTests` asserts on either side of a scope, and what the wasm spike reports as its `occt-output-capture` case.
 
 ### `Messenger.defaultTraceLevel` and `Messenger.setDefaultTraceLevel(_:)`
 
@@ -339,8 +340,8 @@ OCCT's own control over the chatter, and the one its DRAW harness exposes as `dt
 
 - **`defaultTraceLevel`:** the **lowest** level among the printers that print to the host's stream, or `nil` when there are none. The lowest because that answers the question a caller asks: a message of gravity `g` reaches some printer exactly when this is at most `g`. `.info` in a process that has not touched it.
 - **`setDefaultTraceLevel(_:)`:** sets every such printer, returns `true` when at least one changed. It does nothing else.
-- **Inside `capturingDefaultOutput`** both act on the printers the capture set aside, the host's, and leave the capture's own accumulating printer alone. So a level set during a scope is the level after it, and the captured text is the same whatever the level is.
-- **Not synchronised.** It is a write to a field another thread's printing reads, exactly as in DRAW: set it once, before OCCT work starts on other threads.
+- **Inside `capturingDefaultOutput`** both act on the host's printers and not on the capture, which has no level of its own. So a level set during a scope is the level after it, and the captured text is the same whatever the level is.
+- **Process-wide, and safe to set while another thread prints.** Every thread's OCCT output is filtered by it from the moment it is set. The write is made under the lock the bridge's relay holds while it hands a message to those printers (#3567). A printer attached to the messenger directly through C++ is outside that lock, and for it the write is unsynchronised, exactly as in DRAW.
 - **Not done for you, deliberately.** OCCT's convention is that the host owns the messenger; its writers print unconditionally and leave the level to whoever embeds them. Two of the four messages a STEP write sends are `Message::SendInfo()` calls inside OCCT's work session, so no per-export switch could stop them either. `Scripts/repro/3029-step-write-statistics/` has the measurements and the OCCT call sites.
 - **OCCT:** `Message_Printer::SetTraceLevel` and `GetTraceLevel` over `Message::DefaultMessenger()->Printers()`.
 - **Example:**
