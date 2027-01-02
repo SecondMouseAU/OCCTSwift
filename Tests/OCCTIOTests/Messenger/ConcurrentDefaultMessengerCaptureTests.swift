@@ -85,7 +85,8 @@ import Testing
 
             #expect(
                 failures.isEmpty,
-                "\(failures.count) of \(exports) exports failed; the first: \(failures.first ?? "")")
+                "\(failures.count) of \(exports) exports failed; the first: \(failures.first ?? "")"
+            )
             #expect(wrongPayloads == 0, "\(wrongPayloads) of \(exports) exports were cut short")
             // Without this the loop above proves nothing: a neighbour that never captured leaves
             // the exports alone whatever the bridge does.
