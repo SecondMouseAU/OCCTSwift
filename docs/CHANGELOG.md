@@ -26,6 +26,10 @@ single radius.
 
 ## Unreleased
 
+### The probe acknowledgements are keyed to the pinned kernel again, and a repin that retires them is reported (#3728)
+
+`Scripts/check-766-probe-reproduction.py`'s `ACKNOWLEDGED` rows were still keyed to `kernel-8.0.2-c1`, so on the c2, c3 and c4 pins four probes that record the unpatched kernel on purpose failed as `DIFF-VALUES`. The four were run again on `kernel-8.0.2-c4` and re-keyed, and `766-stress-builder-lifecycle`, whose transcript records the second `Build()` of a fillet that carried patches `0099` and `0100` fix, is acknowledged beside them. The run now names any row keyed to a release tag other than the pinned one, `--self-test` fails on one, and re-adjudicating the rows is step 3b-2 of "Shipping a rebuild" in `docs/guides/building-occt.md`.
+
 ### The kernel is `kernel-8.0.2-c4`: a curve that did not converge is no longer accepted, and a faster self-intersection check (#3745, #3747)
 
 The carry kernel is rebuilt on OCCT `V8_0_2` with eighty-one carried patches, two of them new, and the wasm kernel with it.
