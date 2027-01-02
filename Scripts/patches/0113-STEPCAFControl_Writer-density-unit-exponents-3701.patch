@@ -1,0 +1,41 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Data Exchange - STEP export writes a material density in gram^3 centimetre^2
+
+STEPCAFControl_Writer::writeMaterials builds the unit of a material density as a DERIVED_UNIT of
+gram to the power 3 and centimetre to the power 2. A mass density is gram to the power 1 and
+centimetre to the power -3, which is the form Open-Cascade-SAS/OCCT#1690 quotes from the CAx-IF
+recommended practice for material identification and density.
+
+STEPCAFControl_Reader::ReadMaterials does not read the exponents: it divides the value by the
+cube of the length factor of whatever length unit the derived unit holds. So a file written
+before and after this change reads back to the same density in OCCT, and only a reader that
+honours the unit sees the difference.
+
+Measured on V8_0_2 with the carried patches: a box with a material of density 7.85 writes
+DERIVED_UNIT_ELEMENT(<gram>,3.) and DERIVED_UNIT_ELEMENT(<centimetre>,2.) before the change and
+DERIVED_UNIT_ELEMENT(<gram>,1.) and DERIVED_UNIT_ELEMENT(<centimetre>,-3.) after it, and reads
+back as 7.85 both times.
+
+Reported upstream by another party as Open-Cascade-SAS/OCCT#1690 (open, no fix on IR as of
+2027-01-02). Tracked as SecondMouseAU/OCCTSwift#3701.
+
+---
+diff --git a/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Writer.cxx b/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Writer.cxx
+index a08580df56..d87fc1e302 100644
+--- a/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Writer.cxx
++++ b/src/DataExchange/TKDESTEP/STEPCAFControl/STEPCAFControl_Writer.cxx
+@@ -5499,12 +5499,12 @@
+           occ::handle<StepBasic_SiUnitAndMassUnit> aSMU = new StepBasic_SiUnitAndMassUnit;
+           aSMU->SetName(StepBasic_sunGram);
+           occ::handle<StepBasic_DerivedUnitElement> aDUE1 = new StepBasic_DerivedUnitElement;
+-          aDUE1->Init(aSMU, 3.0);
++          aDUE1->Init(aSMU, 1.0);
+           // length
+           occ::handle<StepBasic_SiUnitAndLengthUnit> aSLU = new StepBasic_SiUnitAndLengthUnit;
+           aSLU->Init(true, StepBasic_spCenti, StepBasic_sunMetre);
+           occ::handle<StepBasic_DerivedUnitElement> aDUE2 = new StepBasic_DerivedUnitElement;
+-          aDUE2->Init(aSLU, 2.0);
++          aDUE2->Init(aSLU, -3.0);
+           // other
+           occ::handle<NCollection_HArray1<occ::handle<StepBasic_DerivedUnitElement>>> aHADUE =
+             new NCollection_HArray1<occ::handle<StepBasic_DerivedUnitElement>>(1, 2);

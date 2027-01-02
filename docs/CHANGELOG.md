@@ -26,6 +26,12 @@ single radius.
 
 ## Unreleased
 
+### STEP export states a material density in gram per cubic centimetre, on a kernel with patch `0113` (#3701)
+
+A STEP file written with a material density (`AssemblyNode.setPhysicalMaterial`) stated the density's unit as gram^3 centimetre^2, because `STEPCAFControl_Writer::writeMaterials` gave the two elements of the derived unit the exponents 3 and 2. Carried patch `0113` writes 1 and -3, which is g/cm3. OCCT's own reader ignores the exponents, so a density read back through OCCTSwift was and is the same value; the difference is to another CAD system or a checker that honours the unit.
+
+The patch is carried and **not yet in the pinned kernel**: the file changes at the repin that pins it. `Kernel.hasFix("F0113")` answers `true` on a kernel that writes the corrected unit. Reported upstream by another party as [OCCT#1690](https://github.com/Open-Cascade-SAS/OCCT/issues/1690); reproducer in `Scripts/repro/3701/`.
+
 ### The loft recipe in the Booleans cookbook refuses a negative `signedVolume` instead of turning it (#3742)
 
 "Trust a loft result before cutting with it" used to take `orientedForward()` of the loft and then require `isSelfIntersecting() == false`, which accepts a loft whose wall lies on itself: a cylinder lofted through z = 0, 10 and 5 reads `signedVolume == -62.83`, and turned it reads `+62.83`, `isValid == true` and `isSelfIntersecting() == false`. The kernel already reverses an inward-facing loft, so a loft that is still negative is refused:

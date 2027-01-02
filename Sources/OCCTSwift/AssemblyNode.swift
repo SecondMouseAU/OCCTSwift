@@ -1258,7 +1258,9 @@ extension AssemblyNode {
     ///   - name: Material name.
     ///   - description: Free text.
     ///   - density: Density in g/cm3, the unit OCCT's STEP reader and writer use. A value that is
-    ///     not above 0 leaves the density out of the file.
+    ///     not above 0 leaves the density out of the file. A kernel without the fix `"F0113"`
+    ///     (``Kernel/hasFix(_:)``) states that unit in the file as gram^3 centimetre^2; OCCT
+    ///     reads the value back unchanged, and a reader that honours the unit does not.
     ///   - densityName: Name of the density measure.
     ///   - densityValueType: STEP measure type of the density.
     /// - Returns: `true` if the material was recorded.

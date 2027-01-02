@@ -235,6 +235,14 @@ let occtTarget: Target =
         //         of OCCT#1634. #3747 stays open for its other cost
         //         Pinned by kernel-8.0.2-c4
         //
+        // Carried after that asset was built, and so on disk and in no pinned kernel:
+        //
+        //   0113: STEPCAFControl_Writer writes a material density in gram per cubic centimetre
+        //         (#3701). NOT in kernel-8.0.2-c4. It corrects two exponents in the written file,
+        //         which OCCT's own reader ignores, so no result inside the kernel differs;
+        //         PhysicalMaterialSTEPTests reads the file and branches on Kernel.hasFix("F0113").
+        //         0111 and 0112 are the numbers of two patches prepared for the v5 kernel line.
+        //
         // This list said "fifteen" above a list of eleven until the release check ran, which is the
         // #585 failure shape in miniature: `ls Scripts/patches/*.patch | wc -l` agreed with the count
         // while the enumeration next to it did not.
@@ -334,8 +342,9 @@ let occtTarget: Target =
         // which is what they were built to do; if a later asset repeats either stray the finding comes
         // back rather than staying suppressed.
         //
-        // The pinned asset lacks none of them: it holds eighty-one and Scripts/patches/ holds
-        // eighty-one patches. 0109 and 0110 were carried after kernel-8.0.2-c3 and are pinned by
+        // The pinned asset lacks one of them, 0113 (#3701): it holds eighty-one and Scripts/patches/
+        // holds eighty-two patches, so that one is exercised by no CI job until the next repin.
+        // 0109 and 0110 were carried after kernel-8.0.2-c3 and are pinned by
         // kernel-8.0.2-c4; 0081 to 0108 were carried after kernel-8.0.2-c2 and are pinned by
         // kernel-8.0.2-c3. 0079 (#3506) and 0080 (#3509) were carried
         // after v4.0.0-kernel.8 and were pinned by v4.0.0-kernel.9; the rows for 0053 through
@@ -386,8 +395,9 @@ let occtTarget: Target =
         // wrong: InitializeMissingParameters is also the REPAIR that re-sets DirectFaces on an actor a
         // STEPCAFControl_Reader has left with empty OperationsFlags, which is #280's exact mechanism.
         // kernel-integration.yml caught it on main. See Scripts/patches/README.md's retired 0035 entry.
-        // Scripts/patches/ holds eighty-one patches and the pinned asset holds the same eighty-one,
-        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 81 against a list of 81. The
+        // Scripts/patches/ holds eighty-two patches and the pinned asset holds eighty-one of them,
+        // enumerated above. `ls Scripts/patches/*.patch | wc -l` answers 82 against a list of 81,
+        // and the one the asset lacks is 0113, written up after the enumeration. The
         // v4.0.0-kernel.4 rebuild closed the divergence that 0044 had
         // opened and that 0045 through 0052 widened, the v4.0.0-kernel.5 rebuild closed the one that
         // 0053 through 0057 opened, the v4.0.0-kernel.6 rebuild closed the one that 0058 and 0059
