@@ -1,0 +1,103 @@
+From: OCCTSwift ecosystem <noreply@secondmouse.au>
+Subject: [PATCH] Modeling Algorithms - GuideTrihedronPlan must not interpolate a guess across the ends of a closed guide
+
+GeomFill_GuideTrihedronPlan::Init samples, at 20 parameters of the path, the parameter on the
+guide where the plane normal to the path meets it nearest the path. D0 and D1 interpolate
+between two samples for the first guess of math_FunctionRoot and use the root it returns.
+Init brings neighbouring samples into one period only when the guide is periodic, and
+BRepAdaptor_CompCurve, the guide BRepFill_PipeShell passes, never is. On a closed guide the
+nearest intersection passes the ends of the guide's range somewhere along the path, so one pair
+of samples lies at the two ends of the range. A guess interpolated between them is on the far
+side of the guide, and the root found from it is the far intersection of the plane.
+BRepFill_PipeShell::Set moves the origin of a closed guide next to the start of the path, so
+this pair is the first one whenever the intersection there falls just before the origin.
+
+When the two samples around the parameter differ by more than a sixth of the guide's range, the
+bound Init already uses for its own check, take the guess from the intersection of the guide
+with the plane, nearest the path, as Init does for its samples. Other parameters are evaluated
+as before.
+
+Measured on V8_0_2 with the carried patches, by linking the changed file ahead of the library:
+a square swept along a closed spline with a closed spline guide had 122 of 4001 normals off by
+up to 14.3 degrees, ErrorOnSurface 0.276 and 1004 poles per face; after the change none is off,
+ErrorOnSurface is 1.0e-4 with 102 poles. A circle swept with a concentric circular guide
+starting 0.05 rad after the path goes from ErrorOnSurface 1.1 to 2.7e-5.
+
+Tracked as SecondMouseAU/OCCTSwift#3684.
+
+---
+--- a/src/ModelingAlgorithms/TKGeomAlgo/GeomFill/GeomFill_GuideTrihedronPlan.cxx
++++ b/src/ModelingAlgorithms/TKGeomAlgo/GeomFill/GeomFill_GuideTrihedronPlan.cxx
+@@ -61,6 +61,50 @@
+   else if (Diff < -Period / 2)
+   {
+     Current += Period;
++  }
++}
++
++//=================================================================================================
++
++//! Returns false if the samples of Init on the two sides of theParam are far apart on the guide,
++//! which happens where the nearest intersection passes the ends of a closed guide that is not
++//! periodic. A value interpolated between them is then not a guess of the root.
++static bool IsGuessReliable(const NCollection_HArray2<gp_Pnt2d>& thePoles,
++                            const double                         theParam,
++                            const double                         theMaxDiff)
++{
++  for (int i = thePoles.LowerCol(); i < thePoles.UpperCol(); i++)
++  {
++    if (theParam <= thePoles.Value(1, i + 1).X() || i + 1 == thePoles.UpperCol())
++    {
++      return std::abs(thePoles.Value(1, i + 1).Y() - thePoles.Value(1, i).Y()) <= theMaxDiff;
++    }
++  }
++  return true;
++}
++
++//=================================================================================================
++
++//! Sets theW to the parameter of the intersection of the guide with the plane
++//! normal to theTangent at theP that is nearest to theP, as Init does for its samples.
++static void NearestOnGuide(const gp_Pnt&                       theP,
++                           const gp_Vec&                       theTangent,
++                           const occ::handle<Adaptor3d_Curve>& theGuide,
++                           double&                             theW)
++{
++  occ::handle<GeomAdaptor_Surface> aPlane =
++    new GeomAdaptor_Surface(new Geom_Plane(theP, theTangent));
++  IntCurveSurface_HInter anInter;
++  anInter.Perform(theGuide, aPlane);
++  double aDistMin = RealLast();
++  for (int i = 1; i <= anInter.NbPoints(); i++)
++  {
++    const double aDist = theP.Distance(anInter.Point(i).Pnt());
++    if (aDist < aDistMin)
++    {
++      aDistMin = aDist;
++      theW     = anInter.Point(i).W();
++    }
+   }
+ }
+ 
+@@ -225,6 +269,10 @@
+ 
+   // initialisation de la recherche
+   InitX(Param);
++  if (!IsGuessReliable(Pole->Array2(), Param, (Sup(1) - Inf(1)) / 12))
++  {
++    NearestOnGuide(P, Tangent, myTrimG, X(1));
++  }
+ 
+   int Iter = 50;
+ 
+@@ -286,6 +334,10 @@
+ 
+   // fonction dont il faut trouver la racine : G(W)-Pl(U,V)=0
+   InitX(Param);
++  if (!IsGuessReliable(Pole->Array2(), Param, (Sup(1) - Inf(1)) / 12))
++  {
++    NearestOnGuide(P, Tangent, myTrimG, X(1));
++  }
+   GeomFill_PlanFunc E(P, Tangent, myGuide);
+ 
+   // resolution

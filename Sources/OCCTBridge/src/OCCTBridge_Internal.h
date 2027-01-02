@@ -4557,6 +4557,10 @@ inline bool occtPipeShellSetMode(BRepOffsetAPI_MakePipeShell& pipeShell,
   return false;
 }
 
+// #3684: true when an auxiliary-spine sweep that answers IsDone() built a surface that folds back
+// on itself. Defined in OCCTBridge_AdvancedModeling.mm, where the measurements are.
+bool occtGuidedSweepIsFolded(const BRepOffsetAPI_MakePipeShell& pipeShell);
+
 // Build the configured shell and, when asked, close it into a solid. Holds the sole copy
 // of the build-history workaround that used to be pasted into all six entry points.
 //
@@ -4579,11 +4583,18 @@ inline bool occtPipeShellSetMode(BRepOffsetAPI_MakePipeShell& pipeShell,
 // BRepTest_SweepCommands.cxx) reports only those two flags and leaves validity to `checkshape`, so
 // this goes further than OCCT does, because the result is handed to the caller as a solid. A shell
 // makes no such claim and is returned unchecked.
-inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell, bool solid)
+//
+// #3684: `guided` is true for a sweep oriented by an auxiliary spine, which is refused when its
+// surface missed the sweep's tolerance as far as occtGuidedSweepIsFolded describes.
+inline OCCTShapeRef occtPipeShellFinish(BRepOffsetAPI_MakePipeShell& pipeShell,
+                                        bool                         solid,
+                                        bool                         guided = false)
 {
   pipeShell.SetIsBuildHistory(false); // avoid SEGV on closed spine+profile (OCCT bug)
   pipeShell.Build();
   if (!pipeShell.IsDone())
+    return nullptr;
+  if (guided && occtGuidedSweepIsFolded(pipeShell))
     return nullptr;
 
   TopoDS_Shape result = pipeShell.Shape();
